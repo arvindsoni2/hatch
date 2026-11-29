@@ -36,6 +36,12 @@ from app.runtime_bindings.tasks.cv_tailor import CV_TAILOR_V1, CVTailorInput, CV
 from app.schemas.tailor import ATSScoreResult, JDAnalysisResult, TailoredCVResult
 from app.services.ats_optimiser import ATSOptimiser
 from app.services.cv_tailor import CVTailor, _parse_tailored_cv
+from app.services.document_limits import (
+    MAX_DOCX_JSON_BYTES,
+    MAX_DOCX_XML_BYTES,
+    check_docx_archive,
+    read_docx_member,
+)
 from app.services.docx_cv_builder import _build_cv_spec
 from app.services.generation_privacy import metadata_capture
 from app.services.jd_analyser import JDAnalyser
@@ -56,8 +62,10 @@ def content_hash(cv: TailoredCVResult) -> str:
 
 
 def read_artifact_cv(path: str) -> TailoredCVResult:
-    with zipfile.ZipFile(path) as archive:
-        return TailoredCVResult.model_validate_json(archive.read("hatch/cv.json"))
+    with check_docx_archive(path) as archive:
+        read_docx_member(archive, "word/document.xml", MAX_DOCX_XML_BYTES)
+        payload = read_docx_member(archive, "hatch/cv.json", MAX_DOCX_JSON_BYTES)
+    return TailoredCVResult.model_validate_json(payload)
 
 
 class CVRuntimeError(ValueError):

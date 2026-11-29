@@ -40,6 +40,11 @@ from ..runtime.workflow import WorkflowKernel
 from ..runtime.migration import resolve_runtime_mode
 from ..runtime_bindings.migration.cv_tailor import DurableCVTailorRuntime
 from ..runtime_bindings.tasks.cv_tailor import CVTailorInput
+from .document_limits import (
+    MAX_DOCX_XML_BYTES,
+    check_docx_archive,
+    read_docx_member,
+)
 from .generation_privacy import metadata_capture, metadata_only
 from ..database import AsyncSessionLocal
 
@@ -129,12 +134,8 @@ def _validate_rendered_cv_artifact(
         raise ValueError("cv_tailor_rendered_artifact_invalid")
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     try:
-        with zipfile.ZipFile(path) as docx:
-            if docx.getinfo("word/document.xml").file_size > 10_000_000:
-                raise ValueError("cv_tailor_rendered_artifact_invalid")
-            xml = docx.read("word/document.xml")
-            if b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper():
-                raise ValueError("cv_tailor_rendered_artifact_invalid")
+        with check_docx_archive(path) as docx:
+            xml = read_docx_member(docx, "word/document.xml", MAX_DOCX_XML_BYTES)
             root = ElementTree.fromstring(xml)
             rendered_text = " ".join("".join(root.itertext()).split())
     except (OSError, KeyError, ValueError, zipfile.BadZipFile, ElementTree.ParseError) as exc:

@@ -1,16 +1,25 @@
 """Moderate DOCX text/section parser for quality checks."""
 from __future__ import annotations
 import re
-import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
+
+from .document_limits import (
+    DocumentLimitError,
+    MAX_DOCX_XML_BYTES,
+    check_docx_archive,
+    read_docx_member,
+)
 
 
 def parse_docx_quality(path: str) -> dict:
     try:
-        with zipfile.ZipFile(Path(path)) as archive:
-            root = ElementTree.fromstring(archive.read("word/document.xml"))
+        with check_docx_archive(Path(path)) as archive:
+            xml = read_docx_member(archive, "word/document.xml", MAX_DOCX_XML_BYTES)
+            root = ElementTree.fromstring(xml)
         text = "\n".join(node.text or "" for node in root.iter() if node.tag.endswith("}t"))
+    except DocumentLimitError:
+        raise
     except Exception:
         text = ""
     lowered = text.lower()

@@ -13,6 +13,13 @@ from fastapi import APIRouter, HTTPException, UploadFile, File
 from pydantic import BaseModel
 
 from ..agents.tools.profile_loader import load_profile
+from ..services.document_limits import (
+    DocumentLimitError,
+    MAX_DOCX_XML_BYTES,
+    check_docx_archive,
+    extract_pdf_text,
+    read_docx_member,
+)
 from ..services.master_cv_store import invalidate_cache
 
 router = APIRouter(prefix="/api/resume", tags=["resume"])
@@ -41,15 +48,15 @@ def _meta_path() -> Path:
 # ── Parsing helpers ───────────────────────────────────────────────────────────
 
 def _extract_text_from_docx(path: str) -> str:
+    with check_docx_archive(path) as archive:
+        read_docx_member(archive, "word/document.xml", MAX_DOCX_XML_BYTES)
     from docx import Document  # type: ignore
     doc = Document(path)
     return "\n".join(p.text for p in doc.paragraphs if p.text.strip())
 
 
 def _extract_text_from_pdf(path: str) -> str:
-    from pypdf import PdfReader  # type: ignore
-    reader = PdfReader(path)
-    return "\n".join(page.extract_text() or "" for page in reader.pages)
+    return extract_pdf_text(path)
 
 
 _SECTION_ALIASES: dict[str, str] = {
@@ -417,6 +424,8 @@ async def upload_resume(file: UploadFile = File(...)) -> ParsePreviewResponse:
             text = _extract_text_from_docx(tmp_path)
         else:
             text = _extract_text_from_pdf(tmp_path)
+    except DocumentLimitError:
+        raise HTTPException(status_code=422, detail="Document rejected.") from None
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed to parse document: {exc}") from exc
     finally:
