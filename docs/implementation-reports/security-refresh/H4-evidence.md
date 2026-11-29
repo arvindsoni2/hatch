@@ -149,7 +149,7 @@ Restored:
 
 ```text
 $ python -m pytest -q --no-cov tests/security/test_untrusted_documents.py
-52 passed
+63 passed
 ```
 
 ## GREEN
@@ -158,14 +158,14 @@ H4 contract:
 
 ```text
 $ python -m pytest -q --no-cov tests/security/test_untrusted_documents.py
-52 passed
+63 passed
 ```
 
 Security suite:
 
 ```text
 $ python -m pytest -q --no-cov tests/security
-226 passed
+237 passed
 ```
 
 Focused existing suites (resume, Coach plan/audio/media, tailor/runtime, quality gate, email):
@@ -209,6 +209,87 @@ Documentation validation passed.
 $ git diff --check
 exit 0
 ```
+
+
+## Repair cycle 1
+
+1. `read_docx_member` now rejects XML members containing a NUL byte or starting with a UTF-16/UTF-32 BOM before the DOCTYPE/ENTITY check. Word writes UTF-8; the UTF-16/UTF-32 forms are not accepted.
+2. `extract_pdf_text` now requests the `forkserver` context and falls back to `spawn`; it never uses `fork`.
+3. A route-level test posts legacy submit-audio with an oversized `Content-Length` and a multipart parser sentinel, proving the route rejects with 413 before `request.form()` runs.
+4. `upload_resume` runs DOCX/PDF extraction through `asyncio.to_thread` so the event loop is not blocked. Chunked uploads without `Content-Length` still spool to Starlette's 1 MB `SpooledTemporaryFile`; the route-level read remains the byte bound.
+
+UTF RED with the member encoding guard disabled:
+
+```text
+$ python -m pytest -q --no-cov tests/security/test_untrusted_documents.py     -k "utf16 or utf32"
+10 failed
+FAILED ... test_docx_attack_is_rejected_at_each_entry[resume-utf16]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[resume-utf32]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[quality-utf16]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[quality-utf32]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[staged-utf16]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[staged-utf32]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[runtime-utf16]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[runtime-utf32]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[coach_plan-utf16]
+FAILED ... test_docx_attack_is_rejected_at_each_entry[coach_plan-utf32]
+```
+
+Restored:
+
+```text
+$ python -m pytest -q --no-cov tests/security/test_untrusted_documents.py     -k "utf16 or utf32"
+10 passed
+```
+
+Route-level Content-Length guard, with the `_reject_oversized_content_length` call removed:
+
+```text
+$ python -m pytest -q --no-cov tests/security/test_untrusted_documents.py     -k "content_length_before_form"
+1 failed
+AssertionError: multipart form parsing must not run
+```
+
+Restored:
+
+```text
+1 passed
+```
+
+PDF context used on this host:
+
+```text
+$ python -c "import multiprocessing; print(multiprocessing.get_context('forkserver').get_start_method())"
+forkserver
+```
+
+PDF tests after the context change:
+
+```text
+$ python -m pytest -q --no-cov tests/security/test_untrusted_documents.py -k "pdf"
+6 passed
+```
+
+Repair-cycle checks:
+
+```text
+$ python -m pytest -q --no-cov tests/security/test_untrusted_documents.py
+63 passed
+
+$ python -m pytest -q --no-cov tests/security
+237 passed
+
+$ python -m pytest -q --no-cov     tests/test_routers/test_resume_router.py     tests/test_services/test_coach_session_plan.py     tests/test_routers/test_coach_async.py     tests/test_routers/test_coach_router.py     tests/runtime/test_cv_tailor_lifecycle.py     tests/runtime/test_cv_tailor_artifacts.py     tests/test_services/test_email_prompt_contracts.py     tests/test_cv_quality_gate_pr9.py     tests/test_routers/test_emails_ghost_async.py     tests/test_services/test_coach_media_storage.py     tests/test_routers/test_tailor_router.py
+270 passed
+
+$ ruff check app/ tests/
+All checks passed!
+
+$ git diff --check
+exit 0
+```
+
+The full backend suite was not rerun for repair cycle 1; the H4 cycle result remains `4369 passed, 2 skipped in 767.87s`.
 
 ## Privacy and model calls
 
