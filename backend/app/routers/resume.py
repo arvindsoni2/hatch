@@ -421,9 +421,9 @@ async def upload_resume(file: UploadFile = File(...)) -> ParsePreviewResponse:
 
     try:
         if suffix == ".docx":
-            text = _extract_text_from_docx(tmp_path)
+            text = await asyncio.to_thread(_extract_text_from_docx, tmp_path)
         else:
-            text = _extract_text_from_pdf(tmp_path)
+            text = await asyncio.to_thread(_extract_text_from_pdf, tmp_path)
     except DocumentLimitError:
         raise HTTPException(status_code=422, detail="Document rejected.") from None
     except Exception as exc:

@@ -269,16 +269,9 @@ def test_encrypted_pdf_is_rejected(tmp_path: Path) -> None:
         extract_pdf_text(str(path))
 
 
-def test_pdf_timeout_is_bounded(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    path = _valid_pdf(tmp_path / "slow.pdf")
-
-    def slow(path_value, max_pages, max_chars, connection):
-        time.sleep(5)
-        connection.send(("ok", ""))
-
-    monkeypatch.setattr(document_limits, "_pdf_extract_child", slow)
+def test_pdf_timeout_is_bounded(tmp_path: Path) -> None:
+    path = tmp_path / "slow.pdf"
+    os.mkfifo(path)
 
     started = time.monotonic()
     with pytest.raises(DocumentLimitError):

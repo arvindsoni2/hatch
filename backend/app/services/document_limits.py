@@ -134,7 +134,7 @@ def extract_pdf_text(
 ) -> str:
     """Extract PDF text in a child process with page, character and time bounds."""
     try:
-        context = multiprocessing.get_context("fork")
+        context = multiprocessing.get_context("forkserver")
     except ValueError:
         context = multiprocessing.get_context("spawn")
     receive, send = context.Pipe(duplex=False)
