@@ -16,6 +16,7 @@ import pytest
 from docx import Document
 from pypdf import PdfWriter
 from sqlalchemy import func, select
+from starlette.requests import Request as StarletteRequest
 
 from app.models.application import Application, InterviewRound
 from app.models.async_job import AsyncJob
@@ -411,6 +412,25 @@ def test_legacy_audio_rejects_oversized_content_length(
         coach_router._reject_oversized_content_length(request)
 
     assert error.value.status_code == 413
+
+
+@pytest.mark.asyncio
+async def test_legacy_audio_rejects_oversized_content_length_before_form(
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fail_if_form_is_parsed(_request):
+        raise AssertionError("multipart form parsing must not run")
+
+    monkeypatch.setattr(StarletteRequest, "form", fail_if_form_is_parsed)
+
+    response = await client.post(
+        f"/api/coach/sessions/{uuid.uuid4()}/submit-audio",
+        headers={"content-length": str(10**9)},
+        data={"question_id": str(uuid.uuid4())},
+        files={"audio": ("answer.wav", b"abcd", "audio/wav")},
+    )
+
+    assert response.status_code == 413
 
 
 @pytest.mark.asyncio
