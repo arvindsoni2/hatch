@@ -83,6 +83,10 @@ def read_docx_member(archive: zipfile.ZipFile, name: str, max_bytes: int) -> byt
     if len(data) > max_bytes:
         raise DocumentLimitError()
     if name.casefold().endswith(_XML_SUFFIXES):
+        if b"\x00" in data or data.startswith(
+            (b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff", b"\xff\xfe", b"\xfe\xff")
+        ):
+            raise DocumentLimitError()
         upper = data.upper()
         if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
             raise DocumentLimitError()

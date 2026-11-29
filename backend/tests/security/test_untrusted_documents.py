@@ -122,6 +122,15 @@ def _unsafe_docx(path: Path, kind: str) -> Path:
     elif kind == "dotdot":
         with zipfile.ZipFile(path, "a") as archive:
             archive.writestr("../outside.xml", "x")
+    elif kind in {"utf16", "utf32"}:
+        xml = (
+            '<?xml version="1.0" encoding="UTF-16"?>'
+            "<!DOCTYPE w:document>"
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            "<w:body><w:p><w:r><w:t>Synthetic</w:t></w:r></w:p></w:body></w:document>"
+        )
+        encoding = "utf-16" if kind == "utf16" else "utf-32"
+        _replace_member(path, "word/document.xml", xml.encode(encoding))
     elif kind in {"doctype", "entity"}:
         with zipfile.ZipFile(path) as archive:
             xml = archive.read("word/document.xml")
@@ -141,7 +150,8 @@ def _unsafe_docx(path: Path, kind: str) -> Path:
 def bombs(tmp_path_factory) -> dict[str, Path]:
     root = tmp_path_factory.mktemp("h4-docx")
     return {kind: _unsafe_docx(root / f"{kind}.docx", kind) for kind in (
-        "entries", "total", "ratio", "encrypted", "dotdot", "doctype", "entity"
+        "entries", "total", "ratio", "encrypted", "dotdot", "doctype", "entity",
+        "utf16", "utf32"
     )}
 
 
@@ -184,7 +194,7 @@ def _expected_error(entry: str) -> type[BaseException]:
 
 
 _ENTRIES = ["resume", "quality", "staged", "runtime", "coach_plan"]
-_ATTACKS = ["entries", "total", "ratio", "encrypted", "dotdot", "doctype"]
+_ATTACKS = ["entries", "total", "ratio", "encrypted", "dotdot", "doctype", "utf16", "utf32"]
 
 
 @pytest.mark.parametrize("kind", _ATTACKS)
