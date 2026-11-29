@@ -551,6 +551,30 @@ async def submit_answer(
 
 
 _MAX_AUDIO_BYTES = 50 * 1024 * 1024  # 50 MB
+_MAX_AUDIO_REQUEST_BYTES = _MAX_AUDIO_BYTES + 64 * 1024
+
+
+async def _read_audio_bounded(audio: UploadFile) -> bytes:
+    data = await audio.read(_MAX_AUDIO_BYTES + 1)
+    if len(data) > _MAX_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=413, detail="Audio file exceeds 50 MB limit"
+        )
+    return data
+
+
+def _reject_oversized_content_length(request: Request) -> None:
+    raw = request.headers.get("content-length")
+    if raw is None:
+        return
+    try:
+        length = int(raw)
+    except ValueError:
+        return
+    if length > _MAX_AUDIO_REQUEST_BYTES:
+        raise HTTPException(
+            status_code=413, detail="Audio file exceeds 50 MB limit"
+        )
 
 
 class _LegacySubmitAudioForm(BaseModel):
@@ -618,6 +642,7 @@ async def submit_audio(
     Poll /api/async-jobs/{job_id} for the AnswerEvaluation result.
     """
     session_id = _require_uuid_value(session_id, "session_id")
+    _reject_oversized_content_length(request)
 
     from ..repositories.session_repository import SessionRepository
 
@@ -642,11 +667,7 @@ async def submit_audio(
                 detail=f"Audio files only. Got content-type: {ct!r}",
             )
 
-        audio_bytes = await audio.read()
-        if len(audio_bytes) > _MAX_AUDIO_BYTES:
-            raise HTTPException(
-                status_code=413, detail="Audio file exceeds 50 MB limit"
-            )
+        audio_bytes = await _read_audio_bounded(audio)
 
         # Parse face_summary JSON if provided (Phase D)
         face_summary_dict: dict | None = None
