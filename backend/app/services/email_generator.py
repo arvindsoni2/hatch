@@ -14,7 +14,8 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup, escape
 
 from ..models.application import Application, InterviewRound
 from ..models.follow_up_email import FollowUpEmail
@@ -32,6 +33,22 @@ from .writing_contracts import (
 logger = logging.getLogger(__name__)
 
 _TEMPLATES_DIR = Path(__file__).parent.parent / "templates" / "emails"
+
+
+def _nl2br(value: object) -> Markup:
+    escaped = str(escape(str(value)))
+    return Markup(escaped.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>\n"))
+
+
+def _safe_http_url(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    parsed = urlsplit(value)
+    if parsed.scheme.casefold() not in {"http", "https"} or not parsed.netloc:
+        return ""
+    return value
 
 _BANNED_PHRASES = (
     "I hope this email finds you well",
@@ -63,8 +80,9 @@ class EmailGenerator:
         self.claude = claude_client
         self._jinja = Environment(
             loader=FileSystemLoader(str(_TEMPLATES_DIR)),
-            autoescape=False,
+            autoescape=select_autoescape(enabled_extensions=("html",)),
         )
+        self._jinja.filters["nl2br"] = _nl2br
         self._profile = _load_profile()
 
     async def generate_post_application(
@@ -326,8 +344,8 @@ Return valid JSON only:
             candidate_name=personal.get("full_name", "Candidate"),
             candidate_email=personal.get("email", ""),
             candidate_phone=personal.get("phone", ""),
-            linkedin_url=links.get("linkedin_url", ""),
-            portfolio_url=links.get("portfolio_url", ""),
+            linkedin_url=_safe_http_url(links.get("linkedin_url", "")),
+            portfolio_url=_safe_http_url(links.get("portfolio_url", "")),
         )
 
     def render_plain(self, email: GeneratedEmail) -> str:
@@ -351,8 +369,8 @@ Return valid JSON only:
             candidate_name=personal.get("full_name", "Candidate"),
             candidate_email=personal.get("email", ""),
             candidate_phone=personal.get("phone", ""),
-            linkedin_url=links.get("linkedin_url", ""),
-            portfolio_url=links.get("portfolio_url", ""),
+            linkedin_url=_safe_http_url(links.get("linkedin_url", "")),
+            portfolio_url=_safe_http_url(links.get("portfolio_url", "")),
         )
 
     def save_draft(

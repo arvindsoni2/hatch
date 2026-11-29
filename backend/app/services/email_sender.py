@@ -12,6 +12,9 @@ import urllib.parse
 from datetime import datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import getaddresses
+
+from fastapi import HTTPException
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +27,34 @@ logger = logging.getLogger(__name__)
 
 class EmailRateLimitError(Exception):
     """Raised when an email send would violate rate limits."""
+
+
+class EmailValidationError(HTTPException):
+    """A clear 400 response for an unsafe email header or recipient."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(status_code=400, detail=detail)
+
+
+def _validate_header_value(field: str, value: object) -> None:
+    if not isinstance(value, str) or any(char in value for char in "\r\n\x00"):
+        raise EmailValidationError(f"Invalid {field}: header characters are not allowed")
+
+
+def _validate_recipient(value: object) -> str:
+    if not isinstance(value, str) or not value or "," in value or ";" in value:
+        raise EmailValidationError("Invalid recipient: exactly one address is required")
+    _validate_header_value("recipient", value)
+    addresses = getaddresses([value])
+    if len(addresses) != 1:
+        raise EmailValidationError("Invalid recipient: exactly one address is required")
+    name, address = addresses[0]
+    if not address or "@" not in address or any(char in address for char in " \t\r\n\x00"):
+        raise EmailValidationError("Invalid recipient: exactly one address is required")
+    _validate_header_value("recipient", address)
+    if name:
+        _validate_header_value("recipient name", name)
+    return value
 
 
 class EmailSender:
@@ -58,6 +89,17 @@ class EmailSender:
         Raises:
             EmailRateLimitError: If rate limits would be exceeded.
         """
+        if not email.recipient_email:
+            logger.error("No recipient email set for email %s", email.id)
+            return False
+        _validate_recipient(email.recipient_email)
+        _validate_header_value("subject", email.subject)
+        candidate_name = self._candidate_name()
+        _validate_header_value("candidate name", candidate_name)
+        _validate_header_value("SMTP user", settings.SMTP_USER)
+        if settings.NOTIFICATION_EMAIL:
+            _validate_header_value("notification email", settings.NOTIFICATION_EMAIL)
+
         try:
             import aiosmtplib
         except ImportError:
@@ -68,15 +110,11 @@ class EmailSender:
             logger.warning("SMTP credentials not configured — cannot send email")
             return False
 
-        if not email.recipient_email:
-            logger.error("No recipient email set for email %s", email.id)
-            return False
-
         await self._check_rate_limits(email.recipient_email, db)
 
         msg = MIMEMultipart("alternative")
         msg["Subject"] = email.subject
-        msg["From"] = f"{self._candidate_name()} <{settings.SMTP_USER}>"
+        msg["From"] = f"{candidate_name} <{settings.SMTP_USER}>"
         msg["To"] = email.recipient_email
         if settings.NOTIFICATION_EMAIL:
             msg["Reply-To"] = settings.NOTIFICATION_EMAIL
@@ -108,7 +146,8 @@ class EmailSender:
         Returns:
             A mailto: URL string with pre-filled To, Subject, and Body.
         """
-        recipient = email.recipient_email or ""
+        recipient = _validate_recipient(email.recipient_email or "")
+        _validate_header_value("subject", email.subject)
         params = urllib.parse.urlencode(
             {
                 "subject": email.subject,
