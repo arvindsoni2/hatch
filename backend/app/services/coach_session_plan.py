@@ -9,7 +9,6 @@ import re
 import secrets
 import unicodedata
 import uuid
-import zipfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -34,6 +33,12 @@ from ..models.question_bank import QuestionBankItem
 from ..schemas.coach import CreateSessionRequest
 from ..schemas.coach_conversation import ConversationalSessionPlan
 from .async_job_service import AsyncJobService
+from .document_limits import (
+    MAX_DOCX_UNCOMPRESSED_BYTES,
+    MAX_DOCX_XML_BYTES,
+    check_docx_archive,
+    read_docx_member,
+)
 from .master_cv_store import resolve_master_cv_path
 from .writing_contracts import build_evidence_ledger
 from .coach_conversational_contracts import (
@@ -112,8 +117,6 @@ _SENSITIVE_JSON_CONTAINERS = frozenset(
 )
 _MAX_SOURCE_FILE_BYTES = 10 * 1024 * 1024
 _MAX_EVIDENCE_SNAPSHOT_CODEPOINTS = 2000
-_MAX_DOCX_ENTRIES = 512
-_MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 _SUPPORTED_CV_EXTENSIONS = frozenset({".docx", ".txt", ".md", ".json"})
 
 
@@ -449,15 +452,8 @@ def _read_supported_cv(
         path = _resolve_managed_cv_path(locator, managed_cv_roots)
         suffix = path.suffix.casefold()
         if suffix == ".docx":
-            with zipfile.ZipFile(path) as archive:
-                entries = archive.infolist()
-                if (
-                    len(entries) > _MAX_DOCX_ENTRIES
-                    or sum(entry.file_size for entry in entries)
-                    > _MAX_DOCX_UNCOMPRESSED_BYTES
-                    or any(entry.flag_bits & 0x1 for entry in entries)
-                ):
-                    raise SessionPlanError("coach_grounding_source_unavailable")
+            with check_docx_archive(path) as archive:
+                read_docx_member(archive, "word/document.xml", MAX_DOCX_XML_BYTES)
             from docx import Document  # type: ignore  # noqa: PLC0415
 
             document = Document(str(path))
@@ -538,7 +534,7 @@ def _bounded_text_join(values: Iterable[str]) -> str:
         prefix = "\n" if parts else ""
         fragment = prefix + value
         size += len(fragment)
-        if size > _MAX_DOCX_UNCOMPRESSED_BYTES:
+        if size > MAX_DOCX_UNCOMPRESSED_BYTES:
             raise SessionPlanError("coach_grounding_source_unavailable")
         parts.append(fragment)
     return "".join(parts)
