@@ -95,6 +95,41 @@ describe("safeUrl", () => {
   });
 });
 
+describe("external link safeUrl coverage", () => {
+  const sites: Array<[string, string]> = [
+    ["src/components/JobCard.tsx", "safeUrl(job.url)"],
+    ["src/components/ApplicationDetail.tsx", "safeUrl(app?.job?.url)"],
+    ["src/app/jobs/[id]/page.tsx", "safeUrl(job.url)"],
+    ["src/components/hatch/screens/TrackerScreen.tsx", "safeUrl(application.job_url)"],
+    ["src/components/hatch/screens/StreamScreen.tsx", "safeUrl(job.jobUrl)"],
+    ["src/components/hatch/screens/TodayScreen.tsx", "safeUrl(job.jobUrl)"],
+    ["src/components/hatch/ApplicationReadyCard.tsx", "safeUrl(pkg.job_url)"],
+    ["src/components/AssistedApplyCard.tsx", "safeUrl(pkg?.job_url ?? application.job_url)"],
+    ["src/components/coach/CompanyBrief.tsx", "safeUrl(research.website)"],
+  ];
+  const rawPatterns = [
+    /href=\{application\.job_url\}/,
+    /href=\{job\.jobUrl\}/,
+    /href=\{job\.url\}/,
+    /href=\{app\.job\.url\}/,
+    /href=\{research\.website\}/,
+    /window\.open\(job\.jobUrl/,
+    /window\.open\(pkg\.job_url/,
+    /window\.open\(pkg\?\.job_url/,
+    /window\.open\(application\.job_url/,
+  ];
+
+  it("every named external link site routes through safeUrl", () => {
+    for (const [file, required] of sites) {
+      const source = fs.readFileSync(path.join(ROOT, file), "utf8");
+      expect(source, file).toContain(required);
+      for (const pattern of rawPatterns) {
+        expect(source, `${file} matches ${pattern}`).not.toMatch(pattern);
+      }
+    }
+  });
+});
+
 describe("external-link opener safety", () => {
   it("every target=_blank has noopener noreferrer", () => {
     const failures: string[] = [];
