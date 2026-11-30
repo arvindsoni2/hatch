@@ -87,7 +87,7 @@ class IndeedIndiaScraper(BaseScraper):
                 return jobs
             self.logger.error("Indeed India fetch failed code=%s", exc.code)
         except Exception as exc:
-            self.logger.error("Indeed India scraper error: %s", exc)
+            self.logger.error("Indeed India scraper error: %s", type(exc).__name__)
 
         return jobs
 
@@ -107,7 +107,7 @@ class IndeedIndiaScraper(BaseScraper):
                 if job:
                     jobs.append(job)
             except Exception as exc:
-                self.logger.debug("Indeed India card parse error: %s", exc)
+                self.logger.debug("Indeed India card parse error: %s", type(exc).__name__)
 
         return jobs
 

@@ -6,6 +6,7 @@ from datetime import datetime
 
 from ..schemas.job import JobPostingCreate
 from .base import BaseScraper
+from ..services.safe_urls import redact_url
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ class JobServeScraper(BaseScraper):
                     "&jobtype=2"  # Contract
                 )
 
-                self.logger.info("Opening JobServe: %s", search_url)
+                self.logger.info("Opening JobServe: %s", redact_url(search_url))
 
                 try:
                     await page.goto(search_url, wait_until="domcontentloaded", timeout=30000)
@@ -87,12 +88,12 @@ class JobServeScraper(BaseScraper):
                             break
 
                 except Exception as e:
-                    self.logger.error("Error on JobServe search: %s", e)
+                    self.logger.error("Error on JobServe search: %s", type(e).__name__)
 
                 await browser.close()
 
         except Exception as e:
-            self.logger.error("JobServe scraper failed: %s", e)
+            self.logger.error("JobServe scraper failed: %s", type(e).__name__)
 
         self.logger.info("JobServe scrape complete: %d total jobs", len(jobs))
         return jobs
@@ -117,9 +118,9 @@ class JobServeScraper(BaseScraper):
                     if job:
                         jobs.append(job)
                 except Exception as e:
-                    self.logger.debug("Failed to parse JobServe listing: %s", e)
+                    self.logger.debug("Failed to parse JobServe listing: %s", type(e).__name__)
         except Exception as e:
-            self.logger.error("JobServe extract error: %s", e)
+            self.logger.error("JobServe extract error: %s", type(e).__name__)
         return jobs
 
     async def _parse_listing(self, element: object) -> JobPostingCreate | None:  # type: ignore[type-arg]
@@ -186,5 +187,5 @@ class JobServeScraper(BaseScraper):
             )
 
         except Exception as e:
-            self.logger.debug("JobServe listing parse error: %s", e)
+            self.logger.debug("JobServe listing parse error: %s", type(e).__name__)
             return None

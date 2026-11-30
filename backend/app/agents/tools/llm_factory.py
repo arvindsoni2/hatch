@@ -33,6 +33,7 @@ from pydantic import BaseModel
 
 from .context_budgets import PRIMARY_CTX
 from .profile_loader import load_profile
+from ...services.safe_urls import redact_url
 from ...runtime.control import CapturePolicy
 
 logger = logging.getLogger(__name__)
@@ -347,11 +348,11 @@ def _detect_ollama_model(llm_cfg: Any) -> str:
                     for a in available:
                         if a == rec or a.startswith(rec.split(":")[0] + ":"):
                             logger.info(
-                                "Auto-detected Ollama model '%s' from %s", a, url
+                                "Auto-detected Ollama model '%s' from %s", a, redact_url(url)
                             )
                             return a
                 name = available[0]
-                logger.info("Auto-detected Ollama model '%s' from %s", name, url)
+                logger.info("Auto-detected Ollama model '%s' from %s", name, redact_url(url))
                 return name
         except Exception:
             continue

@@ -111,13 +111,13 @@ class NaukriScraper(BaseScraper):
                     if job:
                         jobs.append(job)
                 except Exception as exc:
-                    self.logger.debug("Failed to parse Naukri result: %s", exc)
+                    self.logger.debug("Failed to parse Naukri result: %s", type(exc).__name__)
 
             self.logger.info("Naukri scrape complete: %d jobs found", len(jobs))
         except PublicFetchError as exc:
             self.logger.error("Naukri fetch failed code=%s", exc.code)
         except Exception as exc:
-            self.logger.error("Naukri scraper error: %s", exc)
+            self.logger.error("Naukri scraper error: %s", type(exc).__name__)
 
         return jobs
 

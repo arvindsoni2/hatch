@@ -121,7 +121,7 @@ class JobService:
             scraper = scraper_cls()
             jobs = await scraper.scrape()
         except Exception as e:
-            logger.error("Scraper '%s' raised exception: %s", source, e)
+            logger.error("Scraper '%s' raised exception: %s", source, type(e).__name__)
             errors += 1
             # Return a failed result without persisting anything
             return ScrapeResult(
@@ -155,7 +155,7 @@ class JobService:
                 result = await self.run_scraper(source)
                 results.append(result)
             except Exception as e:
-                logger.error("run_all_scrapers: '%s' failed: %s", source, e)
+                logger.error("run_all_scrapers: '%s' failed: %s", source, type(e).__name__)
                 results.append(
                     ScrapeResult(
                         source=source,

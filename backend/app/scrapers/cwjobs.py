@@ -6,6 +6,7 @@ from datetime import datetime
 
 from ..schemas.job import JobPostingCreate
 from .base import BaseScraper
+from ..services.safe_urls import redact_url
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ class CWJobsScraper(BaseScraper):
                         f"{BASE_URL}/jobs/{SEARCH_KEYWORDS.replace(' ', '-')}"
                         f"?ContractType=contract&page={page_num}"
                     )
-                    self.logger.info("Scraping CWJobs page %d: %s", page_num, url)
+                    self.logger.info("Scraping CWJobs page %d: %s", page_num, redact_url(url))
 
                     try:
                         await page.goto(url, wait_until="domcontentloaded", timeout=30000)
@@ -82,13 +83,13 @@ class CWJobsScraper(BaseScraper):
                             break
 
                     except Exception as e:
-                        self.logger.error("Error scraping CWJobs page %d: %s", page_num, e)
+                        self.logger.error("Error scraping CWJobs page %d: %s", page_num, type(e).__name__)
                         break
 
                 await browser.close()
 
         except Exception as e:
-            self.logger.error("CWJobs scraper failed: %s", e)
+            self.logger.error("CWJobs scraper failed: %s", type(e).__name__)
 
         self.logger.info("CWJobs scrape complete: %d total jobs", len(jobs))
         return jobs
@@ -115,10 +116,10 @@ class CWJobsScraper(BaseScraper):
                     if job:
                         jobs.append(job)
                 except Exception as e:
-                    self.logger.debug("Failed to parse CWJobs listing: %s", e)
+                    self.logger.debug("Failed to parse CWJobs listing: %s", type(e).__name__)
 
         except Exception as e:
-            self.logger.error("CWJobs extract error: %s", e)
+            self.logger.error("CWJobs extract error: %s", type(e).__name__)
 
         return jobs
 
@@ -188,5 +189,5 @@ class CWJobsScraper(BaseScraper):
             )
 
         except Exception as e:
-            self.logger.debug("CWJobs listing parse error: %s", e)
+            self.logger.debug("CWJobs listing parse error: %s", type(e).__name__)
             return None

@@ -17,3 +17,16 @@ def safe_http_url(value: object) -> str | None:
     if parts.scheme.casefold() not in {"http", "https"} or not parts.netloc:
         return None
     return value
+
+
+def redact_url(value: object) -> str:
+    """Return scheme://host for logging, or a fixed invalid marker."""
+    if not isinstance(value, str) or not value:
+        return "<invalid>"
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return "<invalid>"
+    if parts.scheme.casefold() not in {"http", "https"} or not parts.hostname:
+        return "<invalid>"
+    return f"{parts.scheme.casefold()}://{parts.hostname.casefold()}"

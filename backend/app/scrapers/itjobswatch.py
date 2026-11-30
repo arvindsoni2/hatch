@@ -65,7 +65,7 @@ class ITJobsWatchScraper(BaseScraper):
                 self.logger.error("ITJobsWatch fetch failed code=%s on page %d", exc.code, page_num)
                 break
             except Exception as exc:
-                self.logger.error("ITJobsWatch error on page %d: %s", page_num, exc)
+                self.logger.error("ITJobsWatch error on page %d: %s", page_num, type(exc).__name__)
                 break
 
         self.logger.info("ITJobsWatch scrape complete: %d total jobs", len(jobs))
@@ -95,7 +95,7 @@ class ITJobsWatchScraper(BaseScraper):
                 if job:
                     jobs.append(job)
             except Exception as e:
-                self.logger.debug("Failed to parse ITJobsWatch row: %s", e)
+                self.logger.debug("Failed to parse ITJobsWatch row: %s", type(e).__name__)
 
         return jobs
 

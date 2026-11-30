@@ -233,7 +233,7 @@ class CompanyResearchService:
             )
 
         except Exception as exc:
-            logger.warning("Web scrape failed for %s: %s", company_name, exc)
+            logger.warning("Web scrape failed for %s: %s", company_name, type(exc).__name__)
             return ResearchBundle(
                 text="",
                 sources=(),
