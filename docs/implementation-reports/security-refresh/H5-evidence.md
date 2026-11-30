@@ -186,10 +186,10 @@ Frontend:
 ```text
 $ npm ci
 $ TZ=UTC npx vitest run
-122 files passed, 769 tests passed
+122 files passed, 770 tests passed
 
 $ npx vitest run  # local time
-122 files passed, 769 tests passed
+122 files passed, 770 tests passed
 
 $ npm run type-check
 exit 0
@@ -263,6 +263,76 @@ exit 0
 | MediaPipe CDN at runtime | Fixed: local package, local WASM/model, source test, Docker image check |
 | CSP report-only and inline scripts | Fixed: per-request nonce, enforced policy, zero Playwright violations, parity test |
 | readme-preview served in production | Fixed: middleware/page gate, 404/200 production check, screenshot flag |
+
+## Repair cycle 1
+
+1. Added a source-scan test over every named external-link site. It requires each site to route through `safeUrl` and rejects raw `job.url`, `job_url`, `jobUrl`, application URL and company website href/window.open forms.
+2. `JobRepository.update` now applies `safe_http_url` before the update; `PATCH /api/jobs/{id}` maps an invalid URL to 400 and leaves the stored row unchanged. A repository scan found no other job/application URL update path: `ApplicationUpdate` has no URL field, and the remaining `JobPosting` updates only write activity, archive, ghost or score fields.
+3. `/docs` now follows `/redoc`: it is mounted only when `LOG_LEVEL` is `DEBUG`. The default test environment gets 404 for both `/docs` and `/redoc`.
+4. The optional WASM-copy script refactor was not taken; the one-line copy remains in the package `postinstall`/`prebuild` commands and is verified by the Docker image check above.
+
+Render-site guard, removing `safeUrl` from one component at a time:
+
+```text
+TrackerScreen: 1 failed
+TodayScreen:   1 failed
+StreamScreen:  1 failed
+```
+
+Restored:
+
+```text
+$ npx vitest run src/__tests__/security/h5-browser-code.test.tsx -t "safeUrl coverage"
+1 passed
+```
+
+Update-path guard, with the repository check removed:
+
+```text
+$ python -m pytest -q --no-cov tests/security/test_browser_code.py     -k "update_rejects or api_docs"
+2 failed
+FAILED test_job_repository_update_rejects_non_http_url
+FAILED test_api_docs_are_disabled_by_default
+```
+
+Restored:
+
+```text
+2 passed
+```
+
+Repair-cycle checks:
+
+```text
+$ TZ=UTC npx vitest run
+122 files passed, 770 tests passed
+
+$ npm run type-check
+exit 0
+
+$ npm run lint
+exit 0 (one pre-existing AnswerTimer hook warning)
+
+$ npm run build
+exit 0
+
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3410     npx playwright test e2e/h5-csp.spec.ts e2e/h5-camera.spec.ts --project=chromium
+70 passed
+
+$ python -m pytest -q --no-cov     tests/security     tests/test_services/test_job_service.py     tests/test_routers/test_applications_router.py     tests/test_routers/test_jobs_router.py     tests/test_services/test_email_prompt_contracts.py     tests/test_routers/test_coach_conversation_router.py
+570 passed
+
+$ ruff check app/ tests/
+All checks passed!
+
+$ python scripts/check_docs.py
+Documentation validation passed.
+
+$ git diff --check
+exit 0
+```
+
+The full backend suite was not rerun for repair cycle 1; the H5 cycle result remains `4400 passed, 2 skipped in 840.77s`.
 
 ## Privacy and model calls
 
