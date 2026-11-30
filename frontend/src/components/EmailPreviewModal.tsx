@@ -106,7 +106,7 @@ export function EmailPreviewModal({ email: initialEmail, onClose, onSent }: Emai
         body,
       });
       if (res.mailto_link) {
-        window.open(res.mailto_link, "_blank");
+        window.open(res.mailto_link, "_blank", "noopener,noreferrer");
       }
       completeAfterSuccess("Email client opened.", onSent);
     } catch (err) {
