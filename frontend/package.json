@@ -12,13 +12,16 @@
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "type-check": "tsc --noEmit",
-    "knip": "knip"
+    "knip": "knip",
+    "postinstall": "node -e \"const fs=require('fs'),path=require('path');const src=path.join('node_modules','@mediapipe','tasks-vision','wasm');const dst=path.join('public','mediapipe','wasm');if(fs.existsSync(src)){fs.rmSync(dst,{recursive:true,force:true});fs.cpSync(src,dst,{recursive:true})}\"",
+    "prebuild": "node -e \"const fs=require('fs'),path=require('path');const src=path.join('node_modules','@mediapipe','tasks-vision','wasm');const dst=path.join('public','mediapipe','wasm');if(fs.existsSync(src)){fs.rmSync(dst,{recursive:true,force:true});fs.cpSync(src,dst,{recursive:true})}\""
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/roboto-mono": "^5.2.9",
+    "@mediapipe/tasks-vision": "1.2.3",
     "@radix-ui/react-alert-dialog": "^1.1.18",
     "@radix-ui/react-dialog": "^1.1.1",
     "@radix-ui/react-popover": "^1.1.18",
