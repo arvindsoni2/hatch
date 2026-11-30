@@ -23,6 +23,14 @@ No protected spec, plan, `AGENTS.md`, `CLAUDE.md`, `opencode.json`, `.claude/`, 
 - `SECURITY.md` — single policy aligned with the product.
 - `docs/implementation-reports/security-refresh/H6-evidence.md` — this report.
 
+Repair cycle 1 changed:
+
+- `backend/app/services/email_sender.py`, `digest_service.py`, `coach_service.py`, `company_researcher.py`, `assisted_apply.py`, `resume_store.py` — exception logs keep the class only.
+- `backend/app/agents/tools/scoring_contract.py` — non-finite scores clamp to `0.0`.
+- `backend/app/services/assisted_apply.py` — Workday `myworkdaysite.com`.
+- `frontend/src/lib/api.ts` — optional `base_url` on the model-list result.
+- `backend/tests/security/test_log_redaction.py`, `test_prompt_injection_output.py`, `test_ats_host_detection.py` — repair tests.
+
 ## RED
 
 Against the baseline source, with the new tests present:
@@ -52,6 +60,101 @@ $ pytest -q --no-cov tests/security/test_model_list_privacy.py \
     tests/security/test_log_redaction.py
 22 passed in 0.40s
 ```
+
+## Repair cycle 1 (M1, L1–L3)
+
+RED against the pre-repair branch:
+
+```text
+$ pytest -q --no-cov tests/security/test_log_redaction.py \
+    tests/security/test_prompt_injection_output.py \
+    tests/security/test_ats_host_detection.py
+FAILED test_smtp_error_log_omits_address_and_exception_text
+FAILED test_httpx_error_log_omits_query_token
+FAILED test_scoring_contract_clamps_hostile_model_values
+    assert 1.0 == 0.0  # NaN/inf component
+FAILED test_ats_detection_accepts_exact_hosts[myworkdaysite]
+    assert None == 'workday'
+4 failed, 15 passed
+```
+
+GREEN:
+
+```text
+$ pytest -q --no-cov tests/security/test_log_redaction.py \
+    tests/security/test_prompt_injection_output.py \
+    tests/security/test_ats_host_detection.py
+19 passed in 0.24s
+```
+
+### M1 — service exception logs
+
+Changed in the six named services:
+
+- `email_sender.py:137` — SMTP send error now logs `RuntimeError`, not the exception text. The test uses a sentinel recipient address and proves it is absent from `caplog`.
+- `digest_service.py:230` — digest SMTP error now logs the class only.
+- `coach_service.py:194,364,518,856` — company research, drills, rubric synthesis and stored-rubric errors now log classes only.
+- `company_researcher.py:108` — synthesis error logs the class only; the httpx test uses a sentinel query token and proves it is absent.
+- `assisted_apply.py:140,275,450,471` — screening, paste-map, document preparation and skill-assembly errors log classes; `logger.exception` was replaced so the traceback cannot print the exception text.
+- `resume_store.py:79,99` — file read and profile-load errors log classes; the local path is retained because it is the log's own diagnostic field, not the exception text.
+
+### M1 audit — remaining `logger.*(..., exc)` sites
+
+The remaining sites are outside this repair's file list. Each is listed so the owner can decide a follow-up; `sensitive` means the exception can carry model/advert/CV/transcript/email content or a URL/path.
+
+| Site | Disposition |
+|---|---|
+| `agents/scout_agent.py:36` | kept: outside file list; profile/config path possible — follow-up |
+| `agents/supervisor.py:89` | kept: outside file list; event payload possible — follow-up |
+| `agents/tools/event_bus.py:175` | kept: outside file list; handler payload possible — follow-up |
+| `agents/tools/semantic_scorer.py:94` | kept: local dependency error, no request content |
+| `main.py:139` | kept: startup diagnostic, no request content |
+| `main.py:764` | kept: startup diagnostic, no request content |
+| `routers/agents.py:118` | kept: outside file list; model error possible — follow-up |
+| `routers/coach.py:221` | kept: outside file list; research/model error possible — follow-up |
+| `routers/coach.py:530` | kept: outside file list; answer/transcript possible — follow-up |
+| `routers/coach.py:766` | kept: outside file list; audio path/model possible — follow-up |
+| `routers/coach.py:894` | kept: outside file list; session/transcript possible — follow-up |
+| `routers/coach.py:918` | kept: outside file list; session/transcript possible — follow-up |
+| `routers/coach.py:1111` | kept: outside file list; audio/text possible — follow-up |
+| `routers/digest.py:50` | kept: outside file list; job data possible — follow-up |
+| `routers/digest.py:67` | kept: outside file list; email content possible — follow-up |
+| `routers/emails.py:353` | kept: outside file list; CV/job content possible — follow-up |
+| `routers/ghost.py:87` | kept: outside file list; job content possible — follow-up |
+| `routers/ghost.py:126` | kept: outside file list; job content possible — follow-up |
+| `services/agent_orchestrator.py:151` | kept: outside file list; job/advert possible — follow-up |
+| `services/agent_orchestrator.py:172` | kept: outside file list; job/advert possible — follow-up |
+| `services/agent_orchestrator.py:179` | kept: outside file list; event payload possible — follow-up |
+| `services/answer_evaluator.py:170` | kept: outside file list; answer text possible — follow-up |
+| `services/async_job_service.py:90` | kept: outside file list; arbitrary job error — follow-up |
+| `services/ats_optimiser.py:141` | kept: outside file list; CV/model text possible — follow-up |
+| `services/coach_reconciliation.py:2766` | kept: outside file list; stored Coach state possible — follow-up |
+| `services/coach_session_queue.py:154` | kept: outside file list; session content possible — follow-up |
+| `services/coach_session_queue.py:164` | kept: outside file list; session state possible — follow-up |
+| `services/cv_parser.py:67` | kept: outside file list; CV text possible — follow-up |
+| `services/feedback_generator.py:135` | kept: outside file list; transcript/report possible — follow-up |
+| `services/ghost_detector.py:190` | kept: outside file list; job content possible — follow-up |
+| `services/job_classifier.py:127` | kept: outside file list; job content possible — follow-up |
+| `services/job_classifier.py:192` | kept: outside file list; job batch content possible — follow-up |
+| `services/llm_client.py:174` | kept: outside file list; debug-only path can carry model/provider text — follow-up |
+| `services/locale_service.py:50` | kept: outside file list; locale path possible — follow-up |
+| `services/locale_service.py:94` | kept: missing key and locale id only |
+| `services/model_answer_gen.py:144` | kept: outside file list; role/model text possible — follow-up |
+| `services/question_generator.py:73` | kept: outside file list; CV path/content possible — follow-up |
+| `services/reminder_service.py:157` | kept: outside file list; job/email content possible — follow-up |
+| `services/reminder_service.py:241` | kept: outside file list; interview/email content possible — follow-up |
+| `services/rubric_synthesiser.py:139` | kept: outside file list; rubric/model text possible — follow-up |
+| `services/rubric_synthesiser.py:262` | kept: outside file list; model error possible — follow-up |
+| `services/rubric_synthesiser.py:310` | kept: outside file list; model response possible — follow-up |
+| `services/technical_drills.py:159` | kept: outside file list; question/model text possible — follow-up |
+| `services/voice_emotion_analyser.py:98` | kept: outside file list; audio path/model error possible — follow-up |
+
+### L1–L3
+
+- L1: `_normalise_score_result` now returns `0.0` for any non-finite component; the test covers `NaN`, `+inf` and `-inf` and asserts every component and the weighted total are `0.0`.
+- L2: Workday detection now includes `myworkdaysite.com`; the positive case is `https://wd3.myworkdaysite.com/recruiting/acme/jobs`.
+- L3: `OllamaModelsResult.base_url` is optional because the fixed failure body omits it. `npm run type-check` and `TZ=UTC npx vitest run` (770 passed) are clean.
+- The frontend change is type-only, so the type-check is its failing-first check; no runtime test can observe it.
 
 ## Item dispositions
 
@@ -94,27 +197,34 @@ $ ruff check app/ tests/
 All checks passed!
 
 $ pytest -q --no-cov tests/security tests/test_routers
-832 passed, 2 skipped in 80.68s
+835 passed, 2 skipped in 78.16s
 
 $ pytest -q --no-cov tests/test_routers/test_settings_router.py \
     tests/test_services/test_assisted_apply.py \
     tests/test_services/test_assisted_apply_phase2.py \
     tests/test_services/test_assisted_apply_phase3.py \
     tests/test_services/test_grounding_validator.py \
-    tests/test_agents/test_scorer_agent.py tests/test_scrapers
-92 passed in 2.96s
+    tests/test_agents/test_scorer_agent.py tests/test_scrapers \
+    tests/test_services/test_company_researcher.py
+100 passed in 3.32s
+
+$ cd frontend && npm run type-check
+clean
+
+$ cd frontend && TZ=UTC npx vitest run
+122 files passed, 770 tests passed in 62.26s
 ```
 
 The two CUDA-dependent files were included in the full run with `CUDA_VISIBLE_DEVICES=""` and `HF_HUB_OFFLINE=1`; without the CPU override they fail on this host with `CUDA error: no kernel image is available`. This is a host-driver limit, not a product regression.
 
-Full backend suite:
+Full backend suite (repair cycle 1):
 
 ```text
 $ CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 pytest -q --no-cov
-4438 passed, 2 skipped in 748.60s (0:12:28)
+4441 passed, 2 skipped in 747.80s (0:12:27)
 ```
 
-A first full run without `backend/app/templates/node_modules` failed 13 DOCX lifecycle tests with `capability_exception_ambiguous`; the worktree was given the same renderer dependencies CI installs with `npm ci`, and the timing test `test_real_latency_renews_runtime_lease` passed alone three times before the clean run.
+A first full run of the original branch without `backend/app/templates/node_modules` failed 13 DOCX lifecycle tests with `capability_exception_ambiguous`; the worktree was given the same renderer dependencies CI installs with `npm ci`, and the timing test `test_real_latency_renews_runtime_lease` passed alone three times before the clean run.
 
 ## Model calls in tests
 
