@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from app.models.job import JobPosting
 from app.repositories.job_repository import JobRepository
-from app.schemas.job import JobPostingCreate
+from app.schemas.job import JobPostingCreate, JobPostingUpdate
 from app.services.safe_urls import safe_http_url
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -61,6 +61,60 @@ async def test_job_repository_rejects_non_http_urls(db_session) -> None:
         )
 
     assert await db_session.scalar(select(func.count(JobPosting.id))) == 0
+
+
+@pytest.mark.asyncio
+async def test_job_repository_update_rejects_non_http_url(db_session) -> None:
+    repo = JobRepository(db_session)
+    created = await repo.create(
+        JobPostingCreate(
+            title="Stored role",
+            url="https://example.test/stored",
+            source="synthetic",
+        )
+    )
+    await db_session.commit()
+
+    with pytest.raises(ValueError):
+        await repo.update(
+            created.id,
+            JobPostingUpdate(url="javascript:alert(1)"),
+        )
+
+    row = await db_session.get(JobPosting, created.id)
+    assert row is not None
+    assert row.url == "https://example.test/stored"
+
+
+@pytest.mark.asyncio
+async def test_patch_job_rejects_non_http_url_and_preserves_row(
+    client, db_session
+) -> None:
+    repo = JobRepository(db_session)
+    created = await repo.create(
+        JobPostingCreate(
+            title="Stored role",
+            url="https://example.test/stored",
+            source="synthetic",
+        )
+    )
+    await db_session.commit()
+
+    response = await client.patch(
+        f"/api/jobs/{created.id}",
+        json={"url": "javascript:alert(1)"},
+    )
+
+    assert 400 <= response.status_code < 500
+    row = await db_session.get(JobPosting, created.id)
+    assert row is not None
+    assert row.url == "https://example.test/stored"
+
+
+@pytest.mark.asyncio
+async def test_api_docs_are_disabled_by_default(client) -> None:
+    assert (await client.get("/docs")).status_code == 404
+    assert (await client.get("/redoc")).status_code == 404
 
 
 @pytest.mark.asyncio

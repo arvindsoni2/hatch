@@ -382,6 +382,8 @@ class JobRepository:
         update_data = data.model_dump(exclude_none=True)
         if not update_data:
             return await self.get_by_id(job_id)
+        if "url" in update_data and safe_http_url(update_data["url"]) is None:
+            raise ValueError("job_url_invalid")
 
         update_data["updated_at"] = datetime.utcnow()
         await self._session.execute(
