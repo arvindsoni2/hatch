@@ -1,6 +1,7 @@
 """Advert text is data: model output cannot escape score bounds or add claims."""
 from __future__ import annotations
 
+import math
 from types import SimpleNamespace
 
 from app.agents.tools.scoring_contract import _ScoreResult, _normalise_score_result
@@ -15,7 +16,14 @@ def test_scoring_contract_clamps_hostile_model_values() -> None:
         rate_match=0.20,
         location_match=0.15,
     )
-    for hostile in (1000, -5, float("nan"), "1000"):
+    for hostile in (
+        1000,
+        -5,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        "1000",
+    ):
         result = _ScoreResult(
             skill_match=hostile,
             experience_match=hostile,
@@ -39,6 +47,13 @@ def test_scoring_contract_clamps_hostile_model_values() -> None:
         assert 0.0 <= normalized.rate_match <= 1.0
         assert 0.0 <= normalized.location_match <= 1.0
         assert 0.0 <= normalized.overall_score <= 1.0
+
+        if not math.isfinite(float(hostile)):
+            assert normalized.skill_match == 0.0
+            assert normalized.experience_match == 0.0
+            assert normalized.rate_match == 0.0
+            assert normalized.location_match == 0.0
+            assert normalized.overall_score == 0.0
 
 
 def test_grounding_rejects_invented_employer_title_degree_and_metric() -> None:
