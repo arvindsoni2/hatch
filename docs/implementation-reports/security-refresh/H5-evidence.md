@@ -268,7 +268,7 @@ exit 0
 
 1. Added a source-scan test over every named external-link site. It requires each site to route through `safeUrl` and rejects raw `job.url`, `job_url`, `jobUrl`, application URL and company website href/window.open forms.
 2. `JobRepository.update` now applies `safe_http_url` before the update; `PATCH /api/jobs/{id}` maps an invalid URL to 400 and leaves the stored row unchanged. A repository scan found no other job/application URL update path: `ApplicationUpdate` has no URL field, and the remaining `JobPosting` updates only write activity, archive, ghost or score fields.
-3. `/docs` now follows `/redoc`: it is mounted only when `LOG_LEVEL` is `DEBUG`. The default test environment gets 404 for both `/docs` and `/redoc`.
+3. `/docs` now follows `/redoc`'s visibility rule. The FastAPI routes stay mounted so the H0 security-surface contract still matches, but `SecurityHeadersMiddleware` returns 404 for `/docs` and `/docs/oauth2-redirect` unless `LOG_LEVEL=DEBUG`. `/redoc` remains unmounted unless debug. The default test environment gets 404 for both `/docs` and `/redoc`.
 4. The optional WASM-copy script refactor was not taken; the one-line copy remains in the package `postinstall`/`prebuild` commands and is verified by the Docker image check above.
 
 Render-site guard, removing `safeUrl` from one component at a time:
@@ -319,8 +319,8 @@ exit 0
 $ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3410     npx playwright test e2e/h5-csp.spec.ts e2e/h5-camera.spec.ts --project=chromium
 70 passed
 
-$ python -m pytest -q --no-cov     tests/security     tests/test_services/test_job_service.py     tests/test_routers/test_applications_router.py     tests/test_routers/test_jobs_router.py     tests/test_services/test_email_prompt_contracts.py     tests/test_routers/test_coach_conversation_router.py
-570 passed
+$ python -m pytest -q --no-cov     tests/security     tests/test_services/test_job_service.py     tests/test_routers/test_applications_router.py     tests/test_routers/test_jobs_router.py     tests/test_services/test_email_prompt_contracts.py     tests/test_routers/test_coach_conversation_router.py tests/test_tools/test_security_surface_contract.py
+571 passed
 
 $ ruff check app/ tests/
 All checks passed!
@@ -332,7 +332,7 @@ $ git diff --check
 exit 0
 ```
 
-The full backend suite was not rerun for repair cycle 1; the H5 cycle result remains `4400 passed, 2 skipped in 840.77s`.
+The first CI run exposed an H0 surface-contract interaction: removing the docs mount left docs rows in `SECURITY_SURFACE.md` without a route. The final implementation keeps the routes mounted and gates them in middleware; the surface contract passes. The full backend suite was not rerun for repair cycle 1; the H5 cycle result remains `4400 passed, 2 skipped in 840.77s`.
 
 ## Privacy and model calls
 

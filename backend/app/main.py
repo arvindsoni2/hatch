@@ -257,6 +257,11 @@ _CSP_BASE = (
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: StarletteRequest, call_next):
+        if (
+            request.url.path in {"/docs", "/docs/oauth2-redirect"}
+            and settings.LOG_LEVEL.upper() != "DEBUG"
+        ):
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -780,7 +785,7 @@ def create_app() -> FastAPI:
         title="Hatch API",
         description="Autonomous multi-agent job search — profile-driven, human-in-the-loop.",
         version="2.0.0",
-        docs_url="/docs" if _debug else None,
+        docs_url="/docs",
         redoc_url="/redoc" if _debug else None,
         lifespan=lifespan,
     )
