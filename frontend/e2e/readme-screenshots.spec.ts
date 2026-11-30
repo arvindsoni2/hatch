@@ -15,6 +15,14 @@ const SCREENS = [
 ] as const;
 
 test.describe("README screenshots", () => {
+  test.beforeAll(() => {
+    if (process.env.HATCH_README_PREVIEW !== "1") {
+      throw new Error(
+        "Start the preview server with HATCH_README_PREVIEW=1 and run this spec with the same environment.",
+      );
+    }
+  });
+
   test.beforeEach(async ({ page }) => {
     await page.route("**/api/app-lock/status", (route) => {
       route.fulfill({
