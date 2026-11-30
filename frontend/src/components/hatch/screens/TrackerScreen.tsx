@@ -16,6 +16,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
+import { safeUrl } from "@/lib/safeUrl";
 import {
   createManualApplication,
   updateApplicationStatus,
@@ -244,6 +245,7 @@ function applicationToListItem(application: Application): ApplicationListItem {
 
 function JobCard({ application, onMove }: JobCardProps) {
   const next = nextStatus(application.status);
+  const safeJobUrl = safeUrl(application.job_url);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: application.id,
     disabled: next === null,
@@ -269,11 +271,11 @@ function JobCard({ application, onMove }: JobCardProps) {
             <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {application.job_title ?? "Untitled Role"}
             </span>
-            {application.job_url && (
+            {safeJobUrl && (
               <a
-                href={application.job_url}
+                href={safeJobUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 aria-label={`Open ${application.job_title ?? "job"} in a new tab`}
                 style={{ flexShrink: 0, color: "var(--text-muted)", lineHeight: 1 }}
               >

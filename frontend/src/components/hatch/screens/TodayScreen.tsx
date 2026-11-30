@@ -11,6 +11,7 @@ import { ScorePill } from '../ScorePill';
 import { UserAvatar } from '../UserAvatar';
 import { AGENT_DEFS, PIPELINE } from '../agents';
 import { TimeGreeting } from '@/components/TimeGreeting';
+import { safeUrl } from '@/lib/safeUrl';
 import type { ReadinessNextAction } from '@/lib/coachReadinessApi';
 
 export interface HatchJob {
@@ -344,7 +345,16 @@ export function TodayScreen({ jobs, watchedCompanyJobs = [], funnel, transit, pr
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {job.jobUrl && (
-                    <Btn kind="soft" size="sm" iconR="arrowR" onClick={() => window.open(job.jobUrl, '_blank')}>
+                    <Btn
+                      kind="soft"
+                      size="sm"
+                      iconR="arrowR"
+                      disabled={!safeUrl(job.jobUrl)}
+                      onClick={() => {
+                        const url = safeUrl(job.jobUrl);
+                        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                      }}
+                    >
                       Open application
                     </Btn>
                   )}
