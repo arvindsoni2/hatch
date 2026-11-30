@@ -12,6 +12,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -177,17 +178,25 @@ def _resolve_profile_path(profile: object, path: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+_ATS_HOSTS = (
+    ("greenhouse", ("greenhouse.io",)),
+    ("lever", ("lever.co",)),
+    ("ashby", ("ashbyhq.com",)),
+    ("workday", ("myworkdayjobs.com", "myworkday.com", "workday.com")),
+)
+
+
 def _detect_ats(job_url: str) -> str | None:
-    """Return ATS name from job URL, or None if unrecognised."""
-    url = job_url.lower()
-    if "greenhouse.io" in url:
-        return "greenhouse"
-    if "lever.co" in url:
-        return "lever"
-    if "ashby" in url:
-        return "ashby"
-    if "myworkday" in url or "workday.com" in url:
-        return "workday"
+    """Return ATS name from the parsed URL host, or None if unrecognised."""
+    try:
+        host = (urlsplit(job_url).hostname or "").casefold()
+    except ValueError:
+        return None
+    if not host:
+        return None
+    for name, domains in _ATS_HOSTS:
+        if any(host == domain or host.endswith("." + domain) for domain in domains):
+            return name
     return None
 
 
