@@ -46,6 +46,7 @@ from .document_limits import (
     read_docx_member,
 )
 from .generation_privacy import metadata_capture, metadata_only
+from .safe_urls import safe_http_url
 from ..database import AsyncSessionLocal
 
 logger = logging.getLogger(__name__)
@@ -802,6 +803,8 @@ class TailorService:
         from ..models.application import Application  # noqa: PLC0415
         from sqlalchemy import select  # noqa: PLC0415
 
+        if job_url and safe_http_url(job_url) is None:
+            raise ValueError("job_url_invalid")
         effective_url = job_url or f"manual://{uuid.uuid4()}"
 
         result = await db.execute(

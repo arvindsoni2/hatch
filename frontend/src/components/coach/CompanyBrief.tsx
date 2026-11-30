@@ -1,6 +1,7 @@
 "use client";
 
 import { CompanyResearchResponse } from "@/lib/api";
+import { safeUrl } from "@/lib/safeUrl";
 import { Building2, Globe, Layers, Newspaper } from "lucide-react";
 
 interface CompanyBriefProps {
@@ -8,6 +9,7 @@ interface CompanyBriefProps {
 }
 
 export function CompanyBrief({ research }: CompanyBriefProps) {
+  const website = safeUrl(research.website);
   return (
     <div className="rounded-xl border border-slate-700 bg-slate-800 p-4 text-sm">
       <div className="mb-3 flex items-center gap-2">
@@ -23,15 +25,15 @@ export function CompanyBrief({ research }: CompanyBriefProps) {
         <p className="mb-3 text-slate-300 leading-relaxed">{research.description}</p>
       )}
 
-      {research.website && (
+      {website && (
         <a
-          href={research.website}
+          href={website}
           target="_blank"
           rel="noopener noreferrer"
           className="mb-3 flex items-center gap-1 text-xs text-indigo-400 hover:underline"
         >
           <Globe className="h-3 w-3" />
-          {research.website.replace(/^https?:\/\//, "")}
+          {website.replace(/^https?:\/\//, "")}
         </a>
       )}
 

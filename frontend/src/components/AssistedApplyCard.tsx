@@ -8,6 +8,7 @@ import {
   type PendingApproval,
   type ApplicationPackage,
 } from "@/lib/api";
+import { safeUrl } from "@/lib/safeUrl";
 
 interface AssistedApplyCardProps {
   application: PendingApproval;
@@ -52,7 +53,7 @@ export function AssistedApplyCard({
   };
 
   const handleOpenApplication = () => {
-    const url = pkg?.job_url ?? application.job_url;
+    const url = safeUrl(pkg?.job_url ?? application.job_url);
     setErrorMsg(null);
     if (url) {
       window.open(url, "_blank", "noopener,noreferrer");

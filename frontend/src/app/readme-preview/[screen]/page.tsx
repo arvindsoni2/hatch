@@ -107,6 +107,12 @@ function CvStudioPreview() {
 }
 
 export default async function ReadmePreviewPage({ params }: { params: Promise<{ screen: string }> }) {
+  if (
+    process.env.NODE_ENV !== "development" &&
+    process.env.HATCH_README_PREVIEW !== "1"
+  ) {
+    notFound();
+  }
   const { screen } = await params;
   if (!SCREENS.has(screen)) notFound();
 

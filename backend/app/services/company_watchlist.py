@@ -26,6 +26,7 @@ from ..schemas.company_watchlist import (
     WatchlistScanRunRead,
 )
 from ..services.job_url_importer import normalize_url, preview_url
+from ..services.safe_urls import safe_http_url
 from ..services.public_fetch import fetch, validate_public_url
 
 
@@ -252,12 +253,15 @@ async def scan_watchlist_item(db: AsyncSession, item_id: str) -> WatchlistScanRu
                 continue
             try:
                 async with db.begin_nested():
+                    job_url = normalize_url(role.url)
+                    if safe_http_url(job_url) is None:
+                        continue
                     job = JobPosting(
                         title=role.title,
                         company=role.company or item.company_name,
                         location=role.location,
                         description=role.description,
-                        url=normalize_url(role.url),
+                        url=job_url,
                         source="watched_company",
                         posted_at=role.posted_at,
                         scraped_at=_now(),

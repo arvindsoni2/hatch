@@ -9,6 +9,7 @@ import { Btn } from '../Btn';
 import { Dot } from '../Dot';
 import { HatchIcon } from '../HatchIcon';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import { safeUrl } from '@/lib/safeUrl';
 import type { HatchJob } from './TodayScreen';
 
 type StreamFilter = 'all' | 'ready' | 'tailoring' | 'apply' | 'parked';
@@ -268,11 +269,11 @@ export function StreamScreen({
                         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {job.title}
                         </span>
-                        {job.jobUrl && (
+                        {safeUrl(job.jobUrl) && (
                           <a
-                            href={job.jobUrl}
+                            href={safeUrl(job.jobUrl) ?? undefined}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             aria-label={`Open ${job.title} job posting`}
                             style={{ flexShrink: 0, color: 'var(--text-muted)', lineHeight: 1 }}
                           >
@@ -362,11 +363,11 @@ export function StreamScreen({
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text)' }}>{job.title}</span>
-                      {job.jobUrl && (
+                      {safeUrl(job.jobUrl) && (
                         <a
-                          href={job.jobUrl}
+                          href={safeUrl(job.jobUrl) ?? undefined}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           aria-label={`Open ${job.title} job posting`}
                         >
                           <HatchIcon name="externalLink" size={13} color="var(--text-muted)" />

@@ -8,6 +8,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.job import JobPosting, ScrapeLog
+from ..services.safe_urls import safe_http_url
 from ..models.job_score import JobScore
 from ..models.opportunity_score import OpportunityScore
 from ..schemas.ghost import GhostScore, GhostStats
@@ -41,6 +42,8 @@ class JobRepository:
         Returns:
             The created job as a JobPostingRead schema.
         """
+        if safe_http_url(job.url) is None:
+            raise ValueError("job_url_invalid")
         db_job = JobPosting(**job.model_dump())
         self._session.add(db_job)
         await self._session.flush()
@@ -379,6 +382,8 @@ class JobRepository:
         update_data = data.model_dump(exclude_none=True)
         if not update_data:
             return await self.get_by_id(job_id)
+        if "url" in update_data and safe_http_url(update_data["url"]) is None:
+            raise ValueError("job_url_invalid")
 
         update_data["updated_at"] = datetime.utcnow()
         await self._session.execute(

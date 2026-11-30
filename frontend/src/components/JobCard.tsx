@@ -10,6 +10,7 @@ import { ScoreBadge } from "@/components/ScoreBadge";
 import { GhostBadge } from "@/components/GhostBadge";
 import { cn } from "@/lib/utils";
 import { formatJobRateFull } from "@/lib/currency";
+import { safeUrl } from "@/lib/safeUrl";
 import { OpportunityScoreBadge } from "@/components/OpportunityScoreBadge";
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -32,6 +33,7 @@ export function JobCard({ job, threshold = 0.75, currencySymbol = "£" }: JobCar
   const [trackState, setTrackState] = useState<"idle" | "loading" | "done" | "exists">("idle");
 
   const rate = formatJobRateFull(job.rate_text, job.rate_min, job.rate_max, currencySymbol);
+  const safeJobUrl = safeUrl(job.url);
   // Prefer legal_fields (locale-neutral); fall back to ir35_status for legacy data
   const legalLabel = (() => {
     const fields = job.legal_fields ?? (job.ir35_status ? { ir35_status: job.ir35_status } : {});
@@ -104,9 +106,9 @@ export function JobCard({ job, threshold = 0.75, currencySymbol = "£" }: JobCar
             signals={job.ghost_signals}
             jobId={job.id}
           />
-          {job.url && (
+          {safeJobUrl && (
             <a
-              href={job.url}
+              href={safeJobUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="shrink-0"

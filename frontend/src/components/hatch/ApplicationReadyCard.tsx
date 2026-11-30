@@ -4,6 +4,7 @@ import { Btn } from './Btn';
 import { Card } from './Card';
 import { Chip } from './Chip';
 import { HatchIcon } from './HatchIcon';
+import { safeUrl } from '@/lib/safeUrl';
 import type { HatchJob } from './screens/TodayScreen';
 import {
   DocumentQualityAcknowledgementRequiredError,
@@ -30,6 +31,7 @@ export function ApplicationReadyCard({ job, pkg, onMarkApplied, onRevert, onRetr
   const [pdfNotice, setPdfNotice] = useState<string | null>(null);
   const [pdfAssets, setPdfAssets] = useState<Partial<Record<'cv' | 'cover_letter', GeneratedDocumentAsset>>>({});
   const [acknowledgementDocumentId, setAcknowledgementDocumentId] = useState<string | null>(null);
+  const safeJobUrl = safeUrl(pkg.job_url);
 
   const handleDownload = async (documentId: string, acknowledgeQualityWarnings = false) => {
     try {
@@ -182,7 +184,15 @@ export function ApplicationReadyCard({ job, pkg, onMarkApplied, onRevert, onRetr
       {/* Actions */}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         {pkg.job_url && (
-          <Btn kind="primary" full iconR="arrowR" onClick={() => window.open(pkg.job_url, '_blank')}>
+          <Btn
+            kind="primary"
+            full
+            iconR="arrowR"
+            disabled={!safeJobUrl}
+            onClick={() => {
+              if (safeJobUrl) window.open(safeJobUrl, '_blank', 'noopener,noreferrer');
+            }}
+          >
             Open application
           </Btn>
         )}

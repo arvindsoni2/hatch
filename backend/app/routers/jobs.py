@@ -339,7 +339,10 @@ async def update_job(
     Raises:
         HTTPException 404: If job not found.
     """
-    updated = await service._repo.update(job_id, data)
+    try:
+        updated = await service._repo.update(job_id, data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not updated:
         raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
     return updated

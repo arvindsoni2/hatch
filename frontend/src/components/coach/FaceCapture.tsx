@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
+import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 
 export interface FaceSummary {
   eye_contact_pct: number;       // fraction 0.0-1.0 of frames where both eyes are roughly forward
@@ -21,9 +22,8 @@ interface BlendshapeFrame {
   headPitch: number;            // head euler angle X
 }
 
-const MEDIAPIPE_CDN =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0";
-const WASM_BASE = `${MEDIAPIPE_CDN}/wasm/`;
+const WASM_BASE = "/mediapipe/wasm";
+const MODEL_PATH = "/mediapipe/face_landmarker.task";
 const FRAME_INTERVAL_MS = 500;  // ~2fps
 
 function stddev(values: number[]): number {
@@ -77,14 +77,14 @@ function computeSummary(frames: BlendshapeFrame[]): FaceSummary {
  *
  * Renders a 160×90 webcam preview with a LIVE indicator.
  * When `active` transitions from true → false, calls onSummaryReady with aggregated data.
- * MediaPipe is loaded from CDN to keep the bundle size lean.
+ * MediaPipe and its model are served from the app; no runtime CDN is used.
  */
 export function FaceCapture({ active, onSummaryReady }: FaceCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const framesRef = useRef<BlendshapeFrame[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const landmarkerRef = useRef<unknown>(null);
+  const landmarkerRef = useRef<FaceLandmarker | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
 
@@ -110,25 +110,16 @@ export function FaceCapture({ active, onSummaryReady }: FaceCaptureProps) {
 
     async function init() {
       try {
-        // Dynamic import of @mediapipe/tasks-vision from CDN.
-        // Uses a script-tag approach to avoid bundler interception.
-        let mpModule: any; // `any` is intentional — MediaPipe types are CDN-only
-        // Check if already loaded (e.g. via script tag)
-        if ((window as any).__mediapipe_tasks_vision) {
-          mpModule = (window as any).__mediapipe_tasks_vision;
-        } else {
-          // Dynamic import from CDN — ignored by bundler at build time
-          mpModule = await (Function('url', 'return import(url)') as any)(`${MEDIAPIPE_CDN}/vision_bundle.mjs`);
-        }
+        const { FaceLandmarker, FilesetResolver } = await import(
+          "@mediapipe/tasks-vision"
+        );
 
         if (cancelled) return;
-
-        const { FaceLandmarker, FilesetResolver } = mpModule;
 
         const filesetResolver = await FilesetResolver.forVisionTasks(WASM_BASE);
         const faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
           baseOptions: {
-            modelAssetPath: `${MEDIAPIPE_CDN}/models/face_landmarker.task`,
+            modelAssetPath: MODEL_PATH,
           },
           runningMode: "VIDEO",
           numFaces: 1,

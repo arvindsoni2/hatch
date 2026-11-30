@@ -22,6 +22,7 @@ from ..schemas.application import (
     ManualApplicationCreate,
 )
 from ..schemas.job import PaginatedResponse
+from ..services.safe_urls import safe_http_url
 from ..services.application_service import ApplicationService
 from ..services.coach_session_queue import queue_coach_session
 
@@ -225,6 +226,8 @@ async def create_manual_application(
     import uuid
     from ..models.job import JobPosting
 
+    if data.job_url and safe_http_url(data.job_url) is None:
+        raise HTTPException(status_code=422, detail="Invalid job URL")
     effective_url = data.job_url or f"manual://{uuid.uuid4()}"
     result = await db.execute(select(JobPosting).where(JobPosting.url == effective_url))
     job = result.scalar_one_or_none()

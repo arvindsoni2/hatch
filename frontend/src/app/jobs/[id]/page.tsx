@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import type { DecisionStep, DecisionTrail, Job, JobScoreRead } from "@/lib/api";
 import { serverApiFetch } from "@/lib/server-api";
+import { safeUrl } from "@/lib/safeUrl";
 import { ScoreRationale } from "@/components/ScoreRationale";
 import { PageContainer } from "@/components/ui/page-layout";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -133,6 +134,7 @@ function StepCard({ step }: { step: DecisionStep }) {
 export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const job = await serverApiFetch<Job>(`/api/jobs/${id}`);
+  const safeJobUrl = safeUrl(job.url);
   const [decisions, jobScore] = await Promise.all([
     serverApiFetch<DecisionTrail>(`/api/jobs/${id}/decisions`).catch(() => null),
     serverApiFetch<JobScoreRead>(`/api/v2/scoring/${id}`).catch(() => null),
@@ -201,9 +203,9 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                 Scored {formatDistanceToNow(new Date(jobScore.scored_at), { addSuffix: true })}
               </span>
             )}
-            {job.url && (
+            {safeJobUrl && (
               <a
-                href={job.url}
+                href={safeJobUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-[var(--accent)] hover:underline"
@@ -212,7 +214,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               </a>
             )}
             <Link
-              href={job.url ? `/tailor?jobUrl=${encodeURIComponent(job.url)}` : "/tailor"}
+              href={safeJobUrl ? `/tailor?jobUrl=${encodeURIComponent(safeJobUrl)}` : "/tailor"}
               className="hatch-interactive inline-flex min-h-10 items-center justify-center rounded-lg px-3 text-sm font-medium"
               style={{ background: "var(--accent)", color: "var(--on-accent)", textDecoration: "none" }}
             >

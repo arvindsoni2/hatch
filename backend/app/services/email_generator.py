@@ -24,6 +24,7 @@ from ..schemas.email import GeneratedEmail
 from .llm_client import LLMClient
 from .master_cv_store import load_master_cv
 from .prompt_catalog import candidate_claim_contract, validate_candidate_output
+from .safe_urls import safe_http_url
 from .writing_contracts import (
     EvidenceItem,
     build_evidence_ledger,
@@ -39,16 +40,6 @@ def _nl2br(value: object) -> Markup:
     escaped = str(escape(str(value)))
     return Markup(escaped.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>\n"))
 
-
-def _safe_http_url(value: object) -> str:
-    if not isinstance(value, str):
-        return ""
-    from urllib.parse import urlsplit  # noqa: PLC0415
-
-    parsed = urlsplit(value)
-    if parsed.scheme.casefold() not in {"http", "https"} or not parsed.netloc:
-        return ""
-    return value
 
 _BANNED_PHRASES = (
     "I hope this email finds you well",
@@ -344,8 +335,8 @@ Return valid JSON only:
             candidate_name=personal.get("full_name", "Candidate"),
             candidate_email=personal.get("email", ""),
             candidate_phone=personal.get("phone", ""),
-            linkedin_url=_safe_http_url(links.get("linkedin_url", "")),
-            portfolio_url=_safe_http_url(links.get("portfolio_url", "")),
+            linkedin_url=safe_http_url(links.get("linkedin_url", "")) or "",
+            portfolio_url=safe_http_url(links.get("portfolio_url", "")) or "",
         )
 
     def render_plain(self, email: GeneratedEmail) -> str:
@@ -369,8 +360,8 @@ Return valid JSON only:
             candidate_name=personal.get("full_name", "Candidate"),
             candidate_email=personal.get("email", ""),
             candidate_phone=personal.get("phone", ""),
-            linkedin_url=_safe_http_url(links.get("linkedin_url", "")),
-            portfolio_url=_safe_http_url(links.get("portfolio_url", "")),
+            linkedin_url=safe_http_url(links.get("linkedin_url", "")) or "",
+            portfolio_url=safe_http_url(links.get("portfolio_url", "")) or "",
         )
 
     def save_draft(

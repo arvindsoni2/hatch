@@ -14,6 +14,7 @@ import { RecruiterContact } from "./RecruiterContact";
 import { CoverageMap } from "./coach/readiness/CoverageMap";
 import { fetchCoverage, type CoverageMap as CoverageMapData } from "@/lib/coachReadinessApi";
 import { localDateTimeToUtcIso } from "@/lib/formatInterviewTime";
+import { safeUrl } from "@/lib/safeUrl";
 import {
   Sheet,
   SheetContent,
@@ -72,6 +73,7 @@ export function ApplicationDetail({
   onStatusChange,
 }: ApplicationDetailProps) {
   const [app, setApp] = useState<Application | null>(null);
+  const safeJobUrl = safeUrl(app?.job?.url);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
@@ -197,9 +199,9 @@ export function ApplicationDetail({
                   <h2 className="truncate text-lg font-semibold text-[var(--text)]">
                     {title}
                   </h2>
-                  {app.job?.url && (
+                  {safeJobUrl && (
                     <a
-                      href={app.job.url}
+                      href={safeJobUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="shrink-0 text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
@@ -273,11 +275,11 @@ export function ApplicationDetail({
                       <Sparkles className="h-4 w-4 text-indigo-500 mt-0.5 shrink-0" />
                       <div className="text-sm text-indigo-800">
                         <span className="font-medium">Hatch prepared tailored documents for this role.</span>{" "}
-                        {app.job?.url ? (
+                        {safeJobUrl ? (
                           <>
                             Review the CV and cover letter below, then{" "}
                             <a
-                              href={app.job.url}
+                              href={safeJobUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="underline font-medium hover:text-indigo-600"
@@ -297,7 +299,7 @@ export function ApplicationDetail({
 
                   <div className="flex justify-end">
                     <Link
-                      href={app.job?.url ? `/tailor?jobUrl=${encodeURIComponent(app.job.url)}` : "/tailor"}
+                      href={safeJobUrl ? `/tailor?jobUrl=${encodeURIComponent(safeJobUrl)}` : "/tailor"}
                       className="hatch-interactive inline-flex min-h-10 items-center justify-center rounded-lg border px-3 text-sm font-medium"
                       style={{ borderColor: "var(--border)", color: "var(--text)", textDecoration: "none" }}
                     >
