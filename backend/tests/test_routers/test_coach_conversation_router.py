@@ -463,8 +463,9 @@ async def test_raw_path_error_retains_cors_and_security_headers(client):
     assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
     assert (
         "frame-ancestors 'none'"
-        in response.headers["content-security-policy-report-only"]
+        in response.headers["content-security-policy"]
     )
+    assert "content-security-policy-report-only" not in response.headers
 
 
 @pytest.mark.asyncio

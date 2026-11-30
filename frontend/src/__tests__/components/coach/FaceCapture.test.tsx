@@ -1,14 +1,21 @@
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+const forVisionTasks = vi.fn().mockResolvedValue({});
+const createFromOptions = vi.fn().mockResolvedValue({
+  close: vi.fn(),
+  detectForVideo: vi.fn(() => ({
+    faceBlendshapes: [],
+    facialTransformationMatrixes: [],
+  })),
+});
+
+vi.mock("@mediapipe/tasks-vision", () => ({
+  FilesetResolver: { forVisionTasks },
+  FaceLandmarker: { createFromOptions },
+}));
+
 import { FaceCapture, FaceSummary } from "@/components/coach/FaceCapture";
-
-// ---------------------------------------------------------------------------
-// Mock MediaPipe — the CDN dynamic import won't work in Vitest/jsdom
-// ---------------------------------------------------------------------------
-
-// Mock dynamic import (MediaPipe CDN) — FaceCapture loads it dynamically at runtime.
-// In jsdom/test env, the dynamic import will fail gracefully (the component handles this).
-// No explicit mock needed here — the component wraps errors in a try/catch.
 
 // Mock getUserMedia
 function mockGetUserMedia() {
@@ -87,6 +94,21 @@ describe("FaceCapture", () => {
     mockGetUserMedia();
     render(<FaceCapture active={true} onSummaryReady={onSummaryReady} />);
     expect(screen.getByText("LIVE")).toBeInTheDocument();
+  });
+
+  it("initializes the local wasm and model with the fake stream", async () => {
+    mockGetUserMedia();
+    render(<FaceCapture active={true} onSummaryReady={onSummaryReady} />);
+
+    await waitFor(() => {
+      expect(forVisionTasks).toHaveBeenCalledWith("/mediapipe/wasm");
+    });
+    expect(createFromOptions).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        baseOptions: { modelAssetPath: "/mediapipe/face_landmarker.task" },
+      }),
+    );
   });
 
   it("video element has muted and playsInline attributes", () => {
