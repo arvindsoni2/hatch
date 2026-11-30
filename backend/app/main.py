@@ -780,7 +780,7 @@ def create_app() -> FastAPI:
         title="Hatch API",
         description="Autonomous multi-agent job search — profile-driven, human-in-the-loop.",
         version="2.0.0",
-        docs_url="/docs",
+        docs_url="/docs" if _debug else None,
         redoc_url="/redoc" if _debug else None,
         lifespan=lifespan,
     )
