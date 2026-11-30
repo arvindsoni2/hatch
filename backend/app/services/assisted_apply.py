@@ -137,7 +137,7 @@ def _build_screening_answers(profile: object, skill_loader: object) -> dict[str,
 
         return answers
     except Exception as exc:
-        logger.debug("screening_answers build failed (non-fatal): %s", exc)
+        logger.debug("screening_answers build failed (non-fatal): %s", type(exc).__name__)
         return {}
 
 
@@ -272,7 +272,7 @@ def _build_paste_map(
 
         return paste_map
     except Exception as exc:
-        logger.debug("paste_map build failed (non-fatal): %s", exc)
+        logger.debug("paste_map build failed (non-fatal): %s", type(exc).__name__)
         return {}
 
 
@@ -447,7 +447,7 @@ class AssistedApplyService:
             ):
                 raise RuntimeError("Document generation finished without both a CV and cover letter.")
         except Exception as exc:
-            logger.exception("Application document preparation failed for job %s: %s", job_id, exc)
+            logger.error("Application document preparation failed for job %s: %s", job_id, type(exc).__name__)
             await db.execute(
                 update(Application)
                 .where(Application.job_id == job_id)
@@ -468,7 +468,7 @@ class AssistedApplyService:
                 screening_answers = _build_screening_answers(profile, skill_loader)
             paste_map = _build_paste_map(job_url, prefill_map, screening_answers, skill_loader, profile)
         except Exception as exc:
-            logger.debug("Skill assembly failed (non-fatal): %s", exc)
+            logger.debug("Skill assembly failed (non-fatal): %s", type(exc).__name__)
 
         # 7. Only a complete package may transition to "ready_to_apply".
         update_values: dict = {

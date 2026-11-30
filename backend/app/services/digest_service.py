@@ -227,5 +227,5 @@ class DigestService:
             logger.warning("aiosmtplib not installed — cannot send digest email.")
             return False
         except Exception as exc:
-            logger.error("Digest email send failed: %s", exc)
+            logger.error("Digest email send failed: %s", type(exc).__name__)
             return False

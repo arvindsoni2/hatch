@@ -3,13 +3,18 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import UTC, datetime
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 
 from app.agents.tools import llm_factory
 from app.scrapers import adzuna
 from app.scrapers.adzuna import AdzunaScraper
+from app.services.company_researcher import CompanyResearchService, ResearchBundle
+from app.services.email_sender import EmailSender
 from app.services.safe_urls import redact_url
 
 
@@ -81,3 +86,66 @@ def test_ollama_autodetect_log_redacts_configured_address(
     assert model == "synthetic:1"
     assert "private-host.example" in caplog.text
     assert "SENTINEL" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_smtp_error_log_omits_address_and_exception_text(
+    monkeypatch, caplog
+) -> None:
+    monkeypatch.setattr(
+        "app.services.email_sender.settings.SMTP_USER", "sender@example.test"
+    )
+    monkeypatch.setattr(
+        "app.services.email_sender.settings.SMTP_PASS", "synthetic-secret"
+    )
+    sender = EmailSender()
+    sender._check_rate_limits = AsyncMock()
+    email = SimpleNamespace(
+        id="email-1",
+        recipient_email="sentinel-recipient@example.test",
+        subject="Synthetic subject",
+        body_plain="Synthetic body",
+        body_html="<p>Synthetic body</p>",
+    )
+    caplog.set_level(logging.ERROR, logger="app.services.email_sender")
+
+    with patch(
+        "aiosmtplib.send",
+        new=AsyncMock(side_effect=RuntimeError("rejected sentinel-recipient@example.test")),
+    ):
+        assert await sender.send_smtp(email, SimpleNamespace()) is False
+
+    assert "RuntimeError" in caplog.text
+    assert "sentinel-recipient@example.test" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_httpx_error_log_omits_query_token(monkeypatch, caplog) -> None:
+    request = httpx.Request(
+        "GET", "https://private-host.example/jobs?token=SENTINEL-QUERY"
+    )
+    response = httpx.Response(503, request=request)
+    failure = httpx.HTTPStatusError(
+        "synthetic upstream failure", request=request, response=response
+    )
+    client = SimpleNamespace(model="synthetic-model")
+
+    async def fail(*_args, **_kwargs):
+        raise failure
+
+    client.complete_json = fail
+    researcher = CompanyResearchService(client)
+    bundle = ResearchBundle(
+        text="", sources=(), retrieved_at=datetime(2026, 1, 1, tzinfo=UTC)
+    )
+    monkeypatch.setattr(
+        researcher, "_scrape_company_info", AsyncMock(return_value=bundle)
+    )
+    caplog.set_level(logging.WARNING, logger="app.services.company_researcher")
+
+    result = await researcher.research("Synthetic Company")
+
+    assert result.company_name == "Synthetic Company"
+    assert "HTTPStatusError" in caplog.text
+    assert "SENTINEL-QUERY" not in caplog.text
+    assert "private-host.example" not in caplog.text
