@@ -182,7 +182,7 @@ _ATS_HOSTS = (
     ("greenhouse", ("greenhouse.io",)),
     ("lever", ("lever.co",)),
     ("ashby", ("ashbyhq.com",)),
-    ("workday", ("myworkdayjobs.com", "myworkday.com", "workday.com")),
+    ("workday", ("myworkdayjobs.com", "myworkdaysite.com", "myworkday.com", "workday.com")),
 )
 
 

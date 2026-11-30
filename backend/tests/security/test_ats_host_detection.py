@@ -27,6 +27,7 @@ def test_ats_detection_rejects_lookalike_hosts(value: str) -> None:
         ("https://boards.greenhouse.io/acme", "greenhouse"),
         ("https://jobs.lever.co/acme", "lever"),
         ("https://x.wd5.myworkdayjobs.com/acme", "workday"),
+        ("https://wd3.myworkdaysite.com/recruiting/acme/jobs", "workday"),
         ("https://jobs.ashbyhq.com/acme", "ashby"),
     ],
 )
