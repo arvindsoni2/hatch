@@ -247,25 +247,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 # ──────────────────────── App Factory ────────────────────────
 
 
+_CSP_BASE = (
+    "default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; "
+    "style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; "
+    "media-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; "
+    "base-uri 'self'; object-src 'none'"
+)
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: StarletteRequest, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        # Content-Security-Policy: report-only mode so we catch violations without
-        # breaking the app. Switch to Content-Security-Policy once violations are clean.
-        # MediaPipe CDN and inline theme bootstrap script must be in the allowlist first.
-        csp = (
-            "default-src 'self'; "
-            "connect-src 'self' https://cdn.jsdelivr.net; "
-            "img-src 'self' data: blob:; "
-            "style-src 'self' 'unsafe-inline'; "
-            "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
-            "media-src 'self' blob:; "
-            "frame-ancestors 'none'"
-        )
-        response.headers["Content-Security-Policy-Report-Only"] = csp
+        response.headers["Content-Security-Policy"] = _CSP_BASE
         return response
 
 

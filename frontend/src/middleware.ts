@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { buildCsp } from "@/lib/csp";
 
 const DEFAULT_TRUSTED_HOSTS = "localhost,127.0.0.1,[::1],backend,frontend";
 const AUTH_TOKEN = process.env.HATCH_AUTH_TOKEN ?? "";
@@ -39,21 +40,35 @@ export function middleware(request: NextRequest) {
     );
   }
 
-  if (!AUTH_TOKEN) return NextResponse.next();
-
-  // Only inject on API proxy paths; skip OPTIONS (CORS preflight) and health.
-  const { pathname } = request.nextUrl;
   if (
-    request.method === "OPTIONS" ||
-    pathname === "/api/health" ||
-    !pathname.startsWith("/api/")
+    request.nextUrl.pathname.startsWith("/readme-preview/") &&
+    process.env.NODE_ENV !== "development" &&
+    process.env.HATCH_README_PREVIEW !== "1"
   ) {
-    return NextResponse.next();
+    return new NextResponse("Not Found", { status: 404 });
   }
 
+  const nonce = crypto.randomUUID().replace(/-/g, "");
   const headers = new Headers(request.headers);
-  headers.set("Authorization", `Bearer ${AUTH_TOKEN}`);
-  return NextResponse.next({ request: { headers } });
+  headers.set("x-nonce", nonce);
+
+  // Only inject the bearer on API proxy paths; skip OPTIONS and health.
+  const { pathname } = request.nextUrl;
+  if (
+    AUTH_TOKEN &&
+    request.method !== "OPTIONS" &&
+    pathname !== "/api/health" &&
+    pathname.startsWith("/api/")
+  ) {
+    headers.set("Authorization", `Bearer ${AUTH_TOKEN}`);
+  }
+
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set(
+    "Content-Security-Policy",
+    buildCsp(nonce, process.env.NODE_ENV !== "production"),
+  );
+  return response;
 }
 
 export const config = {
