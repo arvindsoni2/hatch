@@ -31,6 +31,8 @@ Repair cycle 1 changed:
 - `frontend/src/lib/api.ts` — optional `base_url` on the model-list result.
 - `backend/tests/security/test_log_redaction.py`, `test_prompt_injection_output.py`, `test_ats_host_detection.py` — repair tests.
 
+Repair cycle 2 changed the 40 follow-up log sites listed below and the SMTP success log; `test_log_redaction.py` gained the coach-router and CV-parser tests.
+
 ## RED
 
 Against the baseline source, with the new tests present:
@@ -98,56 +100,56 @@ Changed in the six named services:
 - `assisted_apply.py:140,275,450,471` — screening, paste-map, document preparation and skill-assembly errors log classes; `logger.exception` was replaced so the traceback cannot print the exception text.
 - `resume_store.py:79,99` — file read and profile-load errors log classes; the local path is retained because it is the log's own diagnostic field, not the exception text.
 
-### M1 audit — remaining `logger.*(..., exc)` sites
+### M1 audit — `logger.*(..., exc)` sites
 
-The remaining sites are outside this repair's file list. Each is listed so the owner can decide a follow-up; `sensitive` means the exception can carry model/advert/CV/transcript/email content or a URL/path.
+Repair cycle 2 changed every row marked follow-up. The remaining kept rows are the non-follow-up sites from cycle 1; their reasons are unchanged.
 
 | Site | Disposition |
 |---|---|
-| `agents/scout_agent.py:36` | kept: outside file list; profile/config path possible — follow-up |
-| `agents/supervisor.py:89` | kept: outside file list; event payload possible — follow-up |
-| `agents/tools/event_bus.py:175` | kept: outside file list; handler payload possible — follow-up |
+| `agents/scout_agent.py:36` | changed: logs exception class |
+| `agents/supervisor.py:89` | changed: logs exception class |
+| `agents/tools/event_bus.py:175` | changed: logs exception class |
 | `agents/tools/semantic_scorer.py:94` | kept: local dependency error, no request content |
 | `main.py:139` | kept: startup diagnostic, no request content |
 | `main.py:764` | kept: startup diagnostic, no request content |
-| `routers/agents.py:118` | kept: outside file list; model error possible — follow-up |
-| `routers/coach.py:221` | kept: outside file list; research/model error possible — follow-up |
-| `routers/coach.py:530` | kept: outside file list; answer/transcript possible — follow-up |
-| `routers/coach.py:766` | kept: outside file list; audio path/model possible — follow-up |
-| `routers/coach.py:894` | kept: outside file list; session/transcript possible — follow-up |
-| `routers/coach.py:918` | kept: outside file list; session/transcript possible — follow-up |
-| `routers/coach.py:1111` | kept: outside file list; audio/text possible — follow-up |
-| `routers/digest.py:50` | kept: outside file list; job data possible — follow-up |
-| `routers/digest.py:67` | kept: outside file list; email content possible — follow-up |
-| `routers/emails.py:353` | kept: outside file list; CV/job content possible — follow-up |
-| `routers/ghost.py:87` | kept: outside file list; job content possible — follow-up |
-| `routers/ghost.py:126` | kept: outside file list; job content possible — follow-up |
-| `services/agent_orchestrator.py:151` | kept: outside file list; job/advert possible — follow-up |
-| `services/agent_orchestrator.py:172` | kept: outside file list; job/advert possible — follow-up |
-| `services/agent_orchestrator.py:179` | kept: outside file list; event payload possible — follow-up |
-| `services/answer_evaluator.py:170` | kept: outside file list; answer text possible — follow-up |
-| `services/async_job_service.py:90` | kept: outside file list; arbitrary job error — follow-up |
-| `services/ats_optimiser.py:141` | kept: outside file list; CV/model text possible — follow-up |
-| `services/coach_reconciliation.py:2766` | kept: outside file list; stored Coach state possible — follow-up |
-| `services/coach_session_queue.py:154` | kept: outside file list; session content possible — follow-up |
-| `services/coach_session_queue.py:164` | kept: outside file list; session state possible — follow-up |
-| `services/cv_parser.py:67` | kept: outside file list; CV text possible — follow-up |
-| `services/feedback_generator.py:135` | kept: outside file list; transcript/report possible — follow-up |
-| `services/ghost_detector.py:190` | kept: outside file list; job content possible — follow-up |
-| `services/job_classifier.py:127` | kept: outside file list; job content possible — follow-up |
-| `services/job_classifier.py:192` | kept: outside file list; job batch content possible — follow-up |
-| `services/llm_client.py:174` | kept: outside file list; debug-only path can carry model/provider text — follow-up |
-| `services/locale_service.py:50` | kept: outside file list; locale path possible — follow-up |
+| `routers/agents.py:118` | changed: logs exception class |
+| `routers/coach.py:221` | changed: logs exception class |
+| `routers/coach.py:530` | changed: logs exception class |
+| `routers/coach.py:766` | changed: logs exception class |
+| `routers/coach.py:894` | changed: logs exception class |
+| `routers/coach.py:918` | changed: logs exception class |
+| `routers/coach.py:1111` | changed: logs exception class |
+| `routers/digest.py:50` | changed: logs exception class |
+| `routers/digest.py:67` | changed: logs exception class |
+| `routers/emails.py:353` | changed: logs exception class |
+| `routers/ghost.py:87` | changed: logs exception class |
+| `routers/ghost.py:126` | changed: logs exception class |
+| `services/agent_orchestrator.py:151` | changed: logs exception class |
+| `services/agent_orchestrator.py:172` | changed: logs exception class |
+| `services/agent_orchestrator.py:179` | changed: logs exception class |
+| `services/answer_evaluator.py:170` | changed: logs exception class |
+| `services/async_job_service.py:90` | changed: logs exception class |
+| `services/ats_optimiser.py:141` | changed: logs exception class |
+| `services/coach_reconciliation.py:2766` | changed: logs exception class |
+| `services/coach_session_queue.py:154` | changed: logs exception class |
+| `services/coach_session_queue.py:164` | changed: logs exception class |
+| `services/cv_parser.py:67` | changed: logs exception class |
+| `services/feedback_generator.py:135` | changed: logs exception class |
+| `services/ghost_detector.py:190` | changed: logs exception class |
+| `services/job_classifier.py:127` | changed: logs exception class |
+| `services/job_classifier.py:192` | changed: logs exception class |
+| `services/llm_client.py:174` | changed: logs exception class |
+| `services/locale_service.py:50` | changed: logs exception class |
 | `services/locale_service.py:94` | kept: missing key and locale id only |
-| `services/model_answer_gen.py:144` | kept: outside file list; role/model text possible — follow-up |
-| `services/question_generator.py:73` | kept: outside file list; CV path/content possible — follow-up |
-| `services/reminder_service.py:157` | kept: outside file list; job/email content possible — follow-up |
-| `services/reminder_service.py:241` | kept: outside file list; interview/email content possible — follow-up |
-| `services/rubric_synthesiser.py:139` | kept: outside file list; rubric/model text possible — follow-up |
-| `services/rubric_synthesiser.py:262` | kept: outside file list; model error possible — follow-up |
-| `services/rubric_synthesiser.py:310` | kept: outside file list; model response possible — follow-up |
-| `services/technical_drills.py:159` | kept: outside file list; question/model text possible — follow-up |
-| `services/voice_emotion_analyser.py:98` | kept: outside file list; audio path/model error possible — follow-up |
+| `services/model_answer_gen.py:144` | changed: logs exception class |
+| `services/question_generator.py:73` | changed: logs exception class |
+| `services/reminder_service.py:157` | changed: logs exception class |
+| `services/reminder_service.py:241` | changed: logs exception class |
+| `services/rubric_synthesiser.py:139` | changed: logs exception class |
+| `services/rubric_synthesiser.py:262` | changed: logs exception class |
+| `services/rubric_synthesiser.py:310` | changed: logs exception class |
+| `services/technical_drills.py:159` | changed: logs exception class |
+| `services/voice_emotion_analyser.py:98` | changed: logs exception class |
 
 ### L1–L3
 
@@ -155,6 +157,32 @@ The remaining sites are outside this repair's file list. Each is listed so the o
 - L2: Workday detection now includes `myworkdaysite.com`; the positive case is `https://wd3.myworkdaysite.com/recruiting/acme/jobs`.
 - L3: `OllamaModelsResult.base_url` is optional because the fixed failure body omits it. `npm run type-check` and `TZ=UTC npx vitest run` (770 passed) are clean.
 - The frontend change is type-only, so the type-check is its failing-first check; no runtime test can observe it.
+
+## Repair cycle 2 (remaining M1 sites)
+
+RED against the cycle 1 head:
+
+```text
+$ pytest -q --no-cov tests/security/test_log_redaction.py::test_coach_router_error_log_omits_exception_text \
+    tests/security/test_log_redaction.py::test_cv_parser_error_log_omits_exception_text
+FAILED test_coach_router_error_log_omits_exception_text
+    assert 'research_company failed: RuntimeError' in '... COACH-SENTINEL-701'
+FAILED test_cv_parser_error_log_omits_exception_text
+    assert 'CV parsing LLM call failed: RuntimeError' in '... CV-SENTINEL-702'
+2 failed
+```
+
+GREEN:
+
+```text
+$ pytest -q --no-cov tests/security/test_log_redaction.py
+7 passed in 0.43s
+```
+
+- Every follow-up row in the audit table is now `changed: logs exception class` (40 sites). The exception argument is `type(exc).__name__`; `logger.exception` sites became `logger.error` with the class, including the two sites that needed an `except Exception as exc` binding.
+- `email_sender.py:134` now logs `Email %s sent via SMTP` with `email.id` only; the recipient address is gone.
+- The router test exercises `routers/coach.py:221`, gets the expected 503, and proves the sentinel in the exception is absent from `caplog` while `RuntimeError` remains.
+- The parser test exercises `cv_parser.py:67` and proves `CV-SENTINEL-702` is absent from `caplog` while `RuntimeError` remains. The existing user-facing warning still contains the exception text; only the log changed.
 
 ## Item dispositions
 
@@ -197,7 +225,7 @@ $ ruff check app/ tests/
 All checks passed!
 
 $ pytest -q --no-cov tests/security tests/test_routers
-835 passed, 2 skipped in 78.16s
+837 passed, 2 skipped in 97.81s
 
 $ pytest -q --no-cov tests/test_routers/test_settings_router.py \
     tests/test_services/test_assisted_apply.py \
@@ -206,7 +234,7 @@ $ pytest -q --no-cov tests/test_routers/test_settings_router.py \
     tests/test_services/test_grounding_validator.py \
     tests/test_agents/test_scorer_agent.py tests/test_scrapers \
     tests/test_services/test_company_researcher.py
-100 passed in 3.32s
+100 passed in 4.22s
 
 $ cd frontend && npm run type-check
 clean
@@ -217,11 +245,11 @@ $ cd frontend && TZ=UTC npx vitest run
 
 The two CUDA-dependent files were included in the full run with `CUDA_VISIBLE_DEVICES=""` and `HF_HUB_OFFLINE=1`; without the CPU override they fail on this host with `CUDA error: no kernel image is available`. This is a host-driver limit, not a product regression.
 
-Full backend suite (repair cycle 1):
+Full backend suite (repair cycle 2):
 
 ```text
 $ CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 pytest -q --no-cov
-4441 passed, 2 skipped in 747.80s (0:12:27)
+4443 passed, 2 skipped in 810.04s (0:13:30)
 ```
 
 A first full run of the original branch without `backend/app/templates/node_modules` failed 13 DOCX lifecycle tests with `capability_exception_ambiguous`; the worktree was given the same renderer dependencies CI installs with `npm ci`, and the timing test `test_real_latency_renews_runtime_lease` passed alone three times before the clean run.
