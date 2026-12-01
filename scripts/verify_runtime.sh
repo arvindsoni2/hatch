@@ -11,7 +11,13 @@ source "$SCRIPT_DIR/installer/common.sh"
 source "$SCRIPT_DIR/installer/docker.sh"
 require_container_runtime
 
-IMAGE="${1:-ghcr.io/ggml-org/llama.cpp:server}"
+COMPOSE_FILE="${HATCH_VERIFY_COMPOSE_FILE:-$SCRIPT_DIR/../docker-compose.yml}"
+COMPOSE_IMAGE=$(awk '/^[[:space:]]*image:[[:space:]]*ghcr.io\/ggml-org\/llama.cpp:/ {sub(/^[[:space:]]*image:[[:space:]]*/, ""); print; exit}' "$COMPOSE_FILE")
+IMAGE="${1:-$COMPOSE_IMAGE}"
+[ -n "$IMAGE" ] || {
+  echo "[verify_runtime] Could not read the llama.cpp image pin from $COMPOSE_FILE" >&2
+  exit 2
+}
 HATCH_HOME="${HATCH_HOME:-$HOME/.hatch}"
 CONFIG_DIR="$HATCH_HOME/config"
 MODELS_DIR="$HATCH_HOME/models"
@@ -43,6 +49,32 @@ PY
 )"
 TRIAGE_MODEL="$(basename "$MODEL_PATH")"
 
+port_in_use() {
+  local port=$1
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$port$"
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1
+  else
+    python3 - "$port" <<'PY'
+import socket, sys
+sock = socket.socket()
+try:
+    sock.bind(("127.0.0.1", int(sys.argv[1])))
+except OSError:
+    raise SystemExit(0)
+finally:
+    sock.close()
+raise SystemExit(1)
+PY
+  fi
+}
+
+if port_in_use 8099; then
+  echo "[verify_runtime] FAIL: port 8099 is already in use. Stop the conflicting service and retry." >&2
+  exit 1
+fi
+
 echo "[verify_runtime] Pulling image: $IMAGE"
 docker pull "$IMAGE"
 
@@ -65,7 +97,7 @@ cleanup() { docker stop "$CONTAINER" 2>/dev/null || true; }
 trap cleanup EXIT
 
 echo "[verify_runtime] Waiting for server to start …"
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
   if curl -sf http://127.0.0.1:8099/health &>/dev/null; then
     break
   fi
