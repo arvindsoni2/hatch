@@ -33,7 +33,7 @@ def _sources_from_profile() -> list[str]:
         if enabled:
             return enabled
     except Exception as exc:
-        logger.warning("Could not load profile for scraper selection: %s — using all scrapers", exc)
+        logger.warning("Could not load profile for scraper selection: %s — using all scrapers", type(exc).__name__)
     return list(SCRAPER_REGISTRY.keys())
 
 

@@ -64,7 +64,7 @@ async def parse_cv_text(text: str, claude_client: LLMClient) -> CVParseResult:
             system_prompt, user_prompt, max_tokens=CV_PARSE.max_output
         )
     except Exception as exc:
-        logger.error("CV parsing LLM call failed: %s", exc)
+        logger.error("CV parsing LLM call failed: %s", type(exc).__name__)
         # Return empty structure rather than crashing — user will see empty review form
         return CVParseResult(parsed=_empty_cv(), warnings=[f"LLM parse failed: {exc}"])
 

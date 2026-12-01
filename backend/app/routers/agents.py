@@ -115,7 +115,7 @@ async def _run_trigger_in_background(orch: Any, name: str) -> None:
         result = await orch.trigger(name)
         logger.info("Background trigger for %s completed: %s", name, result)
     except Exception as exc:
-        logger.warning("Background trigger for %s failed: %s", name, exc)
+        logger.warning("Background trigger for %s failed: %s", name, type(exc).__name__)
 
 
 @router.post("/{name}/trigger")

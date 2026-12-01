@@ -14,6 +14,7 @@ from app.agents.tools import llm_factory
 from app.scrapers import adzuna
 from app.scrapers.adzuna import AdzunaScraper
 from app.services.company_researcher import CompanyResearchService, ResearchBundle
+from app.services.cv_parser import parse_cv_text
 from app.services.email_sender import EmailSender
 from app.services.safe_urls import redact_url
 
@@ -149,3 +150,33 @@ async def test_httpx_error_log_omits_query_token(monkeypatch, caplog) -> None:
     assert "HTTPStatusError" in caplog.text
     assert "SENTINEL-QUERY" not in caplog.text
     assert "private-host.example" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_coach_router_error_log_omits_exception_text(client, caplog) -> None:
+    with patch("app.routers.coach.CoachService") as mock_service:
+        mock_service.return_value.research_company = AsyncMock(
+            side_effect=RuntimeError("COACH-SENTINEL-701")
+        )
+        caplog.set_level(logging.ERROR, logger="app.routers.coach")
+        response = await client.post(
+            "/api/coach/research", params={"company_name": "Synthetic Company"}
+        )
+
+    assert response.status_code == 503
+    assert "research_company failed: RuntimeError" in caplog.text
+    assert "COACH-SENTINEL-701" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_cv_parser_error_log_omits_exception_text(caplog) -> None:
+    client = SimpleNamespace(
+        complete_json=AsyncMock(side_effect=RuntimeError("CV-SENTINEL-702"))
+    )
+    caplog.set_level(logging.ERROR, logger="app.services.cv_parser")
+
+    result = await parse_cv_text("Synthetic CV text", client)
+
+    assert isinstance(result.parsed, dict)
+    assert "CV parsing LLM call failed: RuntimeError" in caplog.text
+    assert "CV-SENTINEL-702" not in caplog.text

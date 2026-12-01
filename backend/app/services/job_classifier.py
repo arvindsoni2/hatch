@@ -124,7 +124,7 @@ class JobClassifier:
                 "classification_failed",
                 "workflow_error",
             )
-            logger.error("Batch classify failed (%d jobs): %s", len(jobs), exc)
+            logger.error("Batch classify failed (%d jobs): %s", len(jobs), type(exc).__name__)
             return []
 
     async def run_pending(self, db: AsyncSession) -> int:
@@ -193,7 +193,7 @@ class JobClassifier:
                     "Failed to persist batch %d-%d, rolling back: %s",
                     batch_start + 1,
                     batch_start + len(batch),
-                    exc,
+                    type(exc).__name__,
                 )
                 await db.rollback()
                 continue

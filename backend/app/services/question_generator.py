@@ -70,7 +70,7 @@ def _load_candidate_summary() -> str:
         name = personal.get("full_name", "Candidate")
         return f"{name}\n\nSummary: {summary[:500]}\n\nKey Skills: {skills_text[:500]}"
     except Exception as exc:
-        logger.warning("Failed to load master CV for question generation: %s", exc)
+        logger.warning("Failed to load master CV for question generation: %s", type(exc).__name__)
         return "Candidate"
 
 

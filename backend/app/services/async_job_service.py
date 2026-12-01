@@ -87,10 +87,10 @@ class AsyncJobService:
                     except BaseException as exc:
                         # Catch BaseException so asyncio.CancelledError and other
                         # non-Exception classes don't leave jobs stuck in running.
-                        logger.exception(
+                        logger.error(
                             "Unhandled error in async job %s: %s",
                             job_id,
-                            exc,
+                            type(exc).__name__,
                         )
                         await AsyncJobService._finish(
                             job_id,

@@ -136,7 +136,7 @@ def _parse_llm_rubric(
                 drill=str(drill) if drill else authoritative.drill,
             )
         except Exception as exc:
-            logger.debug("Skipping malformed LLM rubric dim '%s': %s", dim_name, exc)
+            logger.debug("Skipping malformed LLM rubric dim '%s': %s", dim_name, type(exc).__name__)
             gates.append("coach_rubric_dimension_missing")
 
     gates = list(dict.fromkeys(gates))
@@ -260,7 +260,8 @@ class RubricSynthesiserService:
                 "model_error",
             )
             logger.warning(
-                "RubricSynthesiser LLM call failed (%s) — using deterministic rubric.", exc
+                "RubricSynthesiser LLM call failed (%s) — using deterministic rubric.",
+                type(exc).__name__,
             )
             gate = (
                 "coach_stage_timeout"
@@ -309,7 +310,7 @@ class RubricSynthesiserService:
             )
             logger.warning(
                 "RubricSynthesiser response was invalid (%s) — using deterministic rubric.",
-                exc,
+                type(exc).__name__,
             )
             baseline.diagnostic = self._diagnostic(
                 model,

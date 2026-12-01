@@ -187,7 +187,7 @@ class GhostDetector:
                 await self._persist_score(job, score, db)
                 scores.append(score)
             except Exception as exc:
-                logger.error("Ghost analysis failed for job %s: %s", job.id, exc)
+                logger.error("Ghost analysis failed for job %s: %s", job.id, type(exc).__name__)
 
         if scores:
             await db.commit()

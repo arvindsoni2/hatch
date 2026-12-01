@@ -171,7 +171,7 @@ class LLMClient:
                 if metadata_only.get():
                     logger.warning("generation_json_invalid attempt=%d", attempt + 1)
                 else:
-                    logger.warning("JSON parse failed (attempt %d/3): %s", attempt + 1, exc)
+                    logger.warning("JSON parse failed (attempt %d/3): %s", attempt + 1, type(exc).__name__)
                 if attempt == 0 and not metadata_only.get():
                     logger.debug("Raw LLM output (first 500 chars): %r", cleaned[:500])
 

@@ -148,7 +148,7 @@ class AgentOrchestrator:
                 result = await self.scout.run(db)
                 logger.info("Scout run complete: %s", result)
         except Exception as exc:
-            logger.exception("Scout scheduled run failed: %s", exc)
+            logger.error("Scout scheduled run failed: %s", type(exc).__name__)
 
     async def _supervisor_loop(self) -> None:
         """Continuously poll the event bus and route events."""
@@ -169,13 +169,13 @@ class AgentOrchestrator:
                             async with self._db_factory() as db:
                                 await self.scorer.run(db)
                         except Exception as exc:
-                            logger.exception("Scorer run (from supervisor loop) failed: %s", exc)
+                            logger.error("Scorer run (from supervisor loop) failed: %s", type(exc).__name__)
                     if result.get("processed", 0) > 0:
                         logger.info("Supervisor processed %d events.", result["processed"])
             except asyncio.CancelledError:
                 logger.info("Supervisor loop cancelled.")
                 break
             except Exception as exc:
-                logger.exception("Supervisor loop error: %s", exc)
+                logger.error("Supervisor loop error: %s", type(exc).__name__)
 
             await asyncio.sleep(poll_interval)

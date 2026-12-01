@@ -151,7 +151,7 @@ async def queue_legacy_coach_session(
                     job_id, None, "coach_job_timeout", db=job_db
                 )
             except Exception as exc:
-                logger.error("Coach session job %s failed: %s", job_id, exc)
+                logger.error("Coach session job %s failed: %s", job_id, type(exc).__name__)
                 try:
                     # Keep generation failures distinct from user deletion.
                     # The default session list hides only abandoned sessions,
@@ -160,9 +160,11 @@ async def queue_legacy_coach_session(
                         session_id, "failed"
                     )
                     await job_db.commit()
-                except Exception:
-                    logger.exception(
-                        "Could not mark Coach session %s failed", session_id
+                except Exception as exc:
+                    logger.error(
+                        "Could not mark Coach session %s failed: %s",
+                        session_id,
+                        type(exc).__name__,
                     )
                 await AsyncJobService._finish(job_id, None, str(exc), db=job_db)
 

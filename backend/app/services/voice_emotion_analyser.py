@@ -95,7 +95,7 @@ class AudeeringEmotionAnalyser:
             valence = _clamp(logits[_IDX_VALENCE])
 
         except Exception as exc:
-            logger.warning("Voice emotion analysis failed: %s — returning defaults", exc)
+            logger.warning("Voice emotion analysis failed: %s — returning defaults", type(exc).__name__)
             return VoiceToneResult(sample_count=len(audio))
 
         return VoiceToneResult(

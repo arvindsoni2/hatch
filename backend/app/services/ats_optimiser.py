@@ -138,7 +138,7 @@ class ATSOptimiser:
             if metadata_only.get():
                 logger.warning("cv_ats_model_failed")
                 raise ValueError("cv_ats_model_failed") from None
-            logger.warning("Claude ATS scoring failed, using algorithmic only: %s", exc)
+            logger.warning("Claude ATS scoring failed, using algorithmic only: %s", type(exc).__name__)
             semantic_score = algo_score
             format_warnings = []
             improvement_suggestions = []

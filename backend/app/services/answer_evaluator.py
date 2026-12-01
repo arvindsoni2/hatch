@@ -167,7 +167,7 @@ class AnswerEvaluatorService:
                 if isinstance(exc, TimeoutError)
                 else "coach_evaluation_provider_unavailable"
             )
-            logger.warning("Answer evaluation failed: %s", exc)
+            logger.warning("Answer evaluation failed: %s", type(exc).__name__)
             return _no_score(
                 self._client,
                 state="unavailable",

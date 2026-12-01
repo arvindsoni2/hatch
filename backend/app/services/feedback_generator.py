@@ -132,7 +132,7 @@ class FeedbackGeneratorService:
                 "feedback_generation_failed",
                 "model_error",
             )
-            logger.warning("Session report generation failed: %s — using fallback", exc)
+            logger.warning("Session report generation failed: %s — using fallback", type(exc).__name__)
             gate = (
                 "coach_stage_timeout"
                 if isinstance(exc, TimeoutError)

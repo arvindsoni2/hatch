@@ -350,7 +350,7 @@ async def generate_email(
                 await AsyncJobService._finish(async_job.id, enriched.model_dump_json(), None)
 
         except Exception as exc:
-            logger.error("email_generate job %s failed: %s", async_job.id, exc)
+            logger.error("email_generate job %s failed: %s", async_job.id, type(exc).__name__)
             await AsyncJobService._finish(async_job.id, None, str(exc))
 
     AsyncJobService.run(async_job.id, _work())
