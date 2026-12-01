@@ -13,6 +13,7 @@ No protected spec, plan, `AGENTS.md`, `CLAUDE.md`, `opencode.json`, `.claude/`, 
 - `Makefile` — removed the unpinned `npx prettier` step; `audit-scripts` now runs shellcheck over the full script set.
 - `.github/workflows/ci.yml` — the backend Linux job installs shellcheck and runs `make audit-scripts` plus `scripts/tests`.
 - `frontend/package.json` — `npm run lint` uses ESLint directly with the existing ESLint 8 config.
+- `frontend/e2e/fixtures.ts` — one line-scoped React-hook disable for the Playwright fixture.
 - `scripts/dead_code_check.py` — allow-list entries match dotted path parts.
 - `scripts/hatch_cli.py` — detached tag updates, private update backups, safe purge targets, HTTPS-only model downloads with private partials, content-free provider errors.
 - `scripts/tests/test_make_*.py`, `test_frontend_lint.py`, `test_ci_script_audit.py` (new) — Makefile, lint and CI contracts.
@@ -59,7 +60,7 @@ One `make audit-scripts` run exited `141` in `test_piped_check_only_loads_module
 
 ```text
 $ python -m pytest -q --no-cov scripts/tests
-67 passed in 1.42s
+76 passed in 0.86s
 
 $ bash scripts/tests/test_linux_installer.sh
 1..25
@@ -89,6 +90,42 @@ docker-compose.yml, +browser, +local-embeddings, +full: ok
 easy+local-ai (primary/triage/deep profiles): ok
 docker-compose.yml+observability (observability profile): ok
 ```
+
+## Repair cycle 1
+
+RED:
+
+```text
+$ pytest -q --no-cov scripts/tests/test_hatch_cli.py -k "update_default or update_to or update_refuses or update_already or update_dry_run_names or update_to_on"
+7 failed, 1 passed
+
+$ pytest -q --no-cov scripts/tests/test_hatch_cli.py -k "purge_target_refuses_ancestors"
+1 failed
+    Failed: DID NOT RAISE SystemExit
+
+$ pytest -q --no-cov scripts/tests/test_frontend_lint.py
+1 failed
+    assert '--ignore-pattern' not in 'eslint src e2e --ext .ts,.tsx --ignore-pattern e2e/fixtures.ts'
+```
+
+GREEN:
+
+```text
+$ pytest -q --no-cov scripts/tests
+76 passed in 0.86s
+
+$ PATH="$HOME/.venvs/hatch-p312/bin:$PATH" make audit-scripts
+run 1 exit=0
+run 2 exit=0
+run 3 exit=0
+
+$ cd frontend && npm run lint
+0 errors, 1 pre-existing warning
+```
+
+- M1: detached tag updates now stay within the installed major by default; v0.20.0 with v0.20.1/v0.21.0/v1.0.0 checks out v0.21.0 and prints the exact v1.0.0 major notice. `--to` crosses a major only when explicit; absent, invalid, downgrade and branch cases are refused; dry-run names the target and performs no checkout.
+- M2: `_validate_purge_target` refuses a target that contains `Path.home()` or `ROOT`, and any candidate or parent that is a symlink. The normal tmp directory is allowed. Tests use temporary paths only.
+- L1: `npm run lint` drops the ignore pattern and the Playwright fixture carries the single line-scoped `react-hooks/rules-of-hooks` disable. Lint exits 0 with only the pre-existing `AnswerTimer.tsx` warning.
 
 ## Item dispositions
 
@@ -120,9 +157,9 @@ The backend Linux job installs shellcheck and runs `make audit-scripts` and `pyt
 
 ### 7. hatch_cli.py
 
-Owner decision for tag installs: track the newest `vX.Y.Z` release tag. `hatch update` now detects a detached release tag, fetches tags, selects the newest semver `vX.Y.Z`, and checks it out before Compose validation. A detached non-tag checkout is refused. `INSTALLATION.md` documents this.
+Owner decision for tag installs: stay within the installed major by default. `hatch update` detects a detached release tag, fetches tags, moves to the newest `vX.Y.Z` with the same major, and prints an `Already on...` message or a newer-major notice. `hatch update --to vX.Y.Z` is the only way to cross a major; it validates the tag, refuses downgrades and branch installs, and is documented in `INSTALLATION.md`. A detached non-tag checkout is refused.
 
-- 7a update tag: **fixed** with tests for selection and dry-run output.
+- 7a update tag: **fixed** with same-major selection, newer-major notice, explicit `--to`, downgrade/absent rejection, branch refusal and dry-run tests.
 - 7b update backup: **fixed**; the backup directory is created `0o700`.
 - 7c uninstall purge: **fixed**; `_validate_purge_target` refuses `/`, the user's home, the repository root and any symlinked `HATCH_HOME` before deletion. Tests use temporary paths only.
 - 7d model downloads: **fixed**; downloads use an HTTPS-only redirect handler, reject non-HTTPS URLs and redirects, create the partial with `0o600`, verify SHA-256 and size before `os.replace`, and remove the partial on failure.
