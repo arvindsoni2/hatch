@@ -76,7 +76,7 @@ def get_resume_text() -> str:
         try:
             return path.read_text(encoding="utf-8")
         except OSError as exc:
-            logger.warning("Could not read resume file %s: %s", path, exc)
+            logger.warning("Could not read resume file %s: %s", path, type(exc).__name__)
 
     # Fallback: synthesise from profile
     logger.info("No resume file found at %s — synthesising from profile.", path)
@@ -96,7 +96,7 @@ def synthesise_from_profile() -> str:
     try:
         profile = load_profile()
     except Exception as exc:
-        logger.warning("Could not load profile for synthesis: %s", exc)
+        logger.warning("Could not load profile for synthesis: %s", type(exc).__name__)
         return ""
 
     parts: list[str] = []

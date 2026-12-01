@@ -47,7 +47,7 @@ def _load_all() -> dict[str, dict[str, Any]]:
                 continue
             packs[data["id"]] = data
         except yaml.YAMLError as exc:
-            logger.warning("Failed to parse locale file %s: %s", path, exc)
+            logger.warning("Failed to parse locale file %s: %s", path, type(exc).__name__)
 
     return packs
 

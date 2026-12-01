@@ -131,10 +131,10 @@ class EmailSender:
                 password=settings.SMTP_PASS,
                 use_tls=True,
             )
-            logger.info("Email %s sent via SMTP to %s", email.id, email.recipient_email)
+            logger.info("Email %s sent via SMTP", email.id)
             return True
         except Exception as exc:
-            logger.error("Failed to send email %s via SMTP: %s", email.id, exc)
+            logger.error("Failed to send email %s via SMTP: %s", email.id, type(exc).__name__)
             return False
 
     def generate_mailto_link(self, email: FollowUpEmail) -> str:

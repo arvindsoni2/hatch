@@ -3058,7 +3058,7 @@ export async function fetchSkillGaps(limit = 15): Promise<SkillGaps> {
 
 export interface OllamaModelsResult {
   models: string[];
-  base_url: string;
+  base_url?: string;
   error?: string;
 }
 

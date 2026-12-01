@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 from pydantic import BaseModel
 from ...models.job import JobPosting
@@ -37,8 +38,12 @@ def _normalise_score_result(
     job_text: str,
 ) -> _ScoreResult:
     """Clamp model components and derive the total deterministically."""
+    def _clamp(value: float) -> float:
+        number = float(value)
+        return max(0.0, min(1.0, number)) if math.isfinite(number) else 0.0
+
     values = {
-        field: max(0.0, min(1.0, float(getattr(result, field))))
+        field: _clamp(getattr(result, field))
         for field in (
             "skill_match",
             "experience_match",

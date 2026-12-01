@@ -86,7 +86,7 @@ class SupervisorAgent:
                 await self._route(event, db)
                 processed += 1
             except Exception as exc:
-                logger.exception("Supervisor routing error for %s: %s", event["id"], exc)
+                logger.error("Supervisor routing error for %s: %s", event["id"], type(exc).__name__)
                 await self._bus.mark_failed(event["id"], str(exc), db)
 
         return {"processed": processed, "scorer_triggered": scorer_triggered}

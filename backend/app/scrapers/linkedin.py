@@ -126,7 +126,7 @@ class LinkedInScraper(BaseScraper):
             else:
                 self.logger.warning("LinkedIn fetch failed code=%s", exc.code)
         except Exception as exc:
-            self.logger.error("LinkedIn scraper error: %s", exc)
+            self.logger.error("LinkedIn scraper error: %s", type(exc).__name__)
 
         return jobs
 
@@ -158,7 +158,7 @@ class LinkedInScraper(BaseScraper):
         except PublicFetchError as exc:
             self.logger.debug("Detail page fetch failed code=%s", exc.code)
         except Exception as exc:
-            self.logger.debug("Detail page parse error: %s", exc)
+            self.logger.debug("Detail page parse error: %s", type(exc).__name__)
 
         return job
 
@@ -237,7 +237,7 @@ class LinkedInScraper(BaseScraper):
                 if job:
                     jobs.append(job)
             except Exception as e:
-                self.logger.debug("LinkedIn card parse error: %s", e)
+                self.logger.debug("LinkedIn card parse error: %s", type(e).__name__)
 
         return jobs
 

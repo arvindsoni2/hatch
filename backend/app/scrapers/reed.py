@@ -62,14 +62,14 @@ class ReedScraper(BaseScraper):
                         if job:
                             jobs.append(job)
                     except Exception as e:
-                        self.logger.debug("Failed to parse Reed result: %s", e)
+                        self.logger.debug("Failed to parse Reed result: %s", type(e).__name__)
 
                 self.logger.info("Reed scrape complete: %d jobs found", len(jobs))
 
             except httpx.HTTPStatusError as e:
-                self.logger.error("Reed API HTTP error %d: %s", e.response.status_code, e)
+                self.logger.error("Reed API HTTP error %d: %s", e.response.status_code, type(e).__name__)
             except Exception as e:
-                self.logger.error("Reed scraper error: %s", e)
+                self.logger.error("Reed scraper error: %s", type(e).__name__)
 
         return jobs
 

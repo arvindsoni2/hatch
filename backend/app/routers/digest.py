@@ -47,7 +47,7 @@ async def preview_digest(
         html = await _get_service().preview_html(db)
         return HTMLResponse(content=html)
     except Exception as exc:
-        logger.error("Digest preview failed: %s", exc)
+        logger.error("Digest preview failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
@@ -64,7 +64,7 @@ async def send_digest(
         sent = await _get_service().send(db)
         return {"sent": sent, "message": "Email sent successfully." if sent else "Skipped — nothing to report or SMTP not configured."}
     except Exception as exc:
-        logger.error("Digest send failed: %s", exc)
+        logger.error("Digest send failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 

@@ -12,6 +12,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -136,7 +137,7 @@ def _build_screening_answers(profile: object, skill_loader: object) -> dict[str,
 
         return answers
     except Exception as exc:
-        logger.debug("screening_answers build failed (non-fatal): %s", exc)
+        logger.debug("screening_answers build failed (non-fatal): %s", type(exc).__name__)
         return {}
 
 
@@ -177,17 +178,25 @@ def _resolve_profile_path(profile: object, path: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+_ATS_HOSTS = (
+    ("greenhouse", ("greenhouse.io",)),
+    ("lever", ("lever.co",)),
+    ("ashby", ("ashbyhq.com",)),
+    ("workday", ("myworkdayjobs.com", "myworkdaysite.com", "myworkday.com", "workday.com")),
+)
+
+
 def _detect_ats(job_url: str) -> str | None:
-    """Return ATS name from job URL, or None if unrecognised."""
-    url = job_url.lower()
-    if "greenhouse.io" in url:
-        return "greenhouse"
-    if "lever.co" in url:
-        return "lever"
-    if "ashby" in url:
-        return "ashby"
-    if "myworkday" in url or "workday.com" in url:
-        return "workday"
+    """Return ATS name from the parsed URL host, or None if unrecognised."""
+    try:
+        host = (urlsplit(job_url).hostname or "").casefold()
+    except ValueError:
+        return None
+    if not host:
+        return None
+    for name, domains in _ATS_HOSTS:
+        if any(host == domain or host.endswith("." + domain) for domain in domains):
+            return name
     return None
 
 
@@ -263,7 +272,7 @@ def _build_paste_map(
 
         return paste_map
     except Exception as exc:
-        logger.debug("paste_map build failed (non-fatal): %s", exc)
+        logger.debug("paste_map build failed (non-fatal): %s", type(exc).__name__)
         return {}
 
 
@@ -438,7 +447,7 @@ class AssistedApplyService:
             ):
                 raise RuntimeError("Document generation finished without both a CV and cover letter.")
         except Exception as exc:
-            logger.exception("Application document preparation failed for job %s: %s", job_id, exc)
+            logger.error("Application document preparation failed for job %s: %s", job_id, type(exc).__name__)
             await db.execute(
                 update(Application)
                 .where(Application.job_id == job_id)
@@ -459,7 +468,7 @@ class AssistedApplyService:
                 screening_answers = _build_screening_answers(profile, skill_loader)
             paste_map = _build_paste_map(job_url, prefill_map, screening_answers, skill_loader, profile)
         except Exception as exc:
-            logger.debug("Skill assembly failed (non-fatal): %s", exc)
+            logger.debug("Skill assembly failed (non-fatal): %s", type(exc).__name__)
 
         # 7. Only a complete package may transition to "ready_to_apply".
         update_values: dict = {

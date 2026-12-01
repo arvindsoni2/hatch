@@ -172,8 +172,8 @@ class EventBus:
                     try:
                         await handler(envelope)
                     except Exception as exc:
-                        logger.exception(
-                            "Handler error for event '%s': %s", event_type, exc
+                        logger.error(
+                            "Handler error for event '%s': %s", event_type, type(exc).__name__
                         )
                 self._queue.task_done()
             except asyncio.TimeoutError:

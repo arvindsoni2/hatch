@@ -2761,9 +2761,11 @@ async def reconcile_stale_coach_state(batch_size: int = 100) -> int:
                         total += await reconcile_conversational_session(db, session_id)
                     else:
                         total += await reconcile_session(db, session_id)
-                except Exception:
+                except Exception as exc:
                     await db.rollback()
-                    logger.exception(
-                        "Coach stale-state recovery failed for session %s", session_id
+                    logger.error(
+                        "Coach stale-state recovery failed for session %s: %s",
+                        session_id,
+                        type(exc).__name__,
                     )
     return total

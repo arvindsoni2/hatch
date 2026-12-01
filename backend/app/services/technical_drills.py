@@ -156,7 +156,7 @@ class TechnicalDrillsService:
                 outcome="failed",
             )
             get_telemetry().mark_current_error(gate, "model_error")
-            logger.warning("Technical drill omitted for question %s: %s", question.id, exc)
+            logger.warning("Technical drill omitted for question %s: %s", question.id, type(exc).__name__)
             return None, self._diagnostic(metadata, "unavailable", [gate], started)
 
     def _diagnostic(self, metadata, outcome, gates, started) -> CoachDiagnostic:

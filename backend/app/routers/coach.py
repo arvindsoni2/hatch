@@ -218,7 +218,7 @@ async def research_company(
     try:
         return await svc.research_company(company_name, sector, db)
     except Exception as exc:
-        logger.error("research_company failed: %s", exc)
+        logger.error("research_company failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
@@ -527,7 +527,7 @@ async def submit_answer(
                         job_id, None, "stale_worker_fenced", db=job_db
                     )
             except Exception as exc:
-                logger.error("submit_answer job %s failed: %s", job_id, exc)
+                logger.error("submit_answer job %s failed: %s", job_id, type(exc).__name__)
                 await SessionRepository(job_db).finalize_answer_attempt(
                     recording_id,
                     job_id,
@@ -763,7 +763,7 @@ async def submit_audio(
                         job_id, None, "stale_worker_fenced", db=job_db
                     )
             except Exception as exc:
-                logger.error("submit_audio job %s failed: %s", job_id, exc)
+                logger.error("submit_audio job %s failed: %s", job_id, type(exc).__name__)
                 await SessionRepository(job_db).finalize_answer_attempt(
                     recording_id,
                     job_id,
@@ -892,7 +892,7 @@ async def end_session(
                     )
                 except Exception as exc:
                     logger.error(
-                        "end_session timeout fallback %s failed: %s", job_id, exc
+                        "end_session timeout fallback %s failed: %s", job_id, type(exc).__name__
                     )
                     await job_db.rollback()
                     diagnostic = CoachDiagnostic(
@@ -915,7 +915,7 @@ async def end_session(
                         job_id, None, "coach_job_timeout", db=job_db
                     )
             except Exception as exc:
-                logger.error("end_session job %s failed: %s", job_id, exc)
+                logger.error("end_session job %s failed: %s", job_id, type(exc).__name__)
                 diagnostic = CoachDiagnostic(
                     stage="session_report",
                     outcome="failed",
@@ -1108,7 +1108,7 @@ async def synthesise_question(
     except PerceptionNotAvailableError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as exc:
-        logger.error("TTS synthesis failed: %s", exc)
+        logger.error("TTS synthesis failed: %s", type(exc).__name__)
         raise HTTPException(status_code=500, detail="TTS synthesis failed") from exc
 
     return Response(content=audio_bytes, media_type="audio/wav")

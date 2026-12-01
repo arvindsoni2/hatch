@@ -6,6 +6,7 @@ from datetime import datetime
 
 from ..schemas.job import JobPostingCreate
 from .base import BaseScraper
+from ..services.safe_urls import redact_url
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ class ContractorUKScraper(BaseScraper):
                         f"{BASE_URL}?keywords={SEARCH_KEYWORDS.replace(' ', '+')}"
                         f"&contract=1&page={page_num}"
                     )
-                    self.logger.info("Scraping ContractorUK page %d: %s", page_num, url)
+                    self.logger.info("Scraping ContractorUK page %d: %s", page_num, redact_url(url))
 
                     try:
                         await page.goto(url, wait_until="domcontentloaded", timeout=30000)
@@ -74,13 +75,13 @@ class ContractorUKScraper(BaseScraper):
                             break
 
                     except Exception as e:
-                        self.logger.error("Error scraping ContractorUK page %d: %s", page_num, e)
+                        self.logger.error("Error scraping ContractorUK page %d: %s", page_num, type(e).__name__)
                         break
 
                 await browser.close()
 
         except Exception as e:
-            self.logger.error("ContractorUK scraper failed: %s", e)
+            self.logger.error("ContractorUK scraper failed: %s", type(e).__name__)
 
         self.logger.info("ContractorUK scrape complete: %d total jobs", len(jobs))
         return jobs
@@ -112,10 +113,10 @@ class ContractorUKScraper(BaseScraper):
                     if job:
                         jobs.append(job)
                 except Exception as e:
-                    self.logger.debug("Failed to parse listing: %s", e)
+                    self.logger.debug("Failed to parse listing: %s", type(e).__name__)
 
         except Exception as e:
-            self.logger.error("Error extracting jobs: %s", e)
+            self.logger.error("Error extracting jobs: %s", type(e).__name__)
 
         return jobs
 
@@ -189,5 +190,5 @@ class ContractorUKScraper(BaseScraper):
             )
 
         except Exception as e:
-            self.logger.debug("Listing parse error: %s", e)
+            self.logger.debug("Listing parse error: %s", type(e).__name__)
             return None

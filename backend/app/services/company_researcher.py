@@ -105,7 +105,7 @@ class CompanyResearchService:
                 "company_research_failed",
                 "model_error",
             )
-            logger.warning("Company research synthesis failed for %s: %s", company_name, exc)
+            logger.warning("Company research synthesis failed for %s: %s", company_name, type(exc).__name__)
             self.last_diagnostic = self._diagnostic(
                 "unavailable",
                 ["coach_stage_timeout" if isinstance(exc, TimeoutError) else "coach_stage_failed"],
@@ -233,7 +233,7 @@ class CompanyResearchService:
             )
 
         except Exception as exc:
-            logger.warning("Web scrape failed for %s: %s", company_name, exc)
+            logger.warning("Web scrape failed for %s: %s", company_name, type(exc).__name__)
             return ResearchBundle(
                 text="",
                 sources=(),

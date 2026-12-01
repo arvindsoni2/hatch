@@ -84,7 +84,7 @@ async def analyse_job(
                 score = await detector.analyse_job(job, own_db)
                 await AsyncJobService._finish(async_job.id, score.model_dump_json(), None)
         except Exception as exc:
-            logger.error("ghost_analyse job %s failed: %s", async_job.id, exc)
+            logger.error("ghost_analyse job %s failed: %s", async_job.id, type(exc).__name__)
             await AsyncJobService._finish(async_job.id, None, str(exc))
 
     AsyncJobService.run(async_job.id, _work())
@@ -123,7 +123,7 @@ async def _run_batch_analysis() -> None:
             scores = await detector.analyse_batch(db)
             logger.info("Background ghost analysis complete: %d jobs scored", len(scores))
         except Exception as exc:
-            logger.error("Background ghost analysis failed: %s", exc)
+            logger.error("Background ghost analysis failed: %s", type(exc).__name__)
 
 
 @router.post("/override/{job_id}", response_model=JobPostingRead)

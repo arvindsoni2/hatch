@@ -191,8 +191,8 @@ async def list_ollama_models() -> dict[str, Any]:
             models = [m["name"] for m in data.get("models", [])]
             return {"models": models, "base_url": base_url}
     except Exception as exc:
-        logger.warning("Could not reach Ollama at %s: %s", base_url, exc)
-        return {"models": [], "base_url": base_url, "error": str(exc)}
+        logger.warning("Could not reach Ollama: %s", type(exc).__name__)
+        return {"models": [], "error": "ollama_unreachable"}
 
 
 @router.put("/ollama-model")
@@ -214,5 +214,5 @@ async def set_ollama_model(data: dict[str, Any]) -> dict[str, Any]:
         saved_triage = triage or raw["llm"].get("triage_model", "")
         return {"saved": True, "primary_model": primary, "triage_model": saved_triage}
     except Exception as exc:
-        logger.error("Failed to save Ollama model: %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc))
+        logger.error("Failed to save Ollama model: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="ollama_save_failed")

@@ -141,7 +141,7 @@ class ModelAnswerGeneratorService:
                 if isinstance(exc, TimeoutError)
                 else "coach_model_answer_provider_unavailable"
             )
-            logger.warning("Model answer generation failed: %s", exc)
+            logger.warning("Model answer generation failed: %s", type(exc).__name__)
             return _empty_result(
                 _diagnostic(
                     self._client,

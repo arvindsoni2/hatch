@@ -61,7 +61,7 @@ async def run_classifier(classifier: "JobClassifier", db_factory: object) -> Non
             count = await classifier.run_pending(db)
             logger.info("Classifier: classified %d jobs", count)
     except Exception as exc:
-        logger.error("Classifier job failed: %s", exc)
+        logger.error("Classifier job failed: %s", type(exc).__name__)
 
 
 async def run_digest(digest_service: "DigestService", db_factory: object) -> None:
@@ -78,7 +78,7 @@ async def run_digest(digest_service: "DigestService", db_factory: object) -> Non
             sent = await digest_service.send(db)
             logger.info("Digest: %s", "sent successfully" if sent else "skipped (nothing to report)")
     except Exception as exc:
-        logger.error("Digest job failed: %s", exc)
+        logger.error("Digest job failed: %s", type(exc).__name__)
 
 
 async def run_reminder_emails(
@@ -96,7 +96,7 @@ async def run_reminder_emails(
             if count:
                 logger.info("Reminder emails: drafted %d new email(s)", count)
     except Exception as exc:
-        logger.error("Reminder email draft job failed: %s", exc)
+        logger.error("Reminder email draft job failed: %s", type(exc).__name__)
 
 
 async def run_thank_you_check(
@@ -114,7 +114,7 @@ async def run_thank_you_check(
             if count:
                 logger.info("Thank-you check: drafted %d new email(s)", count)
     except Exception as exc:
-        logger.error("Thank-you email check job failed: %s", exc)
+        logger.error("Thank-you email check job failed: %s", type(exc).__name__)
 
 
 async def run_ghost_analysis(db_factory: object) -> None:
@@ -131,7 +131,7 @@ async def run_ghost_analysis(db_factory: object) -> None:
             scores = await detector.analyse_batch(db)
             logger.info("Ghost analysis: scored %d jobs", len(scores))
     except Exception as exc:
-        logger.error("Ghost analysis job failed: %s", exc)
+        logger.error("Ghost analysis job failed: %s", type(exc).__name__)
 
 
 async def run_company_watchlist_due(db_factory: object) -> None:
@@ -150,7 +150,7 @@ async def run_company_watchlist_due(db_factory: object) -> None:
                     result["failed"],
                 )
     except Exception as exc:
-        logger.error("Company watchlist scheduled scan failed: %s", exc)
+        logger.error("Company watchlist scheduled scan failed: %s", type(exc).__name__)
 
 
 async def run_scraper(scraper_class: type, job_service: "JobService") -> None:
@@ -174,7 +174,7 @@ async def run_scraper(scraper_class: type, job_service: "JobService") -> None:
             result.duration_seconds,
         )
     except Exception as e:
-        logger.error("Scheduler: scraper '%s' raised unexpected exception: %s", source_name, e)
+        logger.error("Scheduler: scraper '%s' raised unexpected exception: %s", source_name, type(e).__name__)
 
 
 def create_scheduler(

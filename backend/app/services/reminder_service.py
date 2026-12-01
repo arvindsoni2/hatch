@@ -155,7 +155,7 @@ class ReminderService:
 
             except Exception as exc:
                 logger.error(
-                    "Failed to draft email for follow_up %s: %s", fu.id, exc
+                    "Failed to draft email for follow_up %s: %s", fu.id, type(exc).__name__
                 )
 
         if drafted:
@@ -241,7 +241,7 @@ class ReminderService:
                 logger.error(
                     "Failed to draft thank-you email for interview %s: %s",
                     interview.id,
-                    exc,
+                    type(exc).__name__,
                 )
 
         if drafted:

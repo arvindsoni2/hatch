@@ -191,7 +191,7 @@ class CoachService:
                     duration_ms=0,
                 )
         except Exception as exc:
-            logger.warning("Company research failed — proceeding without: %s", exc)
+            logger.warning("Company research failed — proceeding without: %s", type(exc).__name__)
             company_research_diagnostic = CoachDiagnostic(
                 stage="company_research",
                 outcome="unavailable",
@@ -362,7 +362,7 @@ class CoachService:
             )
         except Exception as exc:
             logger.warning(
-                "TechnicalDrillsService failed — proceeding without drills: %s", exc
+                "TechnicalDrillsService failed — proceeding without drills: %s", type(exc).__name__
             )
         with telemetry.coach_stage_span("coach.session.activate"):
             await session_repo.update_session_status(session.id, "active")
@@ -515,7 +515,7 @@ class CoachService:
                             )
                         )
             except Exception as exc:
-                logger.warning("Rubric synthesis skipped: %s", exc)
+                logger.warning("Rubric synthesis skipped: %s", type(exc).__name__)
                 telemetry.record_coach_outcome(
                     "rubric",
                     "fallback_deterministic",
@@ -853,7 +853,7 @@ class CoachService:
                 try:
                     rubric = SessionRubric.model_validate(session.rubric)
                 except Exception as exc:
-                    logger.warning("Could not parse stored rubric: %s", exc)
+                    logger.warning("Could not parse stored rubric: %s", type(exc).__name__)
 
             if rubric is None:
                 rubric = SessionRubric()  # empty — no focus areas
