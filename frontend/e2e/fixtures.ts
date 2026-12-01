@@ -301,6 +301,7 @@ export async function mockProtectedRouteApis(page: Page) {
 export const test = base.extend<{ page: Page }>({
   page: async ({ page }, use) => {
     await bypassOnboarding(page);
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright fixture, not a React hook
     await use(page);
   },
 });

@@ -17,3 +17,5 @@ def test_npm_lint_uses_the_eslint_cli() -> None:
     assert "eslint" in scripts["lint"]
     assert "src" in scripts["lint"]
     assert "e2e" in scripts["lint"]
+    assert "--ignore-pattern" not in scripts["lint"]
+    assert "e2e/fixtures.ts" not in scripts["lint"]
