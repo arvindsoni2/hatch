@@ -106,7 +106,6 @@ lint: ## Run linters
 
 format: ## Format code
 	cd backend && ruff format app/ tests/
-	cd frontend && npx prettier --write "src/**/*.{ts,tsx}"
 
 # ──────────────────────── Utilities ──────────────────────────
 
