@@ -68,16 +68,21 @@ run_consolidated_preflight() {
     PREFLIGHT_PREREQUISITE_FAILURES=$((PREFLIGHT_PREREQUISITE_FAILURES + 1))
   fi
   if json_python_available; then
-    local python_version
+    local python_version python_min=${HATCH_MIN_PYTHON_VERSION:-3.12}
     python_version=$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')
-    if python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 10))'; then
+    if python3 - "$python_min" <<'PY'
+import sys
+wanted = tuple(int(part) for part in sys.argv[1].split("."))
+raise SystemExit(sys.version_info[:len(wanted)] < wanted)
+PY
+    then
       add_check prerequisite.python prerequisite pass "Python $python_version is supported" "" '{}'
     else
-      add_check prerequisite.python prerequisite fail "Python $python_version is too old" "Install Python 3.10 or newer." '{}'
+      add_check prerequisite.python prerequisite fail "Python $python_version is too old" "Install Python $python_min or newer." '{}'
       PREFLIGHT_PREREQUISITE_FAILURES=$((PREFLIGHT_PREREQUISITE_FAILURES + 1))
     fi
   else
-    add_check prerequisite.python prerequisite fail "Python 3 is unavailable or unusable" "Install Python 3.10 or newer." '{}'
+    add_check prerequisite.python prerequisite fail "Python 3 is unavailable or unusable" "Install Python ${HATCH_MIN_PYTHON_VERSION:-3.12} or newer." '{}'
     PREFLIGHT_PREREQUISITE_FAILURES=$((PREFLIGHT_PREREQUISITE_FAILURES + 1))
   fi
 

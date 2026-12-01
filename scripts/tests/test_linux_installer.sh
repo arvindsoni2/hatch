@@ -357,7 +357,7 @@ PY
   assert_eq 23 "$status" "last safe phase must agree with completed phases"
 }
 
-test_python_310_configuration_contract() {
+test_python_312_configuration_contract() {
   assert_contains "$(<"$ROOT/install.sh")" "datetime.timezone.utc" "installer configuration supports Python 3.10"
 }
 
@@ -567,7 +567,7 @@ run_test "JSON result schema" test_result_json_schema
 run_test "Docker repository and conflict contract" test_docker_repository_and_conflict_contract
 run_test "elevated Docker preserves explicit home" test_elevated_docker_preserves_explicit_home_contract
 run_test "resume restores and validates phase data" test_resume_restores_phases_and_rejects_inconsistent_state
-run_test "Python 3.10 configuration contract" test_python_310_configuration_contract
+run_test "Python 3.12 configuration contract" test_python_312_configuration_contract
 run_test "atomic write failures propagate" test_atomic_write_failure_propagates
 run_test "resume payload failures propagate" test_resume_payload_generation_failure_propagates
 run_test "Docker group failures propagate" test_docker_group_failure_propagates_without_success_flag

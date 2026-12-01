@@ -7,6 +7,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 INSTALL_SH = ROOT / "install.sh"
 MODULE_DIR = ROOT / "scripts" / "installer"
@@ -136,3 +138,47 @@ def test_tag_install_sources_a_matching_module(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert "Usage" in result.stdout or "usage" in result.stdout
+
+
+def test_runtime_minimums_match_d3() -> None:
+    install_sh = INSTALL_SH.read_text(encoding="utf-8")
+    install_ps1 = (ROOT / "install.ps1").read_text(encoding="utf-8")
+    hatch_ps1 = (ROOT / "hatch.ps1").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    installation = (ROOT / "docs" / "getting-started" / "INSTALLATION.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert re.search(r"HATCH_MIN_PYTHON_VERSION=3\.12\b", install_sh)
+    assert re.search(r"HATCH_MIN_NODE_VERSION=24\b", install_sh)
+    assert re.search(r'MinimumPythonVersion\s*=\s*"3\.12"', install_ps1)
+    assert re.search(r"MinimumNodeVersion\s*=\s*24\b", install_ps1)
+    assert re.search(r'Python\s*=\s*"3\.12"', hatch_ps1)
+    assert re.search(r"Node\s*=\s*24\b", hatch_ps1)
+    assert "Python 3.12+" in readme
+    assert "Node.js 24+" in readme
+    assert "Python 3.12+" in installation
+
+
+def test_powershell_51_parser_and_token_scan() -> None:
+    pwsh = shutil.which("pwsh")
+    if not pwsh:
+        pytest.skip("pwsh is not available")
+    for name in ("install.ps1", "hatch.ps1"):
+        path = ROOT / name
+        command = (
+            f"$errors = $null; "
+            f"[System.Management.Automation.Language.Parser]::ParseFile('{path}', "
+            "[ref]$null, [ref]$errors) | Out-Null; "
+            "if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message }; exit 1 }"
+        )
+        result = subprocess.run(
+            [pwsh, "-NoLogo", "-NoProfile", "-Command", command],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        text = path.read_text(encoding="utf-8")
+        for token in ("??", "?.", "&&", "||", "-Parallel"):
+            assert token not in text, f"{name} contains PowerShell 7 token {token}"
