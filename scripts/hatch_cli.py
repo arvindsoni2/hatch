@@ -1024,14 +1024,22 @@ def cmd_update(args: argparse.Namespace) -> None:
         compose("up", ["-d", "--build"])
 
 
-def _has_symlink_component(path: Path) -> bool:
-    current = path.expanduser()
-    while True:
-        if current.is_symlink():
-            return True
-        if current.parent == current:
-            return False
-        current = current.parent
+def _has_symlink_below_home(candidate: Path) -> bool:
+    home = Path.home().expanduser()
+    home_resolved = home.resolve()
+    absolute = candidate if candidate.is_absolute() else candidate.absolute()
+    for base in (home, home_resolved):
+        try:
+            relative = absolute.relative_to(base)
+        except ValueError:
+            continue
+        current = base
+        for part in relative.parts:
+            current /= part
+            if current.is_symlink():
+                return True
+        return False
+    return absolute.is_symlink()
 
 
 def _validate_purge_target(path: Path) -> None:
@@ -1039,11 +1047,9 @@ def _validate_purge_target(path: Path) -> None:
     resolved = candidate.resolve()
     home = Path.home().resolve()
     root = ROOT.resolve()
-    if (
-        _has_symlink_component(candidate)
-        or home.is_relative_to(resolved)
-        or root.is_relative_to(resolved)
-    ):
+    if home.is_relative_to(resolved) or root.is_relative_to(resolved):
+        fail("Refusing to purge an unsafe HATCH_HOME location.")
+    if _has_symlink_below_home(candidate):
         fail("Refusing to purge an unsafe HATCH_HOME location.")
 
 
