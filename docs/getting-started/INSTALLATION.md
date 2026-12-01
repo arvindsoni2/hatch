@@ -133,7 +133,7 @@ hatch update
 
 Updates are refused when the managed checkout is dirty.
 
-When the managed checkout is detached at an `vX.Y.Z` tag, `hatch update` fetches release tags and moves to the newest `vX.Y.Z` with the same major version. If it is already newest, it prints `Already on the newest vN release (vN.Y.Z).` and makes no change. If a newer major release exists, it prints one notice after the update; use `hatch update --to vX.Y.Z` to cross a major. `--to` must be an existing release tag, cannot downgrade, and is refused on branch installs. A detached checkout that is not on a release tag is refused.
+When the managed checkout is detached at an `vX.Y.Z` tag, `hatch update` fetches release tags and moves to the newest `vX.Y.Z` with the same major version. If it is already newest, it prints `Already on the newest vN release (vN.Y.Z).` and makes no change; if a newer major exists, it prints the major notice as well. Use `hatch update --to vX.Y.Z` to cross a major. `--to` must be an existing release tag, cannot downgrade, and is refused on branch installs. `--dry-run` names the target based on local tags and performs no checkout. A detached checkout that is not on a release tag is refused.
 
 ## Uninstall
 

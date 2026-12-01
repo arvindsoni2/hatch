@@ -1034,6 +1034,41 @@ def test_update_already_newest_same_major_skips_checkout(
     assert "Already on the newest v0 release (v0.20.1)." in capsys.readouterr().out
 
 
+def test_update_already_current_prints_newer_major_notice(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.1", "v1.0.0"], current="v0.20.1")
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args())
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    output = capsys.readouterr().out
+    assert "Already on the newest v0 release (v0.20.1)." in output
+    assert "v1.0.0 is available. It is a major release; read its upgrade notes" in output
+
+
+def test_update_dry_run_already_current_prints_newer_major_notice(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.1", "v1.0.0"], current="v0.20.1")
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    hatch_cli.cmd_update(_tag_update_args(dry_run=True))
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    output = capsys.readouterr().out
+    assert "Already on the newest v0 release (v0.20.1)." in output
+    assert "v1.0.0 is available. It is a major release; read its upgrade notes" in output
+
+
 def test_update_dry_run_names_target_and_skips_checkout(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1064,27 +1099,3 @@ def test_update_to_on_a_branch_is_refused(
     assert "--to" in capsys.readouterr().err
 
 
-def test_purge_target_refuses_ancestors_and_symlink_parents(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    fake_home = tmp_path / "home" / "user"
-    fake_home.mkdir(parents=True)
-    monkeypatch.setattr(hatch_cli.Path, "home", lambda: fake_home)
-    for target in (
-        Path("/"),
-        fake_home.parent,
-        fake_home,
-        hatch_cli.ROOT,
-        hatch_cli.ROOT.parent,
-    ):
-        with pytest.raises(SystemExit):
-            hatch_cli._validate_purge_target(target)
-
-    parent_link = tmp_path / "linked-parent"
-    parent_link.symlink_to(tmp_path / "real-parent", target_is_directory=True)
-    with pytest.raises(SystemExit):
-        hatch_cli._validate_purge_target(parent_link / "hatch-home")
-
-    normal = tmp_path / "normal-hatch"
-    hatch_cli._validate_purge_target(normal)

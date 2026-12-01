@@ -940,6 +940,18 @@ def _target_tag(current: str, tags: list[str], requested: str | None) -> str:
     return max(candidates, key=_tag_key) if candidates else current
 
 
+def _newer_major_notice(current: str, tags: list[str]) -> str | None:
+    current_major = _tag_key(current)[0]
+    newer = [tag for tag in tags if _tag_key(tag)[0] > current_major]
+    if not newer:
+        return None
+    notice = max(newer, key=_tag_key)
+    return (
+        f"{notice} is available. It is a major release; read its upgrade notes, "
+        f"then run hatch update --to {notice}."
+    )
+
+
 def cmd_update(args: argparse.Namespace) -> None:
     install = read_json(INSTALL_PATH, {})
     source = Path(install.get("source_dir", ROOT)).resolve()
@@ -959,10 +971,13 @@ def cmd_update(args: argparse.Namespace) -> None:
             target = _target_tag(tag_checkout, tags, requested)
             if target == tag_checkout and requested is None:
                 print(f"Already on the newest v{_tag_key(tag_checkout)[0]} release ({tag_checkout}).")
+                notice = _newer_major_notice(tag_checkout, tags)
+                if notice:
+                    print(notice)
             else:
                 print(
-                    f"Would update to {target} after backing up config/data and "
-                    f"validating Compose for backend profile '{profile}'."
+                    f"Would update to {target} based on local tags after backing up "
+                    f"config/data and validating Compose for backend profile '{profile}'."
                 )
         else:
             print(
@@ -976,6 +991,10 @@ def cmd_update(args: argparse.Namespace) -> None:
         target = _target_tag(tag_checkout, tags, requested)
         if target == tag_checkout:
             print(f"Already on the newest v{_tag_key(tag_checkout)[0]} release ({tag_checkout}).")
+            if requested is None:
+                notice = _newer_major_notice(tag_checkout, tags)
+                if notice:
+                    print(notice)
             return
     else:
         target = None
