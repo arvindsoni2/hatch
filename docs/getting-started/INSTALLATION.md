@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/main/install.sh |
 Set `HATCH_REF` to a release tag so the installer and every installer module come from that tag. Tag installs download each module to a temporary file and verify its embedded SHA-256 before sourcing it.
 
 ```bash
-HATCH_REF=v0.1.0 curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/v0.1.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/vX.Y.Z/install.sh | HATCH_REF=vX.Y.Z bash
 ```
 
 Windows:

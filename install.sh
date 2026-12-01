@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hatch managed installer for Linux and macOS.
 # Usage: curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/main/install.sh | bash
-# Tag install: HATCH_REF=vX.Y.Z curl -fsSL .../vX.Y.Z/install.sh | bash
+# Tag install: curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/vX.Y.Z/install.sh | HATCH_REF=vX.Y.Z bash
 # Tag installs verify every installer module against the embedded SHA-256 block.
 # Refresh that block after editing scripts/installer:
 #   python3 - <<'PY'
@@ -24,6 +24,10 @@ HATCH_MIN_NODE_VERSION=24
 export HATCH_MIN_PYTHON_VERSION HATCH_MIN_NODE_VERSION
 
 HATCH_REF=${HATCH_REF:-main}
+if [ "$HATCH_REF" != main ] && ! [[ "$HATCH_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  printf '[hatch] Invalid HATCH_REF "%s". Use main or vX.Y.Z.\n' "$HATCH_REF" >&2
+  exit 2
+fi
 INSTALLER_BASE_URL=${HATCH_INSTALLER_BASE_URL:-https://raw.githubusercontent.com/arvindsoni2/hatch/$HATCH_REF}
 INSTALLER_LIB_BASE_URL=${HATCH_INSTALLER_LIB_BASE_URL:-$INSTALLER_BASE_URL/scripts/installer}
 

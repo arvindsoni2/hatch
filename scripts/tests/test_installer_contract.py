@@ -140,6 +140,74 @@ def test_tag_install_sources_a_matching_module(tmp_path: Path) -> None:
     assert "Usage" in result.stdout or "usage" in result.stdout
 
 
+def test_documented_tag_install_commands_pass_ref_to_bash() -> None:
+    documents = [
+        INSTALL_SH,
+        ROOT / "docs" / "getting-started" / "INSTALLATION.md",
+        ROOT / "README.md",
+    ]
+    commands = []
+    for document in documents:
+        for line in document.read_text(encoding="utf-8").splitlines():
+            if "install.sh" in line and "HATCH_REF" in line:
+                commands.append((document, line))
+    assert commands
+    for document, command in commands:
+        before_pipe, separator, after_pipe = command.partition("|")
+        assert separator, f"{document} tag command has no pipe: {command}"
+        assert "HATCH_REF=vX.Y.Z bash" in after_pipe, (
+            f"{document} must pass HATCH_REF after the pipe to bash: {command}"
+        )
+        assert before_pipe.strip().endswith("install.sh") or "/vX.Y.Z/install.sh" in before_pipe
+
+
+def test_installer_rejects_an_invalid_ref_before_loading_modules(tmp_path: Path) -> None:
+    app = tmp_path / "app"
+    app.mkdir()
+    shutil.copy2(INSTALL_SH, app / "install.sh")
+    result = subprocess.run(
+        ["bash", str(app / "install.sh"), "--help"],
+        cwd=app,
+        text=True,
+        capture_output=True,
+        env={
+            "PATH": "/usr/bin:/bin",
+            "HOME": str(tmp_path),
+            "HATCH_REF": "-oops",
+        },
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "HATCH_REF" in result.stderr
+    assert "vX.Y.Z" in result.stderr
+
+
+def test_installer_accepts_a_valid_tag_ref(tmp_path: Path) -> None:
+    app = tmp_path / "app"
+    app.mkdir()
+    shutil.copy2(INSTALL_SH, app / "install.sh")
+    fixture = tmp_path / "modules"
+    fixture.mkdir()
+    for module in MODULE_DIR.glob("*.sh"):
+        shutil.copy2(module, fixture / module.name)
+    result = subprocess.run(
+        ["bash", str(app / "install.sh"), "--help"],
+        cwd=app,
+        text=True,
+        capture_output=True,
+        env={
+            "PATH": "/usr/bin:/bin",
+            "HOME": str(tmp_path),
+            "HATCH_REF": "v9.9.9",
+            "HATCH_INSTALLER_LIB_BASE_URL": f"file://{fixture}",
+        },
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
 def test_runtime_minimums_match_d3() -> None:
     install_sh = INSTALL_SH.read_text(encoding="utf-8")
     install_ps1 = (ROOT / "install.ps1").read_text(encoding="utf-8")
