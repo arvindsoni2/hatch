@@ -119,7 +119,8 @@ reset-app-lock: ## Clear only the local app-lock password and sessions
 	@bash scripts/reset-app-lock.sh
 
 audit-scripts: ## Validate operational scripts without destructive live actions
-	@bash -n install.sh backend/entrypoint.sh scripts/*.sh scripts/installer/*.sh scripts/tests/*.sh
+	@bash -n install.sh hatch backend/entrypoint.sh scripts/*.sh scripts/installer/*.sh scripts/tests/*.sh
+	@shellcheck -S warning install.sh hatch backend/entrypoint.sh scripts/*.sh scripts/installer/*.sh scripts/tests/*.sh
 	@bash scripts/tests/test_linux_installer.sh
 	@bash scripts/tests/test_reset_app_lock.sh
 	@bash scripts/tests/test_docker_runtime.sh
