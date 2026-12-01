@@ -157,7 +157,7 @@ The backend Linux job installs shellcheck and runs `make audit-scripts` and `pyt
 
 ### 7. hatch_cli.py
 
-Owner decision for tag installs: stay within the installed major by default. `hatch update` detects a detached release tag, fetches tags, moves to the newest `vX.Y.Z` with the same major, and prints an `Already on...` message or a newer-major notice. `hatch update --to vX.Y.Z` is the only way to cross a major; it validates the tag, refuses downgrades and branch installs, and is documented in `INSTALLATION.md`. A detached non-tag checkout is refused.
+Owner decision for tag installs: stay within the installed major by default. `hatch update` detects a detached release tag, fetches tags, moves to the newest `vX.Y.Z` with the same major, and prints an `Already on...` message; when already current it also prints the newer-major notice. `hatch update --to vX.Y.Z` is the only way to cross a major; it validates the tag, refuses downgrades and branch installs, and is documented in `INSTALLATION.md`. A detached non-tag checkout is refused.
 
 - 7a update tag: **fixed** with same-major selection, newer-major notice, explicit `--to`, downgrade/absent rejection, branch refusal and dry-run tests.
 - 7b update backup: **fixed**; the backup directory is created `0o700`.
@@ -179,6 +179,39 @@ Owner decision for tag installs: stay within the installed major by default. `ha
 | `scripts/tests/test_hatch_cli.py` | fix | added the confirmed CLI defect tests | itself |
 | `scripts/tests/test_linux_installer.sh` | fix | avoid upstream `cat` SIGPIPE masking the installer exit | itself |
 | `.github/workflows/ci.yml` | fix | shellcheck and all script tests on Linux | `test_ci_script_audit.py` |
+
+## Repair cycle 2
+
+RED:
+
+```text
+$ pytest -q --no-cov scripts/tests/test_hatch_cli.py -k "already_current or purge_target"
+2 failed
+    test_update_already_current_prints_newer_major_notice
+    test_update_dry_run_already_current_prints_newer_major_notice
+2 failed
+    Failed: DID NOT RAISE SystemExit
+```
+
+GREEN:
+
+```text
+$ pytest -q --no-cov scripts/tests
+79 passed in 1.16s
+
+$ PATH="$HOME/.venvs/hatch-p312/bin:$PATH" make audit-scripts
+make=0
+
+$ cd frontend && npm run lint
+0 errors, 1 pre-existing warning
+
+$ cd frontend && npm run type-check
+clean
+```
+
+- Already-current real and dry-run paths now print both the `Already on...` line and the newer-major notice, and still perform no checkout.
+- `_validate_purge_target` keeps the resolved home/ROOT containment checks. Symlinks are checked only on components below `Path.home()` when the candidate is under home; otherwise only the final component is checked. A home reached through a symlinked parent is allowed; a symlink below home is refused.
+- `--dry-run` now says the target is based on local tags and performs no checkout.
 
 ## Verification commands
 
