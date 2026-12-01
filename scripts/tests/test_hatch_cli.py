@@ -1062,3 +1062,29 @@ def test_update_to_on_a_branch_is_refused(
         hatch_cli.cmd_update(_tag_update_args(to="v0.21.0"))
 
     assert "--to" in capsys.readouterr().err
+
+
+def test_purge_target_refuses_ancestors_and_symlink_parents(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_home = tmp_path / "home" / "user"
+    fake_home.mkdir(parents=True)
+    monkeypatch.setattr(hatch_cli.Path, "home", lambda: fake_home)
+    for target in (
+        Path("/"),
+        fake_home.parent,
+        fake_home,
+        hatch_cli.ROOT,
+        hatch_cli.ROOT.parent,
+    ):
+        with pytest.raises(SystemExit):
+            hatch_cli._validate_purge_target(target)
+
+    parent_link = tmp_path / "linked-parent"
+    parent_link.symlink_to(tmp_path / "real-parent", target_is_directory=True)
+    with pytest.raises(SystemExit):
+        hatch_cli._validate_purge_target(parent_link / "hatch-home")
+
+    normal = tmp_path / "normal-hatch"
+    hatch_cli._validate_purge_target(normal)
