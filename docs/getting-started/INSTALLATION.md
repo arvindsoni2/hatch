@@ -7,7 +7,8 @@ Hatch is a self-hosted workspace that runs through Docker Compose. The recommend
 ## Prerequisites
 
 - Git
-- Python 3.12+ for the host `hatch` wrapper
+- Python 3.10+ for the host `hatch` wrapper
+- Python 3.12+ for local backend development
 - Node.js 24+ for local frontend development; the container images use Node.js 24
 - Ports `3000` and `8000` available
 

@@ -124,7 +124,7 @@ For Docker/WSL recovery steps and diagnostic output, read the [Windows install g
 
 ### Linux and macOS
 
-Host requirements: Git, Python 3.12+, and Docker with the Compose plugin. The container images use Node.js 24; local frontend development requires Node.js 24+.
+Host requirements: Git, Python 3.10+, and Docker with the Compose plugin. Local backend development uses Python 3.12+; the container images use Node.js 24, and local frontend development requires Node.js 24+.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/main/install.sh | bash

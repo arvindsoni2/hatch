@@ -217,14 +217,15 @@ def test_runtime_minimums_match_d3() -> None:
         encoding="utf-8"
     )
 
-    assert re.search(r"HATCH_MIN_PYTHON_VERSION=3\.12\b", install_sh)
+    assert re.search(r"HATCH_MIN_PYTHON_VERSION=3\.10\b", install_sh)
     assert re.search(r"HATCH_MIN_NODE_VERSION=24\b", install_sh)
-    assert re.search(r'MinimumPythonVersion\s*=\s*"3\.12"', install_ps1)
+    assert re.search(r'MinimumPythonVersion\s*=\s*"3\.10"', install_ps1)
     assert re.search(r"MinimumNodeVersion\s*=\s*24\b", install_ps1)
-    assert re.search(r'Python\s*=\s*"3\.12"', hatch_ps1)
+    assert re.search(r'Python\s*=\s*"3\.10"', hatch_ps1)
     assert re.search(r"Node\s*=\s*24\b", hatch_ps1)
-    assert "Python 3.12+" in readme
+    assert "Python 3.10+" in readme
     assert "Node.js 24+" in readme
+    assert "Python 3.10+" in installation
     assert "Python 3.12+" in installation
 
 

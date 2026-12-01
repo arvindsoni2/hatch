@@ -18,8 +18,8 @@ else
   SCRIPT_DIR=""
 fi
 
-# Runtime minimums follow D3: Python 3.12 and Node 24.
-HATCH_MIN_PYTHON_VERSION=3.12
+# Host Python minimum is 3.10; the container image uses Python 3.12. Node 24 is for local frontend development.
+HATCH_MIN_PYTHON_VERSION=3.10
 HATCH_MIN_NODE_VERSION=24
 export HATCH_MIN_PYTHON_VERSION HATCH_MIN_NODE_VERSION
 
@@ -36,7 +36,7 @@ MODULE_CHECKSUMS="
 common.sh=100804243e8966129d3e5dd6af6f0b6c0779551e08145665837d074f55ed71d1
 platform.sh=9588dc3888f22ec7085dffbcc7ee29eb957dd8ca8c27dfb7485f65bd7a5b1be1
 docker.sh=2bb2834de3fb6df1c3ea998c54a460405ff1df3527857d45abb236d1ae22913c
-preflight.sh=3d263331bb7ec6fb2b91600ec86e93d65a1d9fd1eafd0bb48c94433e011d6dc3
+preflight.sh=1b1d7fa9bd3b06cb3f287fc8856f4f5f4642db85a118f11a547da14ae89224a8
 state.sh=05439a53f0c9c10832344ba89b73f51858e93c20ef754c66175fe80f8965f842
 "
 # END INSTALLER MODULE CHECKSUMS
