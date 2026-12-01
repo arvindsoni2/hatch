@@ -133,6 +133,8 @@ hatch update
 
 Updates are refused when the managed checkout is dirty.
 
+When the managed checkout is detached at an `vX.Y.Z` tag, `hatch update` fetches release tags, checks out the newest `vX.Y.Z` tag, and then validates Compose. A detached checkout that is not on a release tag is refused.
+
 ## Uninstall
 
 `hatch uninstall` is non-destructive by default and preserves user data under `${HATCH_HOME}`.
