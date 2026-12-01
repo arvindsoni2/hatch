@@ -3,24 +3,20 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ASSUME_YES=false
+PASSTHROUGH=()
 
-case "${1:-}" in
-  --help|-h|--database|--database=*)
-    exec python3 "$SCRIPT_DIR/reset_app_lock.py" "$@"
-    ;;
-  --yes)
-    ASSUME_YES=true
-    shift
-    ;;
-  "")
-    ;;
-  *)
-    exec python3 "$SCRIPT_DIR/reset_app_lock.py" "$@"
-    ;;
-esac
+for arg in "$@"; do
+  case "$arg" in
+    --yes) ASSUME_YES=true ;;
+    *) PASSTHROUGH+=("$arg") ;;
+  esac
+done
 
-if (($# > 0)); then
-  exec python3 "$SCRIPT_DIR/reset_app_lock.py" ${ASSUME_YES:+--yes} "$@"
+if ((${#PASSTHROUGH[@]} > 0)); then
+  if [ "$ASSUME_YES" = true ]; then
+    exec python3 "$SCRIPT_DIR/reset_app_lock.py" --yes "${PASSTHROUGH[@]}"
+  fi
+  exec python3 "$SCRIPT_DIR/reset_app_lock.py" "${PASSTHROUGH[@]}"
 fi
 
 backend_running() {
@@ -30,7 +26,7 @@ backend_running() {
 
 if backend_running; then
   echo "This clears the app-lock password and active sessions. User data is preserved."
-  if ! $ASSUME_YES; then
+  if [ "$ASSUME_YES" = false ]; then
     read -r -p "Type RESET_APP_LOCK to continue: " CONFIRM
     if [[ "$CONFIRM" != "RESET_APP_LOCK" ]]; then
       echo "Reset cancelled."
@@ -56,5 +52,8 @@ db.close()
 '
   echo "App lock reset. Restart Hatch and open /unlock to set a new app password."
 else
-  exec python3 "$SCRIPT_DIR/reset_app_lock.py" "$@"
+  if [ "$ASSUME_YES" = true ]; then
+    exec python3 "$SCRIPT_DIR/reset_app_lock.py" --yes
+  fi
+  exec python3 "$SCRIPT_DIR/reset_app_lock.py"
 fi

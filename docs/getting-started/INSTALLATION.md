@@ -7,7 +7,9 @@ Hatch is a self-hosted workspace that runs through Docker Compose. The recommend
 ## Prerequisites
 
 - Git
-- Python for the host `hatch` wrapper
+- Python 3.10+ for the host `hatch` wrapper
+- Python 3.12+ for local backend development
+- Node.js 24+ for local frontend development; the container images use Node.js 24
 - Ports `3000` and `8000` available
 
 Docker with the Compose plugin is required at runtime, but the interactive Linux installer can install it on Ubuntu 22.04/24.04, Debian 12/13, and Fedora 43/44 after consent. Fedora 42, other Linux distributions, and macOS use manual Docker installation.
@@ -20,6 +22,14 @@ Linux and macOS:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/main/install.sh | bash
+```
+
+### Tag install
+
+Set `HATCH_REF` to a release tag so the installer and every installer module come from that tag. Tag installs download each module to a temporary file and verify its embedded SHA-256 before sourcing it.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/vX.Y.Z/install.sh | HATCH_REF=vX.Y.Z bash
 ```
 
 Windows:

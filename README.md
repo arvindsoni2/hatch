@@ -124,9 +124,13 @@ For Docker/WSL recovery steps and diagnostic output, read the [Windows install g
 
 ### Linux and macOS
 
+Host requirements: Git, Python 3.10+, and Docker with the Compose plugin. Local backend development uses Python 3.12+; the container images use Node.js 24, and local frontend development requires Node.js 24+.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/main/install.sh | bash
 ```
+
+To install a tagged release, set `HATCH_REF` to the tag so the installer and every module come from that tag. Tag installs verify each module with its embedded SHA-256 before sourcing. See [tag install](docs/getting-started/INSTALLATION.md#tag-install) for the command.
 
 Automatic Docker installation supports Ubuntu 22.04/24.04, Debian 12/13, and Fedora 43/44. Fedora 42 and other distributions use the manual Docker path. Docker Desktop installation remains manual on macOS.
 

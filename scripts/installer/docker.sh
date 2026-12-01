@@ -4,6 +4,25 @@
 DOCKER_USE_SUDO=false
 DOCKER_GROUP_CHANGED=false
 
+require_container_runtime() {
+  if ! command -v docker >/dev/null 2>&1; then
+    printf '[hatch] Docker is required. Install Docker or the Podman docker-compatible shim (podman-docker).\n' >&2
+    return "$EXIT_PREREQUISITE"
+  fi
+  local docker_cmd=(docker)
+  if declare -F docker_exec >/dev/null 2>&1; then
+    docker_cmd=(docker_exec)
+  fi
+  if ! "${docker_cmd[@]}" info >/dev/null 2>&1; then
+    printf '[hatch] The Docker daemon or socket is unavailable. Start Docker or Podman, or fix socket permissions, then retry.\n' >&2
+    return "$EXIT_DOCKER_DAEMON"
+  fi
+  if ! "${docker_cmd[@]}" compose version >/dev/null 2>&1; then
+    printf '[hatch] Docker Compose is required. Install the Docker Compose plugin or Podman Compose support.\n' >&2
+    return "$EXIT_COMPOSE"
+  fi
+}
+
 docker_repository_url() {
   case "$1" in
     ubuntu|debian) printf 'https://download.docker.com/linux/%s' "$1" ;;

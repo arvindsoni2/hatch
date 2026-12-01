@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Hatch managed installer for Linux and macOS.
 # Usage: curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/main/install.sh | bash
+# Tag install: curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/vX.Y.Z/install.sh | HATCH_REF=vX.Y.Z bash
+# Tag installs verify every installer module against the embedded SHA-256 block.
+# Refresh that block after editing scripts/installer:
+#   python3 - <<'PY'
+#   import hashlib, pathlib
+#   for path in sorted(pathlib.Path("scripts/installer").glob("*.sh")):
+#       print(f"{path.name}={hashlib.sha256(path.read_bytes()).hexdigest()}")
+#   PY
 set -euo pipefail
 
 SCRIPT_SOURCE=${BASH_SOURCE[0]:-}
@@ -9,30 +17,99 @@ if [ -n "$SCRIPT_SOURCE" ]; then
 else
   SCRIPT_DIR=""
 fi
-INSTALLER_LIB_BASE_URL=${HATCH_INSTALLER_LIB_BASE_URL:-https://raw.githubusercontent.com/arvindsoni2/hatch/main/scripts/installer}
 
-load_installer_module() {
-  local name=$1 local_path=""
-  [ -n "$SCRIPT_DIR" ] && local_path="$SCRIPT_DIR/scripts/installer/$1"
-  if [ -n "$local_path" ] && [ -r "$local_path" ]; then
-    # shellcheck disable=SC1090
-    source "$local_path"
+# Host Python minimum is 3.10; the container image uses Python 3.12. Node 24 is for local frontend development.
+HATCH_MIN_PYTHON_VERSION=3.10
+HATCH_MIN_NODE_VERSION=24
+export HATCH_MIN_PYTHON_VERSION HATCH_MIN_NODE_VERSION
+
+HATCH_REF=${HATCH_REF:-main}
+if [ "$HATCH_REF" != main ] && ! [[ "$HATCH_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  printf '[hatch] Invalid HATCH_REF "%s". Use main or vX.Y.Z.\n' "$HATCH_REF" >&2
+  exit 2
+fi
+INSTALLER_BASE_URL=${HATCH_INSTALLER_BASE_URL:-https://raw.githubusercontent.com/arvindsoni2/hatch/$HATCH_REF}
+INSTALLER_LIB_BASE_URL=${HATCH_INSTALLER_LIB_BASE_URL:-$INSTALLER_BASE_URL/scripts/installer}
+
+# BEGIN INSTALLER MODULE CHECKSUMS
+MODULE_CHECKSUMS="
+common.sh=100804243e8966129d3e5dd6af6f0b6c0779551e08145665837d074f55ed71d1
+platform.sh=9588dc3888f22ec7085dffbcc7ee29eb957dd8ca8c27dfb7485f65bd7a5b1be1
+docker.sh=2bb2834de3fb6df1c3ea998c54a460405ff1df3527857d45abb236d1ae22913c
+preflight.sh=1b1d7fa9bd3b06cb3f287fc8856f4f5f4642db85a118f11a547da14ae89224a8
+state.sh=05439a53f0c9c10832344ba89b73f51858e93c20ef754c66175fe80f8965f842
+"
+# END INSTALLER MODULE CHECKSUMS
+
+module_expected_sha256() {
+  printf '%s\n' "$MODULE_CHECKSUMS" | awk -F= -v name="$1" '$1 == name { print $2; exit }'
+}
+
+module_sha256() {
+  local file=$1
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$file" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$file" | awk '{print $1}'
   else
-    command -v curl >/dev/null 2>&1 || {
-      printf '[hatch] curl is required to load installer module %s.\n' "$name" >&2
-      exit 11
-    }
-    # Process substitution keeps piped check-only execution free of file writes.
-    # shellcheck disable=SC1090
-    source <(curl -fsSL "$INSTALLER_LIB_BASE_URL/$name")
+    printf '[hatch] Neither sha256sum nor shasum -a 256 is available for module verification.\n' >&2
+    return 1
   fi
 }
 
-load_installer_module common.sh
-load_installer_module platform.sh
-load_installer_module docker.sh
-load_installer_module preflight.sh
-load_installer_module state.sh
+load_installer_modules() {
+  local names=(common.sh platform.sh docker.sh preflight.sh state.sh)
+  local local_dir="$SCRIPT_DIR/scripts/installer"
+  local name all_local=false
+  if [ -n "$SCRIPT_DIR" ] && [ -d "$local_dir" ]; then
+    all_local=true
+    for name in "${names[@]}"; do
+      [ -r "$local_dir/$name" ] || all_local=false
+    done
+  fi
+  if [ "$all_local" = true ]; then
+    for name in "${names[@]}"; do
+      # shellcheck disable=SC1090
+      source "$local_dir/$name"
+    done
+    return 0
+  fi
+
+  command -v curl >/dev/null 2>&1 || {
+    printf '[hatch] curl is required to load installer modules.\n' >&2
+    exit 11
+  }
+  local tmp_dir
+  tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/hatch-installer.XXXXXX") || {
+    printf '[hatch] Could not create a temporary directory for installer modules.\n' >&2
+    exit 11
+  }
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp_dir'" EXIT
+  for name in "${names[@]}"; do
+    if ! curl -fsSL "$INSTALLER_LIB_BASE_URL/$name" >"$tmp_dir/$name"; then
+      printf '[hatch] Could not download installer module %s from %s.\n' "$name" "$INSTALLER_LIB_BASE_URL" >&2
+      exit 11
+    fi
+    if [ "$HATCH_REF" != main ]; then
+      local expected actual
+      expected=$(module_expected_sha256 "$name")
+      actual=$(module_sha256 "$tmp_dir/$name") || exit 11
+      if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+        printf '[hatch] Installer module checksum mismatch for %s. Refusing to source %s.\n' "$name" "$name" >&2
+        exit 11
+      fi
+    fi
+  done
+  for name in "${names[@]}"; do
+    # shellcheck disable=SC1090
+    source "$tmp_dir/$name"
+  done
+  rm -rf "$tmp_dir"
+  trap - EXIT
+}
+
+load_installer_modules
 
 INSTALL_DIR=${HATCH_DIR:-$HOME/.local/share/hatch}
 HATCH_HOME=${HATCH_HOME:-$HOME/.hatch}
@@ -168,9 +245,18 @@ prepare_checkout() {
     if [ -n "$(git -C "$INSTALL_DIR" status --porcelain)" ]; then
       return "$EXIT_CHECKOUT"
     fi
-    git -C "$INSTALL_DIR" pull --ff-only >&2 || return "$EXIT_CHECKOUT_OPERATION"
+    if [ "$HATCH_REF" = main ]; then
+      git -C "$INSTALL_DIR" pull --ff-only >&2 || return "$EXIT_CHECKOUT_OPERATION"
+    else
+      git -C "$INSTALL_DIR" fetch --tags --force origin >&2 || return "$EXIT_CHECKOUT_OPERATION"
+      git -C "$INSTALL_DIR" checkout --detach "$HATCH_REF" >&2 || return "$EXIT_CHECKOUT_OPERATION"
+    fi
   else
-    git clone https://github.com/arvindsoni2/hatch.git "$INSTALL_DIR" >&2 || return "$EXIT_CHECKOUT_OPERATION"
+    if [ "$HATCH_REF" = main ]; then
+      git clone https://github.com/arvindsoni2/hatch.git "$INSTALL_DIR" >&2 || return "$EXIT_CHECKOUT_OPERATION"
+    else
+      git clone --branch "$HATCH_REF" --depth 1 https://github.com/arvindsoni2/hatch.git "$INSTALL_DIR" >&2 || return "$EXIT_CHECKOUT_OPERATION"
+    fi
   fi
 }
 
@@ -355,6 +441,11 @@ if ! docker info >/dev/null 2>&1 && [ "$NON_INTERACTIVE" != true ] && [ "$ALLOW_
   prompt_yes 'Add your user to the docker group?' && ALLOW_DOCKER_GROUP=true
 fi
 configure_docker_access || finish_failure "$EXIT_DOCKER_PERMISSION" docker docker.permission_failed "Docker access could not be established." true
+runtime_status=0
+require_container_runtime || runtime_status=$?
+if [ "$runtime_status" -ne 0 ]; then
+  finish_failure "$runtime_status" docker docker.runtime_unavailable "Container runtime or Compose is unavailable." true
+fi
 docker_exec compose version >/dev/null || finish_failure "$EXIT_COMPOSE" docker docker.compose_missing "Docker Compose is unavailable."
 mark_phase docker_ready complete
 

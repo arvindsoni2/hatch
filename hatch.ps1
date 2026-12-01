@@ -1,5 +1,7 @@
 $ErrorActionPreference = "Stop"
 
+$script:HatchMinimums = @{ Node = 24; Python = "3.10" }
+
 function Get-HatchHome {
     if ($env:HATCH_HOME) { return $env:HATCH_HOME }
     return (Join-Path $env:USERPROFILE ".hatch")

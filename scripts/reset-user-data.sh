@@ -6,6 +6,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DATA_DIR="${HATCH_RESET_DATA_DIR:-$PROJECT_DIR/data}"
+
+if [[ "${HATCH_RESET_OFFLINE:-0}" != "1" ]]; then
+  # shellcheck source=installer/common.sh
+  source "$SCRIPT_DIR/installer/common.sh"
+  # shellcheck source=installer/docker.sh
+  source "$SCRIPT_DIR/installer/docker.sh"
+  require_container_runtime
+fi
 ASSUME_YES=false
 RESET_PROFILE=true
 DELETE_SECRETS=false
