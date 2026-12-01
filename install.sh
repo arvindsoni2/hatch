@@ -355,6 +355,11 @@ if ! docker info >/dev/null 2>&1 && [ "$NON_INTERACTIVE" != true ] && [ "$ALLOW_
   prompt_yes 'Add your user to the docker group?' && ALLOW_DOCKER_GROUP=true
 fi
 configure_docker_access || finish_failure "$EXIT_DOCKER_PERMISSION" docker docker.permission_failed "Docker access could not be established." true
+runtime_status=0
+require_container_runtime || runtime_status=$?
+if [ "$runtime_status" -ne 0 ]; then
+  finish_failure "$runtime_status" docker docker.runtime_unavailable "Container runtime or Compose is unavailable." true
+fi
 docker_exec compose version >/dev/null || finish_failure "$EXIT_COMPOSE" docker docker.compose_missing "Docker Compose is unavailable."
 mark_phase docker_ready complete
 

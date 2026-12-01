@@ -4,6 +4,13 @@
 # Example: ./scripts/verify_runtime.sh ghcr.io/ggml-org/llama.cpp:server-b5068
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=installer/common.sh
+source "$SCRIPT_DIR/installer/common.sh"
+# shellcheck source=installer/docker.sh
+source "$SCRIPT_DIR/installer/docker.sh"
+require_container_runtime
+
 IMAGE="${1:-ghcr.io/ggml-org/llama.cpp:server}"
 HATCH_HOME="${HATCH_HOME:-$HOME/.hatch}"
 CONFIG_DIR="$HATCH_HOME/config"
