@@ -10,20 +10,20 @@ No protected spec, plan, `AGENTS.md`, `CLAUDE.md`, `opencode.json`, `.claude/`, 
 
 ## Files changed
 
-- `install.sh` — one `HATCH_REF`, module download to temp files, tag checksums, tag checkout, Python 3.12 minimum, shared runtime check, refresh instructions.
+- `install.sh` — one validated `HATCH_REF`, module download to temp files, tag checksums, tag checkout, host Python 3.10 minimum, shared runtime check, refresh instructions.
 - `scripts/installer/docker.sh` — shared `require_container_runtime` check.
-- `scripts/installer/preflight.sh` — Python minimum from `HATCH_MIN_PYTHON_VERSION` (3.12).
+- `scripts/installer/preflight.sh` — host Python minimum from `HATCH_MIN_PYTHON_VERSION` (3.10).
 - `scripts/reset-app-lock.sh` — `--yes` parsing and forwarding on both container and host paths.
 - `scripts/verify_runtime.sh` — compose-pin image default, port 8099 preflight, shellcheck fix.
 - `scripts/reset-user-data.sh`, `scripts/report_docker_sizes.sh` — shared runtime check.
-- `install.ps1`, `hatch.ps1` — D3 minimum constants; parser/token checks.
+- `install.ps1`, `hatch.ps1` — host Python 3.10 and Node 24 constants; parser/token checks.
 - `Makefile` — `audit-scripts` runs the new shell tests and the PowerShell test.
-- `README.md`, `docs/getting-started/INSTALLATION.md` — Python 3.12+ and Node.js 24+ statements, tag install example.
-- `scripts/tests/test_installer_contract.py` (new) — checksum freshness, ref URL, tag tamper, version strings and PowerShell parser/token scan.
+- `README.md`, `docs/getting-started/INSTALLATION.md` — host Python 3.10+, local backend Python 3.12+, Node.js 24+ and the corrected tag command.
+- `scripts/tests/test_installer_contract.py` (new) — checksum freshness, ref URL, tag tamper, tag command, ref validation, version strings and PowerShell parser/token scan.
 - `scripts/tests/test_reset_app_lock.sh` (new) — both reset paths with stubs.
 - `scripts/tests/test_docker_runtime.sh` (new) — missing Docker, Podman shim, Compose and daemon states.
 - `scripts/tests/test_verify_runtime.sh` (new) — compose pin and occupied 8099.
-- `scripts/tests/test_linux_installer.sh` — 3.12 contract label.
+- `scripts/tests/test_linux_installer.sh` — 3.10 contract label and preflight Python check.
 - `docs/implementation-reports/security-refresh/X1-evidence.md` — this report.
 
 ## RED
@@ -64,7 +64,7 @@ not ok - default verify run (expected '0', got '2')
 
 ```text
 $ bash scripts/tests/test_linux_installer.sh
-1..24 (24 passed)
+1..25 (25 passed)
 
 $ bash scripts/tests/test_reset_app_lock.sh
 1..5 (5 passed)
@@ -79,18 +79,20 @@ $ bash scripts/tests/test_reset_user_data.sh
 reset-user-data isolated test passed
 
 $ python -m pytest -q --no-cov scripts/tests
-47 passed in 0.84s
+50 passed in 0.89s
 
 $ pwsh -NoLogo -NoProfile -File scripts/tests/test_windows_installer.ps1
 [PASS] check-only non-interactive run exits deterministically without cloning install directory
 [PASS] copied hatch.ps1 wrapper runs CLI from configured source_dir with spaces
 ```
 
-`make audit-scripts` passed with the repository virtual environment first on `PATH`:
+`make audit-scripts` passed with the repository virtual environment first on `PATH`, three times in a row. No exit 141 occurred.
 
 ```text
 $ PATH="$HOME/.venvs/hatch-p312/bin:$PATH" make audit-scripts
-make exit=0
+run 1 exit=0
+run 2 exit=0
+run 3 exit=0
 ```
 
 `docker compose config` was checked for every documented composition. The overlays that require explicit model filenames or the observability profile were given synthetic values/profile only:
@@ -109,6 +111,38 @@ easy + local-ai (primary/triage/deep profiles): ok
 docker-compose.yml + observability (observability profile): ok
 ```
 
+## Repair cycle 1 (H1, L1, H2)
+
+RED:
+
+```text
+$ pytest -q --no-cov scripts/tests/test_installer_contract.py
+FAILED test_documented_tag_install_commands_pass_ref_to_bash
+    assert 'HATCH_REF=vX.Y.Z bash' in ' bash'
+FAILED test_installer_rejects_an_invalid_ref_before_loading_modules
+    (invalid HATCH_REF=-oops exited 0)
+FAILED test_runtime_minimums_match_d3
+    assert HATCH_MIN_PYTHON_VERSION=3.10
+
+$ bash scripts/tests/test_linux_installer.sh
+scripts/tests/test_linux_installer.sh: line 375: python_minimum_ok: command not found
+not ok - Python 3.10 should pass
+```
+
+GREEN:
+
+```text
+$ pytest -q --no-cov scripts/tests/test_installer_contract.py
+10 passed
+
+$ bash scripts/tests/test_linux_installer.sh
+1..25 (25 passed)
+```
+
+- H1: the tag commands in `install.sh` and `INSTALLATION.md` now put `HATCH_REF=vX.Y.Z` after the pipe, before `bash`. The contract test extracts every documented tag command and asserts this placement.
+- L1: `install.sh` rejects anything other than `main` or `^v[0-9]+\.[0-9]+\.[0-9]+$` before creating a URL or loading a module. The test covers a valid tag and `-oops`.
+- H2: the host wrapper minimum is 3.10 again; the container image stays 3.12. `python_minimum_ok` is the preflight helper, and the stub test proves 3.10 passes and 3.9 fails. The test/label is back to the 3.10 contract. Node 24 is unchanged for local frontend development and images.
+
 ## Item dispositions
 
 ### 1. reset-app-lock
@@ -123,7 +157,7 @@ The tests use a stub `docker` and stub `python3` on `PATH`; they record argv and
 
 ### 3. Pinned installer source and checksums
 
-`HATCH_REF` defaults to `main` and is the only value used for the raw base URL and the managed checkout. A tag install downloads every module into a temporary directory, verifies each SHA-256 against the embedded block, and only then sources the set. The block is refreshed with the Python snippet in the script header; `test_installer_contract.py` recomputes it and fails on drift. Local checkout installs still source `scripts/installer/*.sh` beside `install.sh` and do not download.
+`HATCH_REF` defaults to `main`, is validated as `main` or `vX.Y.Z` before any use, and is the only value used for the raw base URL and the managed checkout. A tag install downloads every module into a temporary directory, verifies each SHA-256 against the embedded block, and only then sources the set. The block is refreshed with the Python snippet in the script header; `test_installer_contract.py` recomputes it and fails on drift. Local checkout installs still source `scripts/installer/*.sh` beside `install.sh` and do not download.
 
 ### 4. verify_runtime.sh
 
@@ -131,7 +165,7 @@ The default image is parsed from the first `ghcr.io/ggml-org/llama.cpp` `image:`
 
 ### 5. Runtime versions and PowerShell 5.1
 
-D3 says Python 3.12 and Node 24. `install.sh` exports `HATCH_MIN_PYTHON_VERSION=3.12` and `HATCH_MIN_NODE_VERSION=24`; preflight enforces the Python minimum. `install.ps1` and `hatch.ps1` declare the same minimums, and README/INSTALLATION state Python 3.12+ and Node.js 24+.
+D3 uses Python 3.12 in the container image; the host wrapper stays at Python 3.10. `install.sh` exports `HATCH_MIN_PYTHON_VERSION=3.10` and `HATCH_MIN_NODE_VERSION=24`; `python_minimum_ok` in preflight enforces the host minimum. `install.ps1` and `hatch.ps1` declare the same host minimum. README and INSTALLATION state host Python 3.10+, local backend development Python 3.12+, and Node.js 24+ for local frontend development.
 
 `test_installer_contract.py` parses `install.ps1` and `hatch.ps1` with `System.Management.Automation.Language.Parser` under `pwsh` and scans for `??`, `?.`, `&&`, `||` and `-Parallel`. Real Windows PowerShell 5.1 was not available on this host; the parser run was PowerShell `7.7.0`, so the token scan is the 5.1 guard.
 
@@ -143,11 +177,11 @@ Verdict: **remove proposed**, no deletion. It only forwards to `fetch_models.sh`
 
 | Path | Verdict | Why | Covering test |
 |---|---|---|---|
-| `install.sh` | fix | one ref, tag checksums, tag checkout, 3.12 minimum, shared runtime check | `test_installer_contract.py`, `test_linux_installer.sh` |
+| `install.sh` | fix | validated ref, tag checksums, tag checkout, host 3.10 minimum, shared runtime check | `test_installer_contract.py`, `test_linux_installer.sh` |
 | `scripts/installer/common.sh` | keep | shared option/result/state helpers | `test_linux_installer.sh` |
 | `scripts/installer/docker.sh` | fix | shared Docker/Podman/Compose preflight | `test_docker_runtime.sh` |
 | `scripts/installer/platform.sh` | keep | OS/architecture classification | `test_linux_installer.sh` |
-| `scripts/installer/preflight.sh` | fix | Python minimum follows D3 | `test_linux_installer.sh` |
+| `scripts/installer/preflight.sh` | fix | host Python minimum is 3.10; container stays 3.12 | `test_linux_installer.sh` |
 | `scripts/installer/state.sh` | keep | resume phase state | `test_linux_installer.sh` |
 | `install.ps1` | fix | D3 minimum constants; 5.1 parser/token check | `test_installer_contract.py`, `test_windows_installer.ps1` |
 | `install-hatch.cmd` | keep | already centralises `HATCH_REPO_REF` and local/remote launch | `test_windows_installer.ps1` |
@@ -167,7 +201,7 @@ Verdict: **remove proposed**, no deletion. It only forwards to `fetch_models.sh`
 | `scripts/hatch_cli.py` | X2 | no change in X1 | X2 |
 | `scripts/tests/test_check_docs.py` | keep | docs tests | `python -m pytest scripts/tests` |
 | `scripts/tests/test_hatch_cli.py` | keep | CLI and fetch wrapper | `python -m pytest scripts/tests` |
-| `scripts/tests/test_linux_installer.sh` | fix | 3.12 contract label | itself |
+| `scripts/tests/test_linux_installer.sh` | fix | 3.10 contract label and preflight check | itself |
 | `scripts/tests/test_windows_installer.ps1` | keep | Windows installer contract | itself |
 | `scripts/tests/test_reset_user_data.sh` | keep | isolated reset contract | itself |
 | `scripts/tests/test_reset_app_lock.sh` | new | reset `--yes` paths | itself |
@@ -209,6 +243,7 @@ None.
 
 - Real Windows PowerShell 5.1 was unavailable; `pwsh` 7.7.0 parser plus the PS7-token scan is the recorded substitute.
 - Real Docker and Podman containers were not started; runtime behavior is covered by PATH stubs and `docker compose config`.
+- Tag installs verify the installer modules; the git checkout trusts the tag (no commit pin); the full chain (release SHA256SUMS, commit pin) is R3 / the install track.
 - `download-models.sh` remains for owner-approved removal.
 - X2 items are listed but unchanged.
 
