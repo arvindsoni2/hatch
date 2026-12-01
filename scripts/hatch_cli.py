@@ -919,6 +919,27 @@ def _tag_key(tag: str) -> tuple[int, int, int]:
     return int(major), int(minor), int(patch)
 
 
+def _release_tags(*, fetch: bool) -> list[str]:
+    if fetch:
+        run(["git", "fetch", "--tags", "--force"])
+    tags = run(["git", "tag", "--list", "v[0-9]*"], capture=True).stdout.splitlines()
+    return sorted({tag for tag in tags if _is_release_tag(tag)}, key=_tag_key)
+
+
+def _target_tag(current: str, tags: list[str], requested: str | None) -> str:
+    if requested is not None:
+        if not _is_release_tag(requested):
+            fail("--to requires a vX.Y.Z release tag.")
+        if requested not in tags:
+            fail(f"--to release tag is not available: {requested}.")
+        if _tag_key(requested) < _tag_key(current):
+            fail(f"Refusing to downgrade from {current} to {requested}.")
+        return requested
+    major = _tag_key(current)[0]
+    candidates = [tag for tag in tags if _tag_key(tag)[0] == major]
+    return max(candidates, key=_tag_key) if candidates else current
+
+
 def cmd_update(args: argparse.Namespace) -> None:
     install = read_json(INSTALL_PATH, {})
     source = Path(install.get("source_dir", ROOT)).resolve()
@@ -927,33 +948,55 @@ def cmd_update(args: argparse.Namespace) -> None:
     dirty = run(["git", "status", "--porcelain"], capture=True).stdout.strip()
     if dirty:
         fail("Managed checkout has uncommitted changes; update refused.")
+    requested = getattr(args, "to", None)
     tag_checkout = _detached_release_tag()
+    if requested is not None and tag_checkout is None:
+        fail("--to is only available for tag installs.")
     if args.dry_run:
         profile = read_backend_capabilities()["profile"]
         if tag_checkout:
-            print(
-                "Would back up config/data, fetch release tags, check out the "
-                "newest vX.Y.Z tag, validate "
-                f"Compose for backend profile '{profile}', and restart services."
-            )
+            tags = _release_tags(fetch=False)
+            target = _target_tag(tag_checkout, tags, requested)
+            if target == tag_checkout and requested is None:
+                print(f"Already on the newest v{_tag_key(tag_checkout)[0]} release ({tag_checkout}).")
+            else:
+                print(
+                    f"Would update to {target} after backing up config/data and "
+                    f"validating Compose for backend profile '{profile}'."
+                )
         else:
             print(
                 "Would back up config/data, fetch the configured branch, validate "
                 f"Compose for backend profile '{profile}', and restart services."
             )
         return
+
+    if tag_checkout:
+        tags = _release_tags(fetch=True)
+        target = _target_tag(tag_checkout, tags, requested)
+        if target == tag_checkout:
+            print(f"Already on the newest v{_tag_key(tag_checkout)[0]} release ({tag_checkout}).")
+            return
+    else:
+        target = None
+
     backup = BACKUPS_DIR / f"update-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     backup.mkdir(parents=True, mode=0o700)
     for path in (CONFIG_DIR, ROOT / "data"):
         if path.exists():
             shutil.copytree(path, backup / path.name, dirs_exist_ok=True)
-    if tag_checkout:
-        run(["git", "fetch", "--tags", "--force"])
-        tags = run(["git", "tag", "--list", "v[0-9]*"], capture=True).stdout.splitlines()
-        release_tags = [tag for tag in tags if _is_release_tag(tag)]
-        if not release_tags:
-            fail("No vX.Y.Z release tags are available.")
-        run(["git", "checkout", "--detach", max(release_tags, key=_tag_key)])
+    if tag_checkout and target is not None:
+        run(["git", "checkout", "--detach", target])
+        current_major = _tag_key(tag_checkout)[0]
+        newer_major = [
+            tag for tag in tags if _tag_key(tag)[0] > current_major
+        ] if requested is None else []
+        if newer_major:
+            notice = max(newer_major, key=_tag_key)
+            print(
+                f"{notice} is available. It is a major release; read its upgrade notes, "
+                f"then run hatch update --to {notice}."
+            )
     else:
         run(["git", "fetch", "--all", "--tags"])
         run(["git", "pull", "--ff-only"])
@@ -1038,6 +1081,7 @@ def parser() -> argparse.ArgumentParser:
     update = sub.add_parser("update")
     update.add_argument("--dry-run", action="store_true")
     update.add_argument("--no-restart", action="store_true")
+    update.add_argument("--to")
     capabilities = sub.add_parser("capabilities")
     capabilities_sub = capabilities.add_subparsers(dest="capabilities_action", required=True)
     capabilities_sub.add_parser("list")

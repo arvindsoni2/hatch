@@ -290,7 +290,7 @@ def test_update_validates_selected_backend_profile_compose_files(
 
     monkeypatch.setattr(hatch_cli, "run", fake_run)
     monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
-    args = type("Args", (), {"dry_run": False, "no_restart": True})()
+    args = type("Args", (), {"dry_run": False, "no_restart": True, "to": None})()
 
     hatch_cli.cmd_update(args)
 
@@ -663,7 +663,7 @@ def test_update_backup_directory_is_private(
     )
     monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
 
-    hatch_cli.cmd_update(type("Args", (), {"dry_run": False, "no_restart": True})())
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": False, "no_restart": True, "to": None})())
 
     backups = [path for path in hatch_cli.BACKUPS_DIR.iterdir() if path.is_dir()]
     assert backups
@@ -832,7 +832,7 @@ def test_update_dry_run_message_matches_docs(
         lambda command, **_: type("Result", (), {"returncode": 0, "stdout": ""})(),
     )
 
-    hatch_cli.cmd_update(type("Args", (), {"dry_run": True, "no_restart": False})())
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": True, "no_restart": False, "to": None})())
 
     output = capsys.readouterr().out
     assert "Would back up config/data" in output
@@ -884,7 +884,7 @@ def test_update_on_a_detached_tag_tracks_the_newest_release_tag(
     monkeypatch.setattr(hatch_cli, "run", fake_run)
     monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
 
-    hatch_cli.cmd_update(type("Args", (), {"dry_run": False, "no_restart": True})())
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": False, "no_restart": True, "to": None})())
 
     assert ["git", "checkout", "--detach", "v1.2.3"] in calls
     assert ["git", "pull", "--ff-only"] not in calls
@@ -908,11 +908,157 @@ def test_update_dry_run_on_detached_tag_reports_tag_tracking(
             return type("Result", (), {"returncode": 1, "stdout": ""})()
         if command == ["git", "describe", "--tags", "--exact-match"]:
             return type("Result", (), {"returncode": 0, "stdout": "v1.0.0\n"})()
+        if command == ["git", "tag", "--list", "v[0-9]*"]:
+            return type("Result", (), {"returncode": 0, "stdout": "v1.0.0\nv0.9.0\nv1.2.3\n"})()
         return type("Result", (), {"returncode": 0, "stdout": ""})()
 
     monkeypatch.setattr(hatch_cli, "run", fake_run)
 
-    hatch_cli.cmd_update(type("Args", (), {"dry_run": True, "no_restart": False})())
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": True, "no_restart": False, "to": None})())
 
     output = capsys.readouterr().out
-    assert "newest vX.Y.Z" in output or "newest release tag" in output
+    assert "v1.2.3" in output or "newest release tag" in output
+
+
+def _tag_update_args(*, to: str | None = None, dry_run: bool = False) -> object:
+    return type("Args", (), {"dry_run": dry_run, "no_restart": True, "to": to})()
+
+
+def _tag_update_run(tags: list[str], current: str = "v0.20.0", *, branch: bool = False):
+    calls: list[list[str]] = []
+
+    def fake_run(command: list[str], **kwargs: object) -> object:
+        calls.append(command)
+        if command == ["git", "status", "--porcelain"]:
+            return type("Result", (), {"returncode": 0, "stdout": ""})()
+        if command == ["git", "symbolic-ref", "-q", "HEAD"]:
+            return type("Result", (), {"returncode": 0 if branch else 1, "stdout": ""})()
+        if command == ["git", "describe", "--tags", "--exact-match"]:
+            return type("Result", (), {"returncode": 0, "stdout": current + "\n"})()
+        if command == ["git", "tag", "--list", "v[0-9]*"]:
+            return type("Result", (), {"returncode": 0, "stdout": "\n".join(tags) + "\n"})()
+        return type("Result", (), {"returncode": 0, "stdout": ""})()
+
+    return calls, fake_run
+
+
+def _configure_managed_update(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configure_home(tmp_path, monkeypatch)
+    hatch_cli.ensure_home()
+    hatch_cli.write_json(
+        hatch_cli.INSTALL_PATH,
+        {"managed": True, "source_dir": str(hatch_cli.ROOT)},
+    )
+
+
+def test_update_default_stays_in_major_and_notices_newer_major(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.20.1", "v0.21.0", "v1.0.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args())
+
+    assert ["git", "checkout", "--detach", "v0.21.0"] in calls
+    output = capsys.readouterr().out
+    assert (
+        "v1.0.0 is available. It is a major release; read its upgrade notes, "
+        "then run hatch update --to v1.0.0."
+    ) in output
+    assert "http" not in output
+
+
+def test_update_to_crosses_a_major(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.21.0", "v1.0.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args(to="v1.0.0"))
+
+    assert ["git", "checkout", "--detach", "v1.0.0"] in calls
+
+
+def test_update_refuses_a_downgrade(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    _, fake_run = _tag_update_run(["v0.19.0", "v0.20.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_update(_tag_update_args(to="v0.19.0"))
+
+    assert "downgrade" in capsys.readouterr().err.lower()
+
+
+@pytest.mark.parametrize("target", ["v9.9.9", "bad"])
+def test_update_refuses_absent_or_invalid_to(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    target: str,
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    _, fake_run = _tag_update_run(["v0.20.0", "v0.21.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_update(_tag_update_args(to=target))
+
+    assert "--to" in capsys.readouterr().err
+
+
+def test_update_already_newest_same_major_skips_checkout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.20.1"], current="v0.20.1")
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args())
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    assert "Already on the newest v0 release (v0.20.1)." in capsys.readouterr().out
+
+
+def test_update_dry_run_names_target_and_skips_checkout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.20.1", "v0.21.0", "v1.0.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    hatch_cli.cmd_update(_tag_update_args(dry_run=True))
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    assert "v0.21.0" in capsys.readouterr().out
+
+
+def test_update_to_on_a_branch_is_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    _, fake_run = _tag_update_run(["v0.20.0", "v0.21.0"], branch=True)
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_update(_tag_update_args(to="v0.21.0"))
+
+    assert "--to" in capsys.readouterr().err
