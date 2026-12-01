@@ -171,7 +171,7 @@ D3 uses Python 3.12 in the container image; the host wrapper stays at Python 3.1
 
 ### 6. download-models.sh
 
-Verdict: **remove proposed**, no deletion. It only forwards to `fetch_models.sh`. References outside the file are confined to `docs/archive/superseded/`; current README, Makefile, scripts and operations docs do not call it. Removal needs owner approval.
+Verdict: **removed (owner approved)**. It only forwarded to `fetch_models.sh`. References outside the file were confined to `docs/archive/superseded/`; current README, Makefile, scripts and operations docs did not call it.
 
 ### 7. Script inventory
 
@@ -189,7 +189,7 @@ Verdict: **remove proposed**, no deletion. It only forwards to `fetch_models.sh`
 | `scripts/verify_runtime.sh` | fix | compose pin default, 8099 preflight, shellcheck | `test_verify_runtime.sh` |
 | `scripts/reset-app-lock.sh` | fix | `--yes` on both paths | `test_reset_app_lock.sh` |
 | `scripts/reset_app_lock.py` | keep | database-only reset; no change needed | `backend/tests/test_scripts/test_reset_app_lock.py` |
-| `scripts/download-models.sh` | remove proposed | forwarding wrapper only; owner approval needed | no dedicated test |
+| `scripts/download-models.sh` | removed (owner approved) | forwarding wrapper only; owner approved removal | no dedicated test |
 | `scripts/fetch_models.sh` | keep | compatibility wrapper to `hatch models install` | `test_hatch_cli.py::test_fetch_models_without_ids_does_not_download` |
 | `scripts/reset-user-data.sh` | fix | shared runtime check when not offline | `test_reset_user_data.sh` |
 | `scripts/report_docker_sizes.sh` | fix | shared runtime check | `test_docker_runtime.sh` |
@@ -244,7 +244,6 @@ None.
 - Real Windows PowerShell 5.1 was unavailable; `pwsh` 7.7.0 parser plus the PS7-token scan is the recorded substitute.
 - Real Docker and Podman containers were not started; runtime behavior is covered by PATH stubs and `docker compose config`.
 - Tag installs verify the installer modules; the git checkout trusts the tag (no commit pin); the full chain (release SHA256SUMS, commit pin) is R3 / the install track.
-- `download-models.sh` remains for owner-approved removal.
 - X2 items are listed but unchanged.
 
 ## Ready for review
