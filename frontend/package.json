@@ -52,6 +52,7 @@
     "eslint-config-next": "^15.5.29",
     "jsdom": "^30.0.1",
     "knip": "^5.0.0",
+    "lodash": "^4.17.15",
     "playwright": "^1.58.2",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
