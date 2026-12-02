@@ -192,3 +192,56 @@ Changes:
 - `PIP_INDEX_STRATEGY=unsafe-best-match` was removed from the pip-audit command.
 
 Known limits: actionlint is still unavailable.
+
+## Follow-up 2: continued audit lines
+
+Base: `96784768b2432b31235d95ba4e1c2ced2bf1fe33` after PR #125 merged. Branch: `refresh/d4-audit-test`.
+
+The test now joins `\\` continuation lines before checking audit steps. Each bypass below was applied temporarily to `ci.yml`, the test was run, then `ci.yml` was restored unchanged.
+
+Bypass A, `--progress-spinner off $ignores || true`:
+
+```text
+FAILED test_no_audit_command_is_bypassed_with_true
+FAILED test_continued_audit_bypasses_are_rejected
+2 failed, 2 passed
+assert '|| test $? -eq 1' in '... --progress-spinner off $ignores || true'
+```
+
+Bypass B, `done || true` on the requirements loop:
+
+```text
+FAILED test_continued_audit_bypasses_are_rejected
+1 failed, 3 passed
+assert '|| test $? -eq 1' in 'done || true'
+```
+
+Bypass C, `$ignores || exit 0`:
+
+```text
+FAILED test_continued_audit_bypasses_are_rejected
+1 failed, 3 passed
+assert '|| test $? -eq 1' in '... --progress-spinner off $ignores || exit 0'
+```
+
+Restored `ci.yml`:
+
+```text
+$ pytest -q --no-cov scripts/tests/test_ci_audits.py
+4 passed
+```
+
+GREEN:
+
+```text
+$ pytest -q --no-cov scripts/tests
+96 passed in 2.04s
+
+$ python scripts/check_docs.py
+Documentation validation passed.
+
+$ git diff --check
+clean
+```
+
+The only file changed by this follow-up is `scripts/tests/test_ci_audits.py`; `.github/workflows/ci.yml` is unchanged.
