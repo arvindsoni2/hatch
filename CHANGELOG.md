@@ -6,6 +6,10 @@ All notable changes to Hatch are documented here.
 
 ### Added
 
+- Conversational interview coach (Coach Phase 1), behind `HATCH_COACH_CONVERSATIONAL_ENABLED` (off by default) (#53, #55, #56, #59, #68–#74).
+- Onboarding and AI setup with host-managed secrets and explicit model selection (#34).
+- Optional local AI observability, disabled by default (#42, #44, #47).
+- Coach model-quality benchmark harness and published benchmark specification (#45, #46).
 - Coach Phase 2 readiness loop: story coverage, practice patterns, focus plans, pre-interview briefs, real-interview signals, and "What Hatch remembers" (#82, #83, #85, #86, #88, #89, #91).
 - Bench-gated local model tiers and the MiniCPM5-2B triage default (#84, #90).
 - Host-side model installation, verification, and apply flow (#41, #90).
@@ -35,7 +39,7 @@ All notable changes to Hatch are documented here.
 - Blocking dependency audits for every Python requirements file, the frontend, and the template package (#108, #125).
 - Tag installs verify installer-module checksums (#106); CI actions are pinned by commit SHA (#108).
 - Logs no longer include full URLs with query strings or raw exception text (#105).
-- `/docs` is available only in debug mode and the browser CSP is enforced (#104).
+- `/docs` is available only in debug mode (`LOG_LEVEL=DEBUG`) and the browser CSP is enforced (#104).
 - Public GHSA/CVE IDs of upgraded dependencies are tracked through Dependabot and audit evidence (#92, #94, #97, #108, #125).
 
 ### Known limitations
