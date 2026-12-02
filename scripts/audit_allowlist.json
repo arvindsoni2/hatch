@@ -1,11 +1,1 @@
-[
-  {
-    "id": "GHSA-ghv9-86vm-4v8m",
-    "ecosystem": "npm",
-    "package": "cross-spawn",
-    "reason": "Owner-approved temporary exception for the transitive cross-spawn advisory while the dependency graph is updated.",
-    "approved_by": "owner",
-    "added": "2026-12-02",
-    "expires": "2027-01-31"
-  }
-]
+[]
