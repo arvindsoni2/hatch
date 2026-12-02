@@ -29,16 +29,36 @@ def _step_runs() -> list[str]:
     ]
 
 
+def _audit_runs() -> list[str]:
+    return [
+        run.replace("\\\n", " ")
+        for run in _step_runs()
+        if "npm audit" in run or "pip-audit" in run
+    ]
+
+
 def test_no_audit_command_is_bypassed_with_true() -> None:
     command_lines = [
         line.rstrip()
-        for run in _step_runs()
+        for run in _audit_runs()
         for line in run.splitlines()
         if "pip-audit -r" in line or "npm audit --audit-level=high" in line
     ]
     assert command_lines
     for line in command_lines:
         assert not line.endswith("|| true"), line
+
+
+def test_continued_audit_bypasses_are_rejected() -> None:
+    runs = _audit_runs()
+    assert runs
+    for run in runs:
+        for line in run.splitlines():
+            if "||" not in line:
+                continue
+            assert "|| test $? -eq 1" in line, line
+            assert line.replace("|| test $? -eq 1", "").count("||") == 0, line
+            assert "npm audit --audit-level=high" in line, line
 
 
 def test_frontend_and_template_audits_pipe_json_into_the_allowlist_checker() -> None:
