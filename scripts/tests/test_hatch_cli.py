@@ -18,6 +18,7 @@ SPEC.loader.exec_module(hatch_cli)
 
 def configure_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(hatch_cli, "HATCH_HOME", tmp_path)
+    monkeypatch.setattr(hatch_cli, "HATCH_HOME_INPUT", tmp_path)
     monkeypatch.setattr(hatch_cli, "CONFIG_DIR", tmp_path / "config")
     monkeypatch.setattr(hatch_cli, "MODELS_DIR", tmp_path / "models")
     monkeypatch.setattr(hatch_cli, "PROBE_DIR", tmp_path / "probe")
@@ -289,7 +290,7 @@ def test_update_validates_selected_backend_profile_compose_files(
 
     monkeypatch.setattr(hatch_cli, "run", fake_run)
     monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
-    args = type("Args", (), {"dry_run": False, "no_restart": True})()
+    args = type("Args", (), {"dry_run": False, "no_restart": True, "to": None})()
 
     hatch_cli.cmd_update(args)
 
@@ -552,8 +553,8 @@ def test_models_install_preserves_intent_and_writes_verification_manifest(
     ]
     monkeypatch.setattr(hatch_cli, "catalog", lambda: models)
     monkeypatch.setattr(
-        hatch_cli.urllib.request,
-        "urlretrieve",
+        hatch_cli,
+        "_download_to_partial",
         lambda _url, destination: Path(destination).write_bytes(content),
     )
     hatch_cli.ensure_home()
@@ -643,3 +644,504 @@ def test_model_buckets_never_recommend_candidates(monkeypatch: pytest.MonkeyPatc
     assert "candidate" not in buckets["recommended"]
     assert "candidate" not in buckets["compatible"]
     assert "candidate" not in buckets["not_recommended"]
+
+
+def test_update_backup_directory_is_private(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configure_home(tmp_path, monkeypatch)
+    hatch_cli.ensure_home()
+    hatch_cli.write_json(
+        hatch_cli.INSTALL_PATH,
+        {"managed": True, "source_dir": str(hatch_cli.ROOT)},
+    )
+    monkeypatch.setattr(
+        hatch_cli,
+        "run",
+        lambda command, **_: type("Result", (), {"returncode": 0, "stdout": ""})(),
+    )
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": False, "no_restart": True, "to": None})())
+
+    backups = [path for path in hatch_cli.BACKUPS_DIR.iterdir() if path.is_dir()]
+    assert backups
+    assert backups[0].stat().st_mode & 0o777 == 0o700
+
+
+def test_purge_target_refuses_unsafe_locations(tmp_path: Path) -> None:
+    real = tmp_path / "real-home"
+    real.mkdir()
+    link = tmp_path / "home-link"
+    link.symlink_to(real, target_is_directory=True)
+
+    for target in (Path("/"), Path.home(), hatch_cli.ROOT, link):
+        with pytest.raises(SystemExit):
+            hatch_cli._validate_purge_target(target)
+
+
+def test_uninstall_purge_all_refuses_a_symlinked_home(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configure_home(tmp_path, monkeypatch)
+    real = tmp_path / "real-home"
+    real.mkdir()
+    marker = real / "marker"
+    marker.write_text("keep", encoding="utf-8")
+    link = tmp_path / "linked-home"
+    link.symlink_to(real, target_is_directory=True)
+    monkeypatch.setattr(hatch_cli, "HATCH_HOME", link)
+    monkeypatch.setattr(hatch_cli, "HATCH_HOME_INPUT", link)
+    monkeypatch.setattr(
+        hatch_cli,
+        "run",
+        lambda *args, **kwargs: type("Result", (), {"returncode": 0, "stdout": ""})(),
+    )
+    args = type("Args", (), {
+        "purge_config": False, "purge_models": False, "purge_secrets": False,
+        "purge_data": False, "purge_all": True, "yes": True,
+    })()
+
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_uninstall(args)
+
+    assert marker.read_text(encoding="utf-8") == "keep"
+
+
+def test_download_helper_sets_private_partial_and_rejects_http_redirect(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    partial = tmp_path / "model.part"
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def geturl(self) -> str:
+            return "https://example.test/model.gguf"
+
+        def read(self, _size: int = -1) -> bytes:
+            return b""
+
+    class Opener:
+        def open(self, *_args: object, **_kwargs: object) -> Response:
+            return Response()
+
+    monkeypatch.setattr(
+        hatch_cli.urllib.request, "build_opener", lambda *_args: Opener()
+    )
+    hatch_cli._download_to_partial("https://example.test/model.gguf", partial)
+
+    assert partial.stat().st_mode & 0o777 == 0o600
+
+    request = hatch_cli.urllib.request.Request("https://example.test/model.gguf")
+    handler = hatch_cli._HTTPSOnlyRedirectHandler()
+    with pytest.raises(hatch_cli.urllib.error.HTTPError):
+        handler.redirect_request(
+            request, None, 302, "Found", {}, "http://example.test/model.gguf"
+        )
+
+
+def test_download_model_removes_a_mismatched_partial(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configure_home(tmp_path, monkeypatch)
+    model = {
+        "id": "synthetic",
+        "display_name": "Synthetic",
+        "filename": "synthetic.gguf",
+        "sha256": "0" * 64,
+        "size_bytes": 4,
+        "download_size_gb": 0.01,
+        "download_url": "https://example.test/synthetic.gguf",
+        "source_revision": "a" * 40,
+    }
+
+    def fake_download(_url: str, partial: Path) -> None:
+        partial.parent.mkdir(parents=True, exist_ok=True)
+        partial.write_bytes(b"bad\n")
+        hatch_cli.os.chmod(partial, 0o600)
+
+    monkeypatch.setattr(hatch_cli, "_download_to_partial", fake_download)
+
+    with pytest.raises(SystemExit):
+        hatch_cli.download_model(model)
+
+    assert not (hatch_cli.MODELS_DIR / "synthetic.gguf.part").exists()
+
+
+def test_provider_test_error_omits_exception_and_backend_text(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def fail_urlopen(*_args: object, **_kwargs: object) -> None:
+        raise hatch_cli.urllib.error.URLError(
+            "https://private.test/?token=SENTINEL-TOKEN"
+        )
+
+    monkeypatch.setattr(hatch_cli.urllib.request, "urlopen", fail_urlopen)
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_provider_test(type("Args", (), {"provider": "anthropic"})())
+
+    assert "SENTINEL-TOKEN" not in capsys.readouterr().err
+
+
+def test_provider_test_backend_error_omits_backend_text(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class Result:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b'{"ok": false, "status": "failed", "error": "SENTINEL-TOKEN"}'
+
+    monkeypatch.setattr(
+        hatch_cli.urllib.request, "urlopen", lambda *_args, **_kwargs: Result()
+    )
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_provider_test(type("Args", (), {"provider": "anthropic"})())
+
+    assert "SENTINEL-TOKEN" not in capsys.readouterr().err
+
+
+def test_update_dry_run_message_matches_docs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure_home(tmp_path, monkeypatch)
+    hatch_cli.write_json(
+        hatch_cli.INSTALL_PATH,
+        {"managed": True, "source_dir": str(hatch_cli.ROOT)},
+    )
+    monkeypatch.setattr(
+        hatch_cli,
+        "run",
+        lambda command, **_: type("Result", (), {"returncode": 0, "stdout": ""})(),
+    )
+
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": True, "no_restart": False, "to": None})())
+
+    output = capsys.readouterr().out
+    assert "Would back up config/data" in output
+    assert "restart services" in output
+
+
+def test_uninstall_without_purge_message_matches_docs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure_home(tmp_path, monkeypatch)
+    monkeypatch.setattr(hatch_cli, "run", lambda *args, **kwargs: None)
+    args = type("Args", (), {
+        "purge_config": False, "purge_models": False, "purge_secrets": False,
+        "purge_data": False, "purge_all": False, "yes": False,
+    })()
+
+    hatch_cli.cmd_uninstall(args)
+
+    assert "User data preserved" in capsys.readouterr().out
+
+
+def test_update_on_a_detached_tag_tracks_the_newest_release_tag(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure_home(tmp_path, monkeypatch)
+    hatch_cli.ensure_home()
+    hatch_cli.write_json(
+        hatch_cli.INSTALL_PATH,
+        {"managed": True, "source_dir": str(hatch_cli.ROOT)},
+    )
+    calls: list[list[str]] = []
+
+    def fake_run(command: list[str], **kwargs: object) -> object:
+        calls.append(command)
+        if command == ["git", "status", "--porcelain"]:
+            return type("Result", (), {"returncode": 0, "stdout": ""})()
+        if command == ["git", "symbolic-ref", "-q", "HEAD"]:
+            return type("Result", (), {"returncode": 1, "stdout": ""})()
+        if command == ["git", "describe", "--tags", "--exact-match"]:
+            return type("Result", (), {"returncode": 0, "stdout": "v1.0.0\n"})()
+        if command == ["git", "tag", "--list", "v[0-9]*"]:
+            return type("Result", (), {"returncode": 0, "stdout": "v1.0.0\nv0.9.0\nv1.2.3\n"})()
+        return type("Result", (), {"returncode": 0, "stdout": ""})()
+
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": False, "no_restart": True, "to": None})())
+
+    assert ["git", "checkout", "--detach", "v1.2.3"] in calls
+    assert ["git", "pull", "--ff-only"] not in calls
+
+
+def test_update_dry_run_on_detached_tag_reports_tag_tracking(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure_home(tmp_path, monkeypatch)
+    hatch_cli.write_json(
+        hatch_cli.INSTALL_PATH,
+        {"managed": True, "source_dir": str(hatch_cli.ROOT)},
+    )
+
+    def fake_run(command: list[str], **kwargs: object) -> object:
+        if command == ["git", "status", "--porcelain"]:
+            return type("Result", (), {"returncode": 0, "stdout": ""})()
+        if command == ["git", "symbolic-ref", "-q", "HEAD"]:
+            return type("Result", (), {"returncode": 1, "stdout": ""})()
+        if command == ["git", "describe", "--tags", "--exact-match"]:
+            return type("Result", (), {"returncode": 0, "stdout": "v1.0.0\n"})()
+        if command == ["git", "tag", "--list", "v[0-9]*"]:
+            return type("Result", (), {"returncode": 0, "stdout": "v1.0.0\nv0.9.0\nv1.2.3\n"})()
+        return type("Result", (), {"returncode": 0, "stdout": ""})()
+
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    hatch_cli.cmd_update(type("Args", (), {"dry_run": True, "no_restart": False, "to": None})())
+
+    output = capsys.readouterr().out
+    assert "v1.2.3" in output or "newest release tag" in output
+
+
+def _tag_update_args(*, to: str | None = None, dry_run: bool = False) -> object:
+    return type("Args", (), {"dry_run": dry_run, "no_restart": True, "to": to})()
+
+
+def _tag_update_run(tags: list[str], current: str = "v0.20.0", *, branch: bool = False):
+    calls: list[list[str]] = []
+
+    def fake_run(command: list[str], **kwargs: object) -> object:
+        calls.append(command)
+        if command == ["git", "status", "--porcelain"]:
+            return type("Result", (), {"returncode": 0, "stdout": ""})()
+        if command == ["git", "symbolic-ref", "-q", "HEAD"]:
+            return type("Result", (), {"returncode": 0 if branch else 1, "stdout": ""})()
+        if command == ["git", "describe", "--tags", "--exact-match"]:
+            return type("Result", (), {"returncode": 0, "stdout": current + "\n"})()
+        if command == ["git", "tag", "--list", "v[0-9]*"]:
+            return type("Result", (), {"returncode": 0, "stdout": "\n".join(tags) + "\n"})()
+        return type("Result", (), {"returncode": 0, "stdout": ""})()
+
+    return calls, fake_run
+
+
+def _configure_managed_update(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configure_home(tmp_path, monkeypatch)
+    hatch_cli.ensure_home()
+    hatch_cli.write_json(
+        hatch_cli.INSTALL_PATH,
+        {"managed": True, "source_dir": str(hatch_cli.ROOT)},
+    )
+
+
+def test_update_default_stays_in_major_and_notices_newer_major(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.20.1", "v0.21.0", "v1.0.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args())
+
+    assert ["git", "checkout", "--detach", "v0.21.0"] in calls
+    output = capsys.readouterr().out
+    assert (
+        "v1.0.0 is available. It is a major release; read its upgrade notes, "
+        "then run hatch update --to v1.0.0."
+    ) in output
+    assert "http" not in output
+
+
+def test_update_to_crosses_a_major(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.21.0", "v1.0.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args(to="v1.0.0"))
+
+    assert ["git", "checkout", "--detach", "v1.0.0"] in calls
+
+
+def test_update_refuses_a_downgrade(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    _, fake_run = _tag_update_run(["v0.19.0", "v0.20.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_update(_tag_update_args(to="v0.19.0"))
+
+    assert "downgrade" in capsys.readouterr().err.lower()
+
+
+@pytest.mark.parametrize("target", ["v9.9.9", "bad"])
+def test_update_refuses_absent_or_invalid_to(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    target: str,
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    _, fake_run = _tag_update_run(["v0.20.0", "v0.21.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_update(_tag_update_args(to=target))
+
+    assert "--to" in capsys.readouterr().err
+
+
+def test_update_already_newest_same_major_skips_checkout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.20.1"], current="v0.20.1")
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args())
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    assert "Already on the newest v0 release (v0.20.1)." in capsys.readouterr().out
+
+
+def test_update_already_current_prints_newer_major_notice(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.1", "v1.0.0"], current="v0.20.1")
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+    monkeypatch.setattr(hatch_cli.shutil, "copytree", lambda *_, **__: None)
+
+    hatch_cli.cmd_update(_tag_update_args())
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    output = capsys.readouterr().out
+    assert "Already on the newest v0 release (v0.20.1)." in output
+    assert "v1.0.0 is available. It is a major release; read its upgrade notes" in output
+
+
+def test_update_dry_run_already_current_prints_newer_major_notice(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.1", "v1.0.0"], current="v0.20.1")
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    hatch_cli.cmd_update(_tag_update_args(dry_run=True))
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    output = capsys.readouterr().out
+    assert "Already on the newest v0 release (v0.20.1)." in output
+    assert "v1.0.0 is available. It is a major release; read its upgrade notes" in output
+
+
+def test_update_dry_run_names_target_and_skips_checkout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    calls, fake_run = _tag_update_run(["v0.20.0", "v0.20.1", "v0.21.0", "v1.0.0"])
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    hatch_cli.cmd_update(_tag_update_args(dry_run=True))
+
+    assert not [call for call in calls if call[:3] == ["git", "checkout", "--detach"]]
+    assert "v0.21.0" in capsys.readouterr().out
+
+
+def test_update_to_on_a_branch_is_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _configure_managed_update(tmp_path, monkeypatch)
+    _, fake_run = _tag_update_run(["v0.20.0", "v0.21.0"], branch=True)
+    monkeypatch.setattr(hatch_cli, "run", fake_run)
+
+    with pytest.raises(SystemExit):
+        hatch_cli.cmd_update(_tag_update_args(to="v0.21.0"))
+
+    assert "--to" in capsys.readouterr().err
+
+
+def test_purge_target_refuses_ancestors_and_symlink_parents(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_home = tmp_path / "home" / "user"
+    fake_home.mkdir(parents=True)
+    monkeypatch.setattr(hatch_cli.Path, "home", lambda: fake_home)
+    for target in (
+        Path("/"),
+        fake_home.parent,
+        fake_home,
+        hatch_cli.ROOT,
+        hatch_cli.ROOT.parent,
+    ):
+        with pytest.raises(SystemExit):
+            hatch_cli._validate_purge_target(target)
+
+    parent_link = tmp_path / "linked-parent"
+    parent_link.symlink_to(tmp_path / "real-parent", target_is_directory=True)
+    hatch_cli._validate_purge_target(parent_link / "hatch-home")
+
+    home_parent = fake_home / "linked-child"
+    home_parent.symlink_to(tmp_path / "other-home", target_is_directory=True)
+    with pytest.raises(SystemExit):
+        hatch_cli._validate_purge_target(home_parent / "hatch-home")
+
+    normal = tmp_path / "normal-hatch"
+    hatch_cli._validate_purge_target(normal)
+
+
+def test_purge_target_allows_home_reached_through_a_symlinked_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_home = tmp_path / "var" / "home" / "user"
+    real_home.mkdir(parents=True)
+    link_home = tmp_path / "home" / "user"
+    link_home.parent.mkdir(parents=True)
+    link_home.symlink_to(real_home, target_is_directory=True)
+    monkeypatch.setattr(hatch_cli.Path, "home", lambda: link_home)
+
+    hatch_cli._validate_purge_target(link_home / ".hatch")
+
+    (link_home / "linked-home").symlink_to(real_home / "elsewhere", target_is_directory=True)
+    with pytest.raises(SystemExit):
+        hatch_cli._validate_purge_target(link_home / "linked-home")

@@ -40,7 +40,8 @@ def _module_key(path: Path, root: Path) -> str:
 
 
 def _is_allowlisted(key: str) -> bool:
-    return any(pat in key for pat in _ALLOWLIST_PATTERNS)
+    parts = set(key.split("."))
+    return any(pat in parts for pat in _ALLOWLIST_PATTERNS)
 
 
 def _collect_imports(path: Path, root: Path) -> set[str]:

@@ -209,11 +209,13 @@ exit 0
 SH
   chmod +x "$fakebin"/*
   set +e
+  set +o pipefail
   cat "$ROOT/install.sh" | PATH="$fakebin:$PATH" HOME="$home" HATCH_HOME="$home/.hatch" EUID_OVERRIDE=1000 \
     HATCH_INSTALLER_LIB_BASE_URL="file://$ROOT/scripts/installer" \
     HATCH_OS_RELEASE_FILE="$os_release" HATCH_UNAME_S=Linux HATCH_UNAME_M=x86_64 \
     bash -s -- --check-only --json >"$stdout" 2>"$stderr"
   status=$?
+  set -o pipefail
   set -e
   [ "$status" -eq 0 ] || printf 'piped stderr:\n%s\n' "$(<"$stderr")" >&2
   assert_eq 0 "$status" "piped check-only exit"

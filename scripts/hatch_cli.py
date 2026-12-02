@@ -15,12 +15,14 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-HATCH_HOME = Path(os.getenv("HATCH_HOME", Path.home() / ".hatch")).expanduser().resolve()
+HATCH_HOME_INPUT = Path(os.getenv("HATCH_HOME", Path.home() / ".hatch")).expanduser()
+HATCH_HOME = HATCH_HOME_INPUT.resolve()
 CONFIG_DIR = HATCH_HOME / "config"
 MODELS_DIR = HATCH_HOME / "models"
 PROBE_DIR = HATCH_HOME / "probe"
@@ -394,6 +396,31 @@ def compose_available() -> bool:
     return run(["docker", "compose", "version"], check=False, capture=True).returncode == 0
 
 
+class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urlsplit(newurl).scheme.lower() != "https":
+            raise urllib.error.HTTPError(
+                newurl, code, "Model downloads require HTTPS redirects", headers, fp
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _download_to_partial(url: str, partial: Path) -> None:
+    if urlsplit(url).scheme.lower() != "https":
+        fail("Model download URLs must use HTTPS.")
+    partial.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.close(fd)
+    os.chmod(partial, 0o600)
+    opener = urllib.request.build_opener(_HTTPSOnlyRedirectHandler())
+    with opener.open(url, timeout=30) as response:
+        if urlsplit(response.geturl()).scheme.lower() != "https":
+            fail("Model download redirected away from HTTPS.")
+        with partial.open("wb") as handle:
+            while chunk := response.read(1024 * 1024):
+                handle.write(chunk)
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -429,7 +456,7 @@ def download_model(model: dict[str, Any]) -> None:
     partial = destination.with_suffix(destination.suffix + ".part")
     print(f"Downloading {model['display_name']} ({model['download_size_gb']} GB)…")
     try:
-        urllib.request.urlretrieve(url, partial)
+        _download_to_partial(url, partial)
         if sha256(partial) != model["sha256"]:
             fail(f"Checksum verification failed for {model['filename']}")
         expected_size = int(model.get("size_bytes") or 0)
@@ -727,10 +754,10 @@ def cmd_provider_test(args: argparse.Namespace) -> None:
         with urllib.request.urlopen(request, timeout=30) as response:
             result = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        fail(f"Provider test could not reach the local Hatch backend: {exc}")
+        fail(f"Provider test could not reach the local Hatch backend: {type(exc).__name__}")
     status = str(result.get("status") or "unknown")
     if not result.get("ok"):
-        fail(f"Provider test: {status}. {result.get('error') or ''}".strip())
+        fail("Provider test failed. Run hatch doctor for local diagnostics.")
     print(f"Provider test: {status}")
 
 
@@ -870,6 +897,61 @@ def cmd_doctor(_: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
+def _is_release_tag(tag: str) -> bool:
+    parts = tag.removeprefix("v").split(".")
+    return tag.startswith("v") and len(parts) == 3 and all(part.isdigit() for part in parts)
+
+
+def _detached_release_tag() -> str | None:
+    head = run(["git", "symbolic-ref", "-q", "HEAD"], check=False, capture=True)
+    if head.returncode == 0:
+        return None
+    tag = run(["git", "describe", "--tags", "--exact-match"], check=False, capture=True)
+    value = tag.stdout.strip()
+    if tag.returncode == 0 and _is_release_tag(value):
+        return value
+    fail("Managed checkout is detached but not on a release tag; reinstall or check out main.")
+    return None
+
+
+def _tag_key(tag: str) -> tuple[int, int, int]:
+    major, minor, patch = tag.removeprefix("v").split(".")
+    return int(major), int(minor), int(patch)
+
+
+def _release_tags(*, fetch: bool) -> list[str]:
+    if fetch:
+        run(["git", "fetch", "--tags", "--force"])
+    tags = run(["git", "tag", "--list", "v[0-9]*"], capture=True).stdout.splitlines()
+    return sorted({tag for tag in tags if _is_release_tag(tag)}, key=_tag_key)
+
+
+def _target_tag(current: str, tags: list[str], requested: str | None) -> str:
+    if requested is not None:
+        if not _is_release_tag(requested):
+            fail("--to requires a vX.Y.Z release tag.")
+        if requested not in tags:
+            fail(f"--to release tag is not available: {requested}.")
+        if _tag_key(requested) < _tag_key(current):
+            fail(f"Refusing to downgrade from {current} to {requested}.")
+        return requested
+    major = _tag_key(current)[0]
+    candidates = [tag for tag in tags if _tag_key(tag)[0] == major]
+    return max(candidates, key=_tag_key) if candidates else current
+
+
+def _newer_major_notice(current: str, tags: list[str]) -> str | None:
+    current_major = _tag_key(current)[0]
+    newer = [tag for tag in tags if _tag_key(tag)[0] > current_major]
+    if not newer:
+        return None
+    notice = max(newer, key=_tag_key)
+    return (
+        f"{notice} is available. It is a major release; read its upgrade notes, "
+        f"then run hatch update --to {notice}."
+    )
+
+
 def cmd_update(args: argparse.Namespace) -> None:
     install = read_json(INSTALL_PATH, {})
     source = Path(install.get("source_dir", ROOT)).resolve()
@@ -878,24 +960,97 @@ def cmd_update(args: argparse.Namespace) -> None:
     dirty = run(["git", "status", "--porcelain"], capture=True).stdout.strip()
     if dirty:
         fail("Managed checkout has uncommitted changes; update refused.")
-    commands = [["git", "fetch", "--all", "--tags"], ["git", "pull", "--ff-only"]]
+    requested = getattr(args, "to", None)
+    tag_checkout = _detached_release_tag()
+    if requested is not None and tag_checkout is None:
+        fail("--to is only available for tag installs.")
     if args.dry_run:
         profile = read_backend_capabilities()["profile"]
-        print(
-            "Would back up config/data, fetch the configured branch, validate "
-            f"Compose for backend profile '{profile}', and restart services."
-        )
+        if tag_checkout:
+            tags = _release_tags(fetch=False)
+            target = _target_tag(tag_checkout, tags, requested)
+            if target == tag_checkout and requested is None:
+                print(f"Already on the newest v{_tag_key(tag_checkout)[0]} release ({tag_checkout}).")
+                notice = _newer_major_notice(tag_checkout, tags)
+                if notice:
+                    print(notice)
+            else:
+                print(
+                    f"Would update to {target} based on local tags after backing up "
+                    f"config/data and validating Compose for backend profile '{profile}'."
+                )
+        else:
+            print(
+                "Would back up config/data, fetch the configured branch, validate "
+                f"Compose for backend profile '{profile}', and restart services."
+            )
         return
+
+    if tag_checkout:
+        tags = _release_tags(fetch=True)
+        target = _target_tag(tag_checkout, tags, requested)
+        if target == tag_checkout:
+            print(f"Already on the newest v{_tag_key(tag_checkout)[0]} release ({tag_checkout}).")
+            if requested is None:
+                notice = _newer_major_notice(tag_checkout, tags)
+                if notice:
+                    print(notice)
+            return
+    else:
+        target = None
+
     backup = BACKUPS_DIR / f"update-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
-    backup.mkdir(parents=True)
+    backup.mkdir(parents=True, mode=0o700)
     for path in (CONFIG_DIR, ROOT / "data"):
         if path.exists():
             shutil.copytree(path, backup / path.name, dirs_exist_ok=True)
-    for command in commands:
-        run(command)
+    if tag_checkout and target is not None:
+        run(["git", "checkout", "--detach", target])
+        current_major = _tag_key(tag_checkout)[0]
+        newer_major = [
+            tag for tag in tags if _tag_key(tag)[0] > current_major
+        ] if requested is None else []
+        if newer_major:
+            notice = max(newer_major, key=_tag_key)
+            print(
+                f"{notice} is available. It is a major release; read its upgrade notes, "
+                f"then run hatch update --to {notice}."
+            )
+    else:
+        run(["git", "fetch", "--all", "--tags"])
+        run(["git", "pull", "--ff-only"])
     run(["docker", "compose", *compose_files(), "config", "--quiet"])
     if not args.no_restart:
         compose("up", ["-d", "--build"])
+
+
+def _has_symlink_below_home(candidate: Path) -> bool:
+    home = Path.home().expanduser()
+    home_resolved = home.resolve()
+    absolute = candidate if candidate.is_absolute() else candidate.absolute()
+    for base in (home, home_resolved):
+        try:
+            relative = absolute.relative_to(base)
+        except ValueError:
+            continue
+        current = base
+        for part in relative.parts:
+            current /= part
+            if current.is_symlink():
+                return True
+        return False
+    return absolute.is_symlink()
+
+
+def _validate_purge_target(path: Path) -> None:
+    candidate = Path(path).expanduser()
+    resolved = candidate.resolve()
+    home = Path.home().resolve()
+    root = ROOT.resolve()
+    if home.is_relative_to(resolved) or root.is_relative_to(resolved):
+        fail("Refusing to purge an unsafe HATCH_HOME location.")
+    if _has_symlink_below_home(candidate):
+        fail("Refusing to purge an unsafe HATCH_HOME location.")
 
 
 def cmd_uninstall(args: argparse.Namespace) -> None:
@@ -903,6 +1058,8 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
     shim = HATCH_HOME / "bin" / ("hatch.cmd" if os.name == "nt" else "hatch")
     shim.unlink(missing_ok=True)
     purge = any((args.purge_config, args.purge_models, args.purge_secrets, args.purge_data, args.purge_all))
+    if purge:
+        _validate_purge_target(HATCH_HOME_INPUT)
     if not purge:
         print(f"Hatch services removed. User data preserved at {HATCH_HOME}")
         return
@@ -963,6 +1120,7 @@ def parser() -> argparse.ArgumentParser:
     update = sub.add_parser("update")
     update.add_argument("--dry-run", action="store_true")
     update.add_argument("--no-restart", action="store_true")
+    update.add_argument("--to")
     capabilities = sub.add_parser("capabilities")
     capabilities_sub = capabilities.add_subparsers(dest="capabilities_action", required=True)
     capabilities_sub.add_parser("list")
