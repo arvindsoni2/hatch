@@ -89,13 +89,11 @@ def npm_unlisted(
             continue
         if vulnerability.get("severity") not in {"high", "critical"}:
             continue
-        advisories = [
-            _advisory_id(via)
-            for via in vulnerability.get("via", [])
-            if isinstance(via, dict)
-        ]
-        if not advisories:
-            advisories = [None]
+        via_values = vulnerability.get("via", [])
+        dict_vias = [via for via in via_values if isinstance(via, dict)]
+        if not dict_vias and any(isinstance(via, str) for via in via_values):
+            continue
+        advisories = [_advisory_id(via) for via in dict_vias] or [None]
         for advisory in advisories:
             if (package, advisory) not in allowed:
                 unlisted.append((package, advisory))

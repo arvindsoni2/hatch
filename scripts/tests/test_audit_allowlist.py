@@ -80,3 +80,42 @@ def test_listed_high_advisory_passes() -> None:
     assert allowlist.npm_unlisted(
         _npm_payload("cross-spawn", "GHSA-ghv9-86vm-4v8m"), entries
     ) == []
+
+
+def _npm_parent_payload() -> dict[str, object]:
+    return {
+        "vulnerabilities": {
+            "next": {"severity": "high", "via": ["postcss"]},
+            "postcss": {
+                "severity": "high",
+                "via": [
+                    {
+                        "source": 1,
+                        "name": "postcss",
+                        "url": "https://github.com/advisories/GHSA-postcss-test",
+                    }
+                ],
+            },
+        }
+    }
+
+
+def test_name_only_parent_entry_is_ignored_when_child_is_allowlisted() -> None:
+    entries = [_entry(id="GHSA-postcss-test", package="postcss")]
+    assert allowlist.npm_unlisted(_npm_parent_payload(), entries) == []
+
+
+def test_unlisted_child_is_reported_without_its_parent() -> None:
+    unlisted = allowlist.npm_unlisted(
+        _npm_parent_payload(), [_entry(id="GHSA-other-other-other", package="postcss")]
+    )
+    assert unlisted == [("postcss", "GHSA-postcss-test")]
+
+
+def test_dict_via_without_a_ghsa_url_is_unknown() -> None:
+    payload = {
+        "vulnerabilities": {
+            "next": {"severity": "high", "via": [{"source": 1, "name": "next"}]}
+        }
+    }
+    assert allowlist.npm_unlisted(payload, []) == [("next", None)]
