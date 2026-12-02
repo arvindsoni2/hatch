@@ -441,7 +441,7 @@ scipy==1.18.1
     # via
     #   scikit-learn
     #   sentence-transformers
-sentence-transformers==5.7.0
+sentence-transformers==6.3.0
     # via
     #   -r requirements-local-ai.txt
     #   -r requirements.txt
