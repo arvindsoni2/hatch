@@ -86,7 +86,6 @@ jobs:
             backend/requirements-test.txt; do
             echo "Auditing $req"
             PIP_CONSTRAINT="$PWD/backend/constraints.txt" \
-            PIP_INDEX_STRATEGY=unsafe-best-match \
               pip-audit -r "$req" \
                 --extra-index-url https://download.pytorch.org/whl/cpu \
                 --progress-spinner off $ignores

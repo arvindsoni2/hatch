@@ -15,3 +15,47 @@ def test_audits_are_blocking_and_allowlisted() -> None:
     assert "|| true" not in "\n".join(
         line for line in text.splitlines() if "audit" in line.lower()
     )
+
+
+def _step_runs() -> list[str]:
+    import yaml
+
+    config = yaml.safe_load(CI.read_text(encoding="utf-8"))
+    return [
+        step.get("run", "")
+        for job in config["jobs"].values()
+        for step in job.get("steps", [])
+        if step.get("run")
+    ]
+
+
+def test_no_audit_command_is_bypassed_with_true() -> None:
+    command_lines = [
+        line.rstrip()
+        for run in _step_runs()
+        for line in run.splitlines()
+        if "pip-audit -r" in line or "npm audit --audit-level=high" in line
+    ]
+    assert command_lines
+    for line in command_lines:
+        assert not line.endswith("|| true"), line
+
+
+def test_frontend_and_template_audits_pipe_json_into_the_allowlist_checker() -> None:
+    import yaml
+
+    config = yaml.safe_load(CI.read_text(encoding="utf-8"))
+    steps = {
+        step.get("name"): step.get("run", "")
+        for job in config["jobs"].values()
+        for step in job.get("steps", [])
+    }
+    for name, temp_name in (
+        ("Audit frontend dependencies", "frontend-audit.json"),
+        ("Audit template dependencies", "templates-audit.json"),
+    ):
+        run = steps[name]
+        assert "npm audit --audit-level=high" in run
+        assert f'< "$RUNNER_TEMP/{temp_name}"' in run
+        assert "check_audit_allowlist.py npm" in run
+        assert run.index("npm audit") < run.index("check_audit_allowlist.py npm")
