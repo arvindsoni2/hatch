@@ -128,3 +128,67 @@ clean
 ## Ready for review
 
 Yes, after the final CI run is green.
+
+## Follow-up: audit gates
+
+Base: `c444f9dc4b61c871661f418c24558846658e3ced` after PR #108 merged. Branch: `refresh/d4-audit-gates`.
+
+RED — guard removal proof against `scripts/tests/test_ci_audits.py`:
+
+```text
+$ pytest -q --no-cov scripts/tests/test_ci_audits.py
+FAILED test_audits_are_blocking_and_allowlisted
+FAILED test_no_audit_command_is_bypassed_with_true
+FAILED test_frontend_and_template_audits_pipe_json_into_the_allowlist_checker
+3 failed
+```
+
+The temporary CI changes added `|| true` to the pip-audit and both npm audit commands and removed the checker stdin pipes. Restoring the guards gives:
+
+```text
+$ pytest -q --no-cov scripts/tests/test_ci_audits.py
+3 passed
+```
+
+RED — npm `via` string entries before the checker fix:
+
+```text
+FAILED test_name_only_parent_entry_is_ignored_when_child_is_allowlisted
+FAILED test_unlisted_child_is_reported_without_its_parent
+2 failed
+```
+
+GREEN:
+
+```text
+$ pytest -q --no-cov scripts/tests
+95 passed in 0.99s
+
+$ make audit-scripts
+make=0
+
+$ cd frontend && npm ci && npm audit --audit-level=high
+found 0 vulnerabilities
+exit 0
+
+$ cd frontend && npm run lint
+0 errors, 1 existing warning (AnswerTimer.tsx exhaustive-deps)
+
+$ cd frontend && npm run type-check
+clean
+
+$ python scripts/check_docs.py && python scripts/check_readme_contract.py
+Documentation validation passed.
+README contract passed.
+
+$ git diff --check
+clean
+```
+
+Changes:
+- `test_ci_audits.py` now rejects any audit command ending in `|| true` and requires both npm audit steps to feed their JSON to `check_audit_allowlist.py npm`.
+- `npm_unlisted` skips a vulnerability whose `via` contains only package-name strings; the named package is checked separately. A dict via without a GHSA URL still fails as `<unknown>`.
+- `cross-spawn` is `7.1.2` in the frontend lockfile; `package.json` is unchanged. The allowlist is now `[]`.
+- `PIP_INDEX_STRATEGY=unsafe-best-match` was removed from the pip-audit command.
+
+Known limits: actionlint is still unavailable.
