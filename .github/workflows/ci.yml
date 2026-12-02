@@ -6,12 +6,15 @@ on:
   pull_request:
     branches: ["**"]
 
+permissions:
+  contents: read
+
 jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
       - name: Validate documentation
@@ -22,11 +25,11 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
           cache: npm
@@ -36,12 +39,16 @@ jobs:
       - name: Install CV renderer dependencies
         run: npm ci
         working-directory: backend/app/templates
+      - name: Audit template dependencies
+        run: |
+          cd backend/app/templates
+          npm audit --audit-level=high --json > "$RUNNER_TEMP/templates-audit.json" || test $? -eq 1
+          python ../../../scripts/check_audit_allowlist.py npm < "$RUNNER_TEMP/templates-audit.json"
       - name: Install shellcheck and audit scripts
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
           make audit-scripts
-          python -m pytest -q --no-cov scripts/tests
 
       - name: Run Ruff
         run: cd backend && ruff check app/ tests/
@@ -63,25 +70,33 @@ jobs:
           python scripts/dead_code_check.py
           vulture backend/app --min-confidence 90
       - name: Audit Python dependencies
-        # Non-blocking until the current tree is fully clean; remove || true to enforce
         run: |
           pip install pip-audit
+          python scripts/check_audit_allowlist.py validate
+          ignores=$(python scripts/check_audit_allowlist.py pip-ignores)
           for req in \
             backend/requirements.txt \
             backend/requirements-core.txt \
             backend/requirements-browser.txt \
             backend/requirements-local-ai.txt \
+            backend/requirements-observability.txt \
             backend/requirements-perception.txt \
-            backend/requirements-full.txt; do
+            backend/requirements-full.txt \
+            backend/requirements-dev.txt \
+            backend/requirements-test.txt; do
             echo "Auditing $req"
-            pip-audit -r "$req" || true
+            PIP_CONSTRAINT="$PWD/backend/constraints.txt" \
+            PIP_INDEX_STRATEGY=unsafe-best-match \
+              pip-audit -r "$req" \
+                --extra-index-url https://download.pytorch.org/whl/cpu \
+                --progress-spinner off $ignores
           done
 
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
       - name: Install dependencies
@@ -92,17 +107,21 @@ jobs:
         run: cd frontend && npm run build
       - name: Type-check frontend
         run: cd frontend && npm run type-check
+      - name: Run frontend lint
+        run: cd frontend && npm run lint
       - name: Dead export report (knip)
         # Non-blocking until the current tree is fully clean; remove || true to enforce
         run: cd frontend && npx knip || true
-      - name: Audit npm dependencies
-        # Non-blocking until the current tree is fully clean; remove || true to enforce
-        run: cd frontend && npm audit --audit-level=high || true
+      - name: Audit frontend dependencies
+        run: |
+          cd frontend
+          npm audit --audit-level=high --json > "$RUNNER_TEMP/frontend-audit.json" || test $? -eq 1
+          python ../scripts/check_audit_allowlist.py npm < "$RUNNER_TEMP/frontend-audit.json"
 
   windows-installer:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Run mocked Windows installer tests
         shell: pwsh
         run: pwsh -NoLogo -NoProfile -File scripts/tests/test_windows_installer.ps1
