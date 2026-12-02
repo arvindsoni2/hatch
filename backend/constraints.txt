@@ -140,7 +140,7 @@ httpx2==2.16.2
     #   google-genai
     #   langsmith
     #   openai
-huggingface-hub==1.33.0
+huggingface-hub==2.5.0
     # via
     #   faster-whisper
     #   sentence-transformers
