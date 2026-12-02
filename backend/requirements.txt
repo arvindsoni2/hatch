@@ -1,11 +1,11 @@
 # ── Web framework ────────────────────────────────────────────────────────────
-fastapi==0.136.3
-uvicorn[standard]==0.54.0
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
 python-multipart>=0.0.31
 bcrypt>=4.1.0
 
 # ── Database ──────────────────────────────────────────────────────────────────
-sqlalchemy[asyncio]==2.0.58
+sqlalchemy[asyncio]==2.1.9
 aiosqlite==0.22.1
 alembic==1.20.1
 
@@ -14,10 +14,10 @@ pydantic==2.14.4
 pydantic-settings==2.16.3
 
 # ── HTTP & scraping ───────────────────────────────────────────────────────────
-httpx==0.28.1
+httpx==0.29.0
 beautifulsoup4==4.15.0
 playwright==1.65.2
-lxml>=6.1.0
+lxml>=6.2.0
 
 # ── Scheduling ────────────────────────────────────────────────────────────────
 apscheduler==3.11.3
@@ -49,9 +49,9 @@ langchain-ollama>=1.0.0,<2.0
 
 # ── Document parsing (CV upload) ──────────────────────────────────────────────
 python-docx>=1.1.0
-pypdf>=6.21.4
+pypdf>=7.2.0
 
 # ── Semantic scoring (local embeddings — no API cost) ─────────────────────────
 # Pulls in torch (CPU build via --extra-index-url in Dockerfile). ~400 MB.
 sentence-transformers>=5.6.0,<6.0
-transformers>=5.10.1,<6.0
+transformers>=5.24.1,<6.0
