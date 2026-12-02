@@ -74,7 +74,16 @@ jobs:
           pip install pip-audit
           python scripts/check_audit_allowlist.py validate
           ignores=$(python scripts/check_audit_allowlist.py pip-ignores)
-          for req in backend/requirements*.txt; do
+          for req in \
+            backend/requirements.txt \
+            backend/requirements-core.txt \
+            backend/requirements-browser.txt \
+            backend/requirements-local-ai.txt \
+            backend/requirements-observability.txt \
+            backend/requirements-perception.txt \
+            backend/requirements-full.txt \
+            backend/requirements-dev.txt \
+            backend/requirements-test.txt; do
             echo "Auditing $req"
             PIP_CONSTRAINT="$PWD/backend/constraints.txt" \
             PIP_INDEX_STRATEGY=unsafe-best-match \
