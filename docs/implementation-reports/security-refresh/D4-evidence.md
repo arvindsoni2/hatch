@@ -62,7 +62,7 @@ The allowlist ships with only that owner-approved entry. The checker validates r
 - docker-compose `/`
 - github-actions `/`
 
-`ghcr.io/ggml-org/llama.cpp` is ignored for docker and docker-compose. `test_dependabot_config.py` checks the ecosystem/directory set, weekly schedule, minor+patch groups and the llama ignore. No schema validator was available; the structural test is the recorded check.
+`ghcr.io/ggml-org/llama.cpp` is ignored for docker and docker-compose. Every ecosystem also ignores `version-update:semver-major`; the backend Docker entry ignores Python minor updates to stay on 3.12; both Docker entries ignore Node major and minor updates to stay on Node 24; frontend npm ignores `@types/node` major updates. `test_dependabot_config.py` checks the ecosystem/directory set, weekly schedule, minor+patch groups, the major/runtime ignores and the llama ignore. No schema validator was available; the structural test is the recorded check.
 
 ## 5. Carried from X2
 

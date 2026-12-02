@@ -28,13 +28,38 @@ def test_dependabot_config_groups_weekly_updates_and_ignores_llama() -> None:
         for group in groups.values():
             assert {"minor", "patch"}.issubset(set(group["update-types"]))
 
+    def entry(ecosystem: str, directory: str) -> dict[str, object]:
+        return next(
+            item for item in config["updates"]
+            if item["package-ecosystem"] == ecosystem and item["directory"] == directory
+        )
+
+    def ignores(item: dict[str, object]) -> dict[str, set[str]]:
+        return {
+            ignore["dependency-name"]: set(ignore.get("update-types", []))
+            for ignore in item.get("ignore", [])
+        }
+
+    for item in config["updates"]:
+        assert "version-update:semver-major" in ignores(item)["*"]
+
+    backend_docker = entry("docker", "/backend")
+    frontend_docker = entry("docker", "/frontend")
+    frontend_npm = entry("npm", "/frontend")
+
+    assert "version-update:semver-minor" in ignores(backend_docker)["python"]
+    for docker_entry in (backend_docker, frontend_docker):
+        assert {"version-update:semver-major", "version-update:semver-minor"}.issubset(
+            ignores(docker_entry)["node"]
+        )
+    assert "version-update:semver-major" in ignores(frontend_npm)["@types/node"]
+
     for ecosystem in ("docker", "docker-compose"):
         ecosystem_entries = [
-            entry for entry in config["updates"]
-            if entry["package-ecosystem"] == ecosystem
+            item for item in config["updates"]
+            if item["package-ecosystem"] == ecosystem
         ]
         assert any(
-            ignore["dependency-name"] == "ghcr.io/ggml-org/llama.cpp"
-            for entry in ecosystem_entries
-            for ignore in entry.get("ignore", [])
+            "ghcr.io/ggml-org/llama.cpp" in ignores(item)
+            for item in ecosystem_entries
         )
