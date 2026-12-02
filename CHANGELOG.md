@@ -2,6 +2,48 @@
 
 All notable changes to Hatch are documented here.
 
+## [0.20.0] - 2026-12-02
+
+### Added
+
+- Coach Phase 2 readiness loop: story coverage, practice patterns, focus plans, pre-interview briefs, real-interview signals, and "What Hatch remembers" (#82, #83, #85, #86, #88, #89, #91).
+- Bench-gated local model tiers and the MiniCPM5-2B triage default (#84, #90).
+- Host-side model installation, verification, and apply flow (#41, #90).
+- Guided installers with pinned refs, module checksums, and PowerShell 5.1 checks (#33, #34, #106).
+- Security surface inventory and architecture documentation (#98, #100).
+- Grouped weekly Dependabot updates for npm, pip, Docker, Compose, and GitHub Actions (#108, #125).
+
+### Changed
+
+- Local boundary hardening: trusted hosts, origin checks, bounded rate limits, and app-lock checks (#101).
+- Guarded outbound fetching for user and advert URLs (#99); shared path checks (#102); bounded document and content handling (#103); enforced browser CSP and local MediaPipe assets (#104).
+- AI, privacy, log, and policy controls, including fixed error codes, trace-preview defaults, URL/exception redaction, and grounded output checks (#105).
+- Durable runtime migration for scoring and CV tailoring (#60, #61, #63, #64, #66, #67, #80).
+- Node 24 runtime images and digest pins (#97); refreshed frontend and Python dependency sets (#92, #94); frozen Python constraints (#94).
+- ESLint CLI linting, script audits, and SHA-pinned CI actions (#107, #108, #125).
+- Archived superseded documentation and refreshed the architecture set (#100).
+
+### Fixed
+
+- Coach acceptance repairs for transcript edits, audio restarts, voice drafts, audio cleanup, and legacy report parity (#75, #76, #77, #78, #79).
+- Cover-letter contract, shared evidence prompts, writing orchestration, and prompt grounding (#37, #38, #39, #40).
+- Database bootstrap validation (#57) and Ruff baseline (#52).
+- Onboarding first-run lock routing (#35).
+
+### Security
+
+- Blocking dependency audits for every Python requirements file, the frontend, and the template package (#108, #125).
+- Tag installs verify installer-module checksums (#106); CI actions are pinned by commit SHA (#108).
+- Logs no longer include full URLs with query strings or raw exception text (#105).
+- `/docs` is available only in debug mode and the browser CSP is enforced (#104).
+- Public GHSA/CVE IDs of upgraded dependencies are tracked through Dependabot and audit evidence (#92, #94, #97, #108, #125).
+
+### Known limitations
+
+- A Coach generation already running when all readiness data is deleted may write its text afterwards; finalise fencing re-checks sources, not deletion events (#91).
+- Competency cache rows keyed by a job-description hash are not purged when the description changes (#91).
+- Full Playwright integration specs need a seeded, unlocked backend; the Phase 2 specs are mocked (#91).
+
 ## [0.1.0] - 2026-07-11
 
 ### Added

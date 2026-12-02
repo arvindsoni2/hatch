@@ -331,6 +331,7 @@ Issues and focused pull requests are welcome. Changes should preserve the core H
 ## Release Notes And Governance
 
 - License: [MIT](LICENSE)
+- Current release: `0.20.0` — [Hatch v0.20.0 release notes](docs/releases/v0.20.0.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 - Contributing guide: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Security reporting: [SECURITY.md](SECURITY.md)

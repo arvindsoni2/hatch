@@ -13,6 +13,10 @@ superseded_by: []
 
 This document explains the current product security and privacy posture. It does not replace the repository-level [SECURITY.md](../../SECURITY.md).
 
+## Supported Releases
+
+Hatch `0.20.x` is the supported release line. Security fixes target the latest `0.20.x` release and the latest commit on `main`. Older releases are unsupported.
+
 ## Threat Model Scope
 
 Hatch is a self-hosted, single-user local workspace. The current threat model focuses on protecting local job-search data, keeping provider secrets host-managed, and preventing accidental external action without user review.
@@ -25,7 +29,7 @@ App lock protects access to the local workspace through a dedicated setup, unloc
 
 ## Browser And Backend Boundary
 
-The browser can store local draft state and send product actions to the backend, but provider secrets are not entered through the UI in the current easy-install flow.
+The browser can store local draft state and send product actions to the backend. The backend accepts only trusted hosts and checks the origin of mutating requests. The Content Security Policy is enforced, browser code is served from the app, and API documentation is available only in debug mode. Provider secrets are not entered through the UI in the current easy-install flow.
 
 ## Session Handling
 
@@ -51,7 +55,7 @@ Cloud providers receive data only when a provider is configured and an AI-backed
 
 ## Job Source Interaction
 
-Discovery and import requests go from the backend to public job sources. Hatch does not hide that network interaction.
+Discovery and import requests go from the backend to public job sources. User- and advert-supplied URLs use the guarded fetch path. Hatch does not hide that network interaction.
 
 ## CV And Document Sensitivity
 
@@ -80,7 +84,11 @@ enabling cloud processing.
 
 ## Logs And Diagnostics
 
-Docker logs, host logs, and diagnostic outputs may contain operational details. Review them before sharing publicly.
+Docker logs, host logs, and diagnostic outputs may contain operational details. URLs are reduced to scheme and host in logs, exception text is replaced by the exception class, and trace response previews stay empty by default. Review logs before sharing publicly.
+
+## Dependency Hygiene
+
+Blocking audits cover every backend requirements file, the frontend, and the template package. Exceptions require an owner-approved allowlist entry with an expiry date. Dependabot updates are grouped weekly and limited to non-major updates on pinned runtimes, with the llama.cpp image ignored.
 
 ## Backup And Deletion
 
