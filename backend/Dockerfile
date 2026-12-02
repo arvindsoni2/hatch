@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # python:3.12-slim
-FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS build-base
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS build-base
 
 WORKDIR /app
 
@@ -57,7 +57,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 
 # python:3.12-slim
-FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS playwright-stage
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS playwright-stage
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
@@ -98,7 +98,7 @@ COPY app/templates/package.json app/templates/package-lock.json ./
 RUN npm ci --omit=dev
 
 # python:3.12-slim
-FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS runtime-base
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime-base
 
 WORKDIR /app
 
