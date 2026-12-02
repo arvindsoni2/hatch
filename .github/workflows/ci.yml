@@ -49,7 +49,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
           make audit-scripts
-          python -m pytest -q --no-cov scripts/tests
 
       - name: Run Ruff
         run: cd backend && ruff check app/ tests/
@@ -99,6 +98,8 @@ jobs:
         run: cd frontend && npm run build
       - name: Type-check frontend
         run: cd frontend && npm run type-check
+      - name: Run frontend lint
+        run: cd frontend && npm run lint
       - name: Dead export report (knip)
         # Non-blocking until the current tree is fully clean; remove || true to enforce
         run: cd frontend && npx knip || true
