@@ -1,0 +1,130 @@
+# D4 evidence — CI, audits, Dependabot
+
+Task / spec sections / ACs: D4, §2, §6 D4, §11, §12, §13, §14. Base: `6fc2195662ced0e6f7ec2275a36ef2590c2e2b1a` after PR #107 merged. Branch: `refresh/d4-keep-clean`.
+
+OpenCode version · model ID · effort · switches: OpenCode `2.4.2`; model `opencode-go/deepseek-v4.1-flash`; harness-managed effort; no model switch.
+
+No protected spec, plan, `AGENTS.md`, `CLAUDE.md`, `opencode.json`, `.claude/`, `P*-red.md` test, `data/` file, llama.cpp image pin or promoted model was edited.
+
+## Files changed
+
+- `.github/workflows/ci.yml` — read-only token, SHA-pinned actions, blocking audits, frontend lint, duplicate script-test removal.
+- `.github/dependabot.yml` (new) — grouped weekly updates.
+- `scripts/audit_allowlist.json` (new) — owner-approved cross-spawn exception.
+- `scripts/check_audit_allowlist.py` (new) — schema/expiry checker, npm filter and pip ignore arguments.
+- `scripts/tests/test_audit_allowlist.py`, `test_dependabot_config.py`, `test_ci_permissions.py`, `test_ci_action_pins.py`, `test_ci_audits.py`, `test_ci_lint.py` (new) — D4 contracts.
+- `docs/implementation-reports/security-refresh/D4-evidence.md` — this report.
+
+## 1. Workflow permissions
+
+Top-level `permissions: contents: read`. No job needs `security-events`; CodeQL uses default setup. `test_ci_permissions.py` is the guard.
+
+## 2. Action pins
+
+Resolved with `gh api repos/<owner>/<action>/git/ref/tags/<tag>`; annotated tags were dereferenced to their commit.
+
+| Action | Tag | Commit SHA |
+|---|---|---|
+| `actions/checkout` | `v7` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-python` | `v6` | `ece7cb06caefa5fff74198d8649806c4678c61a1` |
+| `actions/setup-node` | `v6` | `249970729cb0ef3589644e2896645e5dc5ba9c38` |
+
+Every `uses:` is pinned by full SHA with a version comment; `test_ci_action_pins.py` enforces it.
+
+## 3. Blocking audits
+
+- Python: every `backend/requirements*.txt` is audited with `PIP_CONSTRAINT=backend/constraints.txt`, `PIP_INDEX_STRATEGY=unsafe-best-match` and the CPU PyTorch index. No `|| true` remains.
+- Frontend and templates: `npm audit --audit-level=high --json` is filtered by `scripts/check_audit_allowlist.py npm`. The checker fails on any high/critical advisory not in the allowlist. The npm exit status 1 is accepted only so the checker can read the JSON; the checker is the gate.
+- `npx knip || true` remains unchanged because it is not an audit.
+
+Current audit state:
+
+```text
+frontend npm audit: 1 critical, cross-spawn 7.0.0-7.0.6
+  GHSA-ghv9-86vm-4v8m
+  owner-approved allowlist entry, expires 2027-01-31
+templates npm audit: 0 vulnerabilities
+pip-audit (requirements.txt, core, browser, local-ai, observability,
+  perception, full, dev, test): 0 vulnerabilities each
+```
+
+The allowlist ships with only that owner-approved entry. The checker validates required fields, rejects expired entries, and rejects any expiry more than 60 days after `added`. The expired-entry failure is covered by `test_expired_entry_fails`; the 60-day and missing-field cases are separate tests.
+
+## 4. Dependabot
+
+`.github/dependabot.yml` is version 2, weekly, with grouped minor+patch updates for:
+
+- npm `/frontend`
+- npm `/backend/app/templates`
+- pip `/backend`
+- docker `/backend`
+- docker `/frontend`
+- docker-compose `/`
+- github-actions `/`
+
+`ghcr.io/ggml-org/llama.cpp` is ignored for docker and docker-compose. `test_dependabot_config.py` checks the ecosystem/directory set, weekly schedule, minor+patch groups and the llama ignore. No schema validator was available; the structural test is the recorded check.
+
+## 5. Carried from X2
+
+The frontend job runs `npm run lint`. The duplicate `python -m pytest -q --no-cov scripts/tests` was removed because `make audit-scripts` already runs it. `test_ci_lint.py` enforces both.
+
+## Acceptance proof
+
+A throwaway commit `3a27b91` added `lodash@4.17.15` to frontend devDependencies. CI run:
+
+`https://github.com/arvindsoni2/hatch/actions/runs/46867055522`
+
+Failing step: `frontend / Audit frontend dependencies`.
+
+```text
+Unlisted npm advisory: lodash GHSA-35jh-r3h4-6jhm
+Unlisted npm advisory: lodash GHSA-p6mc-m468-83gw
+Unlisted npm advisory: lodash GHSA-29mw-wpgm-hmr9
+Unlisted npm advisory: lodash GHSA-r5fr-rjxr-66jc
+Unlisted npm advisory: lodash GHSA-xxjr-mmjv-4gpg
+##[error]Process completed with exit code 1.
+```
+
+The throwaway commit was reverted as `607a836` (`Revert "test(ci): prove the audit gate fails on a vulnerable package"`). No force-push or amend was used. The expired allowlist case is proven by the unit test; no live expired entry was committed.
+
+## Verification
+
+```text
+$ python -m pytest -q --no-cov scripts/tests
+90 passed in 1.47s
+
+$ PATH="$HOME/.venvs/hatch-p312/bin:$PATH" make audit-scripts
+make=0
+
+$ cd frontend && npm run lint
+0 errors, 1 pre-existing warning (AnswerTimer.tsx exhaustive-deps)
+
+$ cd frontend && npm run type-check
+clean
+
+$ python scripts/check_audit_allowlist.py validate
+Allowlist OK (1 entries)
+
+$ python scripts/check_docs.py
+Documentation validation passed.
+
+$ python scripts/check_readme_contract.py
+README contract passed.
+
+$ git diff --check
+clean
+```
+
+`actionlint` was not installed, so it was not run. Frontend/templates npm audits and all pip-audit profiles were run locally before the final evidence; the audit commands are now blocking in CI.
+
+## Not run / known limits
+
+- `actionlint` unavailable; CI YAML was checked structurally and by the CI tests.
+- Real Dependabot scheduling cannot be exercised locally; the file is validated structurally.
+- The cross-spawn exception is temporary and expires `2027-01-31`; it must be removed after the dependency graph is updated.
+- The throwaway CI run above also carried the explicit requirement-file fix; its only failing job after that fix was `frontend`.
+- CI after the revert and this evidence commit is checked on the pushed branch before review.
+
+## Ready for review
+
+Yes, after the final CI run is green.
