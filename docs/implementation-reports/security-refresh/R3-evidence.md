@@ -269,12 +269,12 @@ Each step requires owner approval. The installer accepts only `vX.Y.Z` tags, so 
 ```bash
 git fetch origin
 RC=$(git rev-parse origin/main)
-# Confirm RC is this PR's merge commit.
+# Confirm RC is the merge commit of the lxml PR (refresh/r3-lxml).
 gh run list --commit "$RC"
 # Confirm CI and CodeQL runs are green.
 ```
 
-Stop if `RC` is not the merge commit of the R3 PR or if any required run is not green.
+Stop if `RC` is not the merge commit of the lxml PR (`refresh/r3-lxml`) or if any required run is not green.
 
 ### b. Tag — Owner approval required
 
@@ -513,6 +513,79 @@ The runbook now enters the primary fictional record through the v0.1.0 app, stor
 ```text
 $ python scripts/check_docs.py
 Documentation validation passed.
+exit 0
+
+$ git diff --check
+exit 0
+```
+
+## lxml 6.2.1 update
+
+Started from `0ce214554bcd12e75573179f4c9194c1cdf975a2` (`origin/main` after PR #134). Branch: `refresh/r3-lxml`.
+
+The only lxml pins were `backend/constraints.txt`, `backend/requirements.txt` and `backend/requirements-core.txt`; no Dockerfile or other requirements file pins lxml. The update is limited to "upstream security fixes".
+
+### Runtime and dependency check
+
+```text
+$ python -c "import lxml.etree as e; print(e.LXML_VERSION, e.LIBXML_VERSION)"
+(6, 2, 1, 0) (2, 14, 6)
+
+$ pip check
+No broken requirements found.
+```
+
+`lxml==6.2.1` installed from the fresh Python 3.12 virtual environment built with `backend/requirements-dev.txt`, `backend/constraints.txt` and the CPU PyTorch index.
+
+### Backend checks
+
+```text
+$ cd backend && ruff check app/ tests/
+All checks passed!
+exit 0
+
+$ cd backend && python -m pytest -q --no-cov
+4443 passed, 2 skipped, 19 warnings in 1069.50s (0:17:49)
+exit 0
+
+$ cd backend && alembic heads
+6e209652647a (head)
+exit 0
+```
+
+The first full-suite attempt failed because `backend/app/templates/node_modules` was absent; `npm ci` installed the renderer dependencies and the full suite then passed. This was an environment setup issue, not an lxml failure.
+
+### Dependency audits
+
+`python scripts/check_audit_allowlist.py validate` reported `Allowlist OK (0 entries)`. `pip-audit` ran for every `backend/requirements*.txt` with `PIP_CONSTRAINT=backend/constraints.txt`, the CPU PyTorch index and the allowlist ignores. All nine files reported `No known vulnerabilities found` (exit 0); the CPU torch wheel is skipped because it is not on PyPI, as in CI.
+
+### Container images
+
+Every target was rebuilt with the same classic Docker builder setting used in R3 (`DOCKER_BUILDKIT=0 docker build --network=host`), then checked for DOCX rendering, runtime user and lxml version:
+
+| Image | Image ID | Size | Render | uid | lxml |
+|---|---|---|---|---|---|
+| `hatch-backend:r3-lxml-core` | `sha256:5bd8a75e9bef6959ecd29cf38c4f76c954c8d0194f4fe70d7480856fde6f18a2` | 543,891,931 B (518.7 MiB) | `render-ok` | 1000 | `(6, 2, 1, 0)` |
+| `hatch-backend:r3-lxml-browser` | `sha256:3467aefa76688c58048340387c2900496b01924075e64c6aa3c5c2417b47e969` | 1,719,164,011 B (1639.5 MiB) | `render-ok` | 1000 | `(6, 2, 1, 0)` |
+| `hatch-backend:r3-lxml-local-ai` | `sha256:cdc1fb381175e00cbfd66a027eb67f74aa275cf4ade912e84cdec3d70fd98c79` | 1,888,608,222 B (1801.1 MiB) | `render-ok` | 1000 | `(6, 2, 1, 0)` |
+| `hatch-backend:r3-lxml-observability` | `sha256:896f3f84c27d541a5562a2402ce9836aea434751d1e222b0f5052eba0e7bfb90` | 572,031,452 B (545.5 MiB) | `render-ok` | 1000 | `(6, 2, 1, 0)` |
+| `hatch-backend:r3-lxml-full` | `sha256:cd486a586c5b361ceb2c5228dd49a72cc8a0cb080182773e5df8c367d8795c1d` | 3,396,096,108 B (3238.8 MiB) | `render-ok` | 1000 | `(6, 2, 1, 0)` |
+
+All five `r3-lxml-*` images were removed after recording the IDs and sizes. No container was left running and no stack was started.
+
+### Release checks
+
+```text
+$ python -m pytest -q --no-cov scripts/tests
+108 passed in 1.26s
+exit 0
+
+$ python scripts/check_docs.py
+Documentation validation passed.
+exit 0
+
+$ python scripts/check_readme_contract.py
+README contract passed.
 exit 0
 
 $ git diff --check
