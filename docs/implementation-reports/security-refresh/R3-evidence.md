@@ -341,12 +341,26 @@ git -C "$REPO" rev-parse 'v0.1.0^{commit}'
 
 Answer `N` to the v0.1.0 installer's systemd prompt. Both commit hashes must match; this is the genuine v0.1.0 baseline. The v0.1.0 CLI only has `update --dry-run` (no `--to`), and its installer always clones `main` when no checkout exists, which is why the local origin above is required.
 
-Add fictional data only, then restore the real GitHub origin so the v0.20.0 tag is fetchable:
+Add the primary fictional data through the v0.1.0 app. Complete first-run onboarding if prompted, open <http://localhost:3000/tracker>, and click **Add manually**. Enter exactly:
+
+- **Job title:** `Fictional Upgrade Test Role`
+- **Company:** `Northstar Fictional Systems`
+- **Location:** `Fictional City`
+
+Leave the URL, description, notes, date and Coach checkbox empty, then click **Save to Applications**. The card appears in **Applied**. This record is stored in `data/jobpilot.db`, which is ignored by the v0.1.0 `.gitignore`.
+
+Add an ignored marker and restore the real GitHub origin so the v0.20.0 tag is fetchable:
 
 ```bash
-printf 'fictional repair-cycle upgrade marker\n' > "$INSTALL_DIR/data/repair-cycle-marker.txt"
+mkdir -p "$INSTALL_DIR/data/generated"
+printf 'fictional repair-cycle upgrade marker\n' > "$INSTALL_DIR/data/generated/repair-cycle-marker.txt"
+git -C "$INSTALL_DIR" check-ignore -v data/generated/repair-cycle-marker.txt
 git -C "$INSTALL_DIR" remote set-url origin https://github.com/arvindsoni2/hatch.git
+
+test -z "$(git -C "$INSTALL_DIR" status --porcelain)"
 ```
+
+The `check-ignore` output must name the v0.1.0 `data/generated/` rule. The empty `status --porcelain` is a hard gate: if it prints anything, stop and record the output; do not clean or delete anything.
 
 Upgrade exactly as the 0.20.0 "Upgrading" section says:
 
@@ -365,12 +379,13 @@ Confirm:
 
 ```bash
 test "$(git -C "$INSTALL_DIR" describe --tags)" = "v0.20.0"
-test -f "$INSTALL_DIR/data/repair-cycle-marker.txt"
+test -f "$INSTALL_DIR/data/generated/repair-cycle-marker.txt"
+test -f "$INSTALL_DIR/data/jobpilot.db"
 test -d "$HATCH_HOME/backups/pre-0.20.0"
 hatch update --dry-run
 ```
 
-`hatch update --dry-run` must report `Already on the newest v0 release (v0.20.0).` The fictional marker and the pre-upgrade backup folder must both still exist. Do not use `hatch update --to v0.20.0` for this test: the v0.1.0 CLI does not implement it, and the current CLI refuses `--to` on non-tag installs.
+Then open <http://localhost:3000/tracker> and confirm `Fictional Upgrade Test Role` at `Northstar Fictional Systems` is still in **Applied**. `hatch update --dry-run` must report `Already on the newest v0 release (v0.20.0).` The fictional app record, the ignored marker and the pre-upgrade backup folder must all still exist. Do not use `hatch update --to v0.20.0` for this test: the v0.1.0 CLI does not implement it, and the current CLI refuses `--to` on non-tag installs.
 
 ### e. Publish — Owner approval required
 
@@ -389,15 +404,18 @@ Started from `2a7cca33cde5419f590e515499ef2ed87f324b84` after `git fetch origin`
 
 ### Runbook upgrade test
 
-The v0.1.0 baseline now uses a local bare origin whose `main` is the `v0.1.0` commit. A checkout is cloned from that origin before the v0.1.0 installer runs, so the installer's `git pull --ff-only` stays on the same commit instead of fast-forwarding to current `main`. The tester confirms the baseline with:
+The v0.1.0 baseline now uses a local bare origin whose `main` is the `v0.1.0` commit. A checkout is cloned from that origin before the v0.1.0 installer runs, so the installer's `git pull --ff-only` stays on the same commit instead of fast-forwarding to current `main`.
+
+The expected v0.1.0 commit, from `git rev-parse 'v0.1.0^{commit}'`, is `aee460458cecf9b7da1287d699b67f6a88b35ed9`. Both values below must equal that commit:
 
 ```text
-$ test "$(git -C "$INSTALL_DIR" rev-parse HEAD)" = "$V010"
-$ git -C "$INSTALL_DIR" rev-parse HEAD
+$ git -C "$INSTALL_DIR" rev-parse HEAD   # expected v0.1.0 commit
 aee460458cecf9b7da1287d699b67f6a88b35ed9
 $ git -C "$REPO" rev-parse 'v0.1.0^{commit}'
 aee460458cecf9b7da1287d699b67f6a88b35ed9
 ```
+
+The installer-and-upgrade sequence was not executed in this repair cycle; these are the expected values for the owner's clean-VM run.
 
 The runbook restores `origin` to GitHub before the v0.20.0 tag install, then follows the notes' `hatch stop`, backup and tag-installer commands. The upgrade check ends with `hatch update --dry-run` reporting `Already on the newest v0 release (v0.20.0).`; `hatch update --to v0.20.0` is no longer used.
 
@@ -464,9 +482,47 @@ $ git diff --check
 exit 0
 ```
 
+## Repair cycle 2
+
+Started from `58350c40471de05242bca5cdfa6d424de97ba13c` after `git fetch origin` and `git merge origin/main` (already up to date). Repair branch: `refresh/r3-release-prep-repair-1`.
+
+### v0.1.0 checkout-cleanliness check
+
+A detached `v0.1.0` worktree was created and both marker paths were checked:
+
+```text
+$ git worktree add --detach /tmp/opencode/v010-check v0.1.0
+HEAD is now at aee4604 Merge pull request #32 from arvindsoni2/release/v0.1.0-preparation
+
+$ git check-ignore -v data/generated/repair-cycle-marker.txt
+.gitignore:38:data/generated/	data/generated/repair-cycle-marker.txt
+exit 0
+
+$ git check-ignore -v data/repair-cycle-marker.txt
+(no output)
+exit 1
+
+$ git status --porcelain
+?? data/repair-cycle-marker.txt
+```
+
+The runbook now enters the primary fictional record through the v0.1.0 app, stores the marker at `data/generated/repair-cycle-marker.txt`, and gates the tag installer on an empty `git status --porcelain`. The worktree was removed after the check.
+
+### Checks
+
+```text
+$ python scripts/check_docs.py
+Documentation validation passed.
+exit 0
+
+$ git diff --check
+exit 0
+```
+
 ## Not run / known limits
 
 - No clean install, upgrade from 0.1.0, browser smoke test or tagged installer run was performed.
+- The v0.1.0 baseline sequence and upgrade commands are documentation only; only the `git check-ignore`/`git status` cleanliness check was run in a v0.1.0 worktree.
 - No tag, draft release or publication was created.
 - Docker BuildKit on this machine could not load images or use host networking; the classic builder was used for the image checks and all targets passed.
 - The CPU PyTorch wheel is skipped by `pip-audit` because it is not on PyPI; the same allowlist and index are used in CI.
