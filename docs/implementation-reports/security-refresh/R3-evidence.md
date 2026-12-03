@@ -190,7 +190,7 @@ $ gh pr list --state open
 
 ## Secret scan
 
-`git grep -nIE` over tracked files, excluding `docs/archive` and the two lockfiles, returned the hits below. None is a live secret.
+`git grep -nIE` ran over all tracked files. The live-tree hits are below; the archive and lockfile additions follow. None is a live secret. This report documents the patterns, so the scan also matches its own text; those self-matches are documentation, not credentials.
 
 | Hit | Why safe |
 |---|---|
@@ -212,6 +212,25 @@ Home-path scan hits:
 | `backend/tests/benchmarks/coach/test_suite_loader.py:173` | Test fixture path `/home/person/profile.yaml`. |
 | `backend/tests/runtime/test_otel_correlation.py:104,114`; `test_otel_export_failure.py:48`; `test_runtime_privacy.py:195`; `test_observability/test_coach_failure_isolation.py:239`; `test_observability/test_privacy.py:23,39,58,73`; `test_repositories/test_conversational_session_repository.py:2104,3722`; `test_routers/test_coach_conversation_router.py:986` | Fake `/home/...` paths used as privacy canaries and redaction assertions. |
 | `docs/implementation-reports/security-refresh/H0-evidence.md:107` | Records the local private findings path under `/home/asoni/.cache`; no secret and no file content is included. |
+
+Additional secret-pattern hits in the full tracked scan:
+
+| Hit | Why safe |
+|---|---|
+| `docs/archive/agent-instructions/coach-phase2/AGENTS.md:28`; `phase2-review.md:26`; `docs/archive/implementation-notes/2026-10-22-coach-phase2-readiness-loop-plan.md:118`; `docs/archive/implementation-reports/coach-phase1/coach-phase1-progress-export-repairs-2026-09-27.md:39,40,41,43,53,64,66,80`; `coach-phase1-report-repairs-2026-09-27.md:92,93`; `docs/archive/superseded/superpowers/plans/*.md` (the `task-by-task` lines and `2026-07-17-representative-local-model-selection.md:28`) | `sk-` is a substring of “task”, `task-by-task`, task IDs and historical log names. No key value. |
+| `docs/archive/superseded/superpowers/plans/2026-06-02-hardening-llm-tests-security-deps.md:1125` | Fake `sk-test-key-12345` in an archived test plan. |
+| `docs/archive/superseded/superpowers/plans/2026-07-14-release-blocker-onboarding-ai-pr2-pr3.md:469,470,474,475` | `hf_client` is an httpx fixture name in an archived plan. |
+| `frontend/package-lock.json:9530` | The package name `queue-microtask-1.2.3.tgz` contains the `sk-` substring. |
+
+Additional home-path hits in the full tracked scan:
+
+| Hit | Why safe |
+|---|---|
+| `docs/archive/implementation-notes/cover-letter-contract-pr1-root-cause.md:45,48` | Historical benchmark directory under `/home/asoni/...`; no credentials or user data. |
+| `docs/archive/implementation-reports/runtime/R3-evidence.md:63,88,103,121,143,155,227,290,340,359,370,378,386,420,421,423,503,582` | Historical Docker volume paths for a local worktree; no credentials. |
+| `docs/archive/superseded/superpowers/plans/2026-06-01-onboarding-editorial.md:2608`; `2026-06-02-hardening-llm-tests-security-deps.md:1455`; `docs/archive/superseded/superpowers/specs/2026-07-14-release-blocker-onboarding-ai-pr2-pr3-design.md:19` | Historical local repository and source-spec paths; no credentials. |
+
+These archive entries are internal development records, not release artifacts. They contain a local username in paths but no secret, key, token or personal data beyond that username.
 
 ## Removed-model and Prettier references
 
