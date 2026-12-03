@@ -12,6 +12,7 @@ import {
   syntheticBrief,
   syntheticDebrief,
   syntheticMemory,
+  syntheticModelDiscovery,
   syntheticModelTiers,
   syntheticProviders,
   syntheticSetupStatus,
@@ -53,7 +54,7 @@ const APP_LOCK = {
 
 const PROFILE = {
   onboarding_required: false,
-  candidate_name: "Preview User",
+  candidate_name: "Mira",
   has_resume: true,
   llm_provider: "cloud",
   target_roles: ["Delivery Lead"],
@@ -284,6 +285,9 @@ test.describe("README screenshots", () => {
     await prepare(page, "dark");
     await mockCommon(page);
     await page.route("**/api/setup/providers", (route) => route.fulfill(json(syntheticProviders)));
+    await page.route("**/api/setup/models/discovery", (route) =>
+      route.fulfill(json(syntheticModelDiscovery)),
+    );
     await page.route("**/api/coach/readiness/model-tiers", (route) =>
       route.fulfill(json(syntheticModelTiers)),
     );

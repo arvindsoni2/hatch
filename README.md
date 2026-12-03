@@ -127,10 +127,8 @@ _Opt-in, off by default._
 _Opt-in, off by default._
 
 <p align="center">
-  <img src="docs/visual-evidence/readme/ai-capabilities.png" alt="Hatch AI and Capabilities settings showing cloud AI selection, capability profile and local model tiers" width="100%">
+  <img src="docs/visual-evidence/readme/ai-capabilities.png" alt="Hatch AI and Capabilities settings showing Local AI selected with MiniCPM5 2B triage, Qwen3.5 4B primary and local model tiers" width="100%">
 </p>
-
-_Opt-in, off by default._
 
 ## Key capabilities
 

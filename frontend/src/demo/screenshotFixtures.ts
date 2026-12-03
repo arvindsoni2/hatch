@@ -479,24 +479,52 @@ export const syntheticSetupStatus = {
   onboarding: { status: "complete", last_completed_step: "review" },
   intent: {
     schema_version: 2,
-    ai_mode: "cloud",
-    backend_profile: "full",
-    experience: "custom",
-    local_primary_model: null,
-    local_triage_model: null,
-    cloud_provider: "anthropic",
-    cloud_primary_model: "claude-sonnet-4",
-    cloud_triage_model: "claude-haiku-4",
+    ai_mode: "local",
+    backend_profile: "core",
+    experience: "essential",
+    local_primary_model: "qwen3.5-4b-q4km-primary",
+    local_triage_model: "minicpm5-2b-q4km-triage",
+    cloud_provider: null,
+    cloud_primary_model: null,
+    cloud_triage_model: null,
     restart_required: false,
   },
-  ai: { mode: "cloud", status: "ready", healthy: true },
+  ai: { mode: "local", status: "ready", healthy: true },
   capabilities: {
-    profile: "full",
-    selected_profile: "full",
-    enabled: ["cloud_ai", "browser_tools", "local_embeddings"],
+    profile: "core",
+    selected_profile: "core",
+    enabled: ["local_ai"],
     operation: null,
   },
   next_actions: [],
+};
+
+const localModels = [
+  {
+    catalog_id: "minicpm5-2b-q4km-triage",
+    filename: "MiniCPM5-2B-Q4_K_M.gguf",
+    family: "MiniCPM5",
+    quantization: "Q4_K_M",
+    download_size_gb: 1.6,
+    min_ram_gb: 4,
+  },
+  {
+    catalog_id: "qwen3.5-4b-q4km-primary",
+    filename: "Qwen3.5-4B-Q4_K_M.gguf",
+    family: "Qwen3.5",
+    quantization: "Q4_K_M",
+    download_size_gb: 3.1,
+    min_ram_gb: 8,
+  },
+];
+
+export const syntheticModelDiscovery = {
+  source: "cache",
+  models: localModels,
+  compatible: localModels,
+  recommended_primary: localModels[1],
+  recommended_triage: localModels[0],
+  error: null,
 };
 
 export const syntheticProviders = {

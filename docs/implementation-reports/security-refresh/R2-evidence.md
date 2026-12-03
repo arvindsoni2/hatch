@@ -1,12 +1,12 @@
 # R2 evidence — README and release screenshots for 0.20.0
 
-Task / spec sections / ACs: R2, §2, §4 (Q6), §10, §11–§14. Base: `8d0c42c2e200b41adaea53f68a20cdd76ecf6767` (`origin/main`). Branch: `refresh/r2-screenshots`.
+Task / spec sections / ACs: R2, §2, §4 (Q6), §10, §11–§14. Base: `8d0c42c2e200b41adaea53f68a20cdd76ecf6767` (`origin/main`); repair cycle 1 updated the branch from `81aedb0b82443f1499f6d9e9cb3ebfdfe5b82e96`. Branch: `refresh/r2-screenshots`.
 
 OpenCode version · model ID · effort · switches: OpenCode `2.4.2`; model `opencode-go/deepseek-v4.1-flash`; harness-managed effort; no model switch.
 
 No protected spec or plan was edited or staged. No product component, product page, API client, `playwright.config.ts`, middleware or `docs/visual-evidence/coach-phase2-design/` file changed. No backend was running. No `data/`, `.env*`, `${HATCH_HOME}`, real CV or transcript content was read.
 
-R1 follow-up PR #131 was still open at this base, so `docs/releases/v0.20.0.md` was not edited. The proposed Screenshots section is recorded below instead.
+R1 follow-up PR #131 merged before the repair cycle. The Screenshots section is now applied to `docs/releases/v0.20.0.md`; the AI & Capabilities image intentionally has no opt-in caption.
 
 ## Files changed
 
@@ -15,6 +15,7 @@ R1 follow-up PR #131 was still open at this base, so `docs/releases/v0.20.0.md` 
 - `frontend/src/app/readme-preview/[screen]/page.tsx` — two preview entries that render the real `InterviewBrief` and `DebriefForm` components; no product page changed.
 - `docs/visual-evidence/readme/*.png` — six regenerated images and seven new images.
 - `README.md` — one Interview readiness block; six existing image blocks kept.
+- `docs/releases/v0.20.0.md` — Screenshots section with relative image paths.
 - `docs/implementation-reports/security-refresh/R2-evidence.md` — this report.
 
 ## Capture setup
@@ -30,19 +31,19 @@ R1 follow-up PR #131 was still open at this base, so `docs/releases/v0.20.0.md` 
 
 | Image | Route | Viewport | Theme | Size (KB) | Reference screen |
 |---|---|---|---|---|---|
-| `onboarding.png` | `/readme-preview/onboarding` | 1440x1000 | dark | 61.7 | regenerated, unchanged composition |
-| `today-ready.png` | `/readme-preview/today-ready` | 1440x1000 | dark | 127.9 | regenerated, unchanged composition |
-| `pipeline.png` | `/readme-preview/pipeline` | 1440x1000 | dark | 106.4 | regenerated, unchanged composition |
-| `applications.png` | `/readme-preview/applications` | 1440x1000 | dark | 82.1 | regenerated, unchanged composition |
-| `cv-studio.png` | `/readme-preview/cv-studio` | 1440x1000 | dark | 77.7 | regenerated, unchanged composition |
-| `interview-prep.png` | `/readme-preview/interview-prep` | 1440x1000 | dark | 104.9 | regenerated, unchanged composition |
-| `readiness-dark.png` | `/coach/readiness` | 1440x1000 | dark | 180.7 | `readiness-dark.png` |
-| `readiness-light.png` | `/coach/readiness` | 1440x1000 | light | 178.7 | `readiness-light.png` |
+| `onboarding.png` | `/readme-preview/onboarding` | 1440x1000 | dark | 61.1 | regenerated, unchanged composition |
+| `today-ready.png` | `/readme-preview/today-ready` | 1440x1000 | dark | 127.3 | regenerated, unchanged composition |
+| `pipeline.png` | `/readme-preview/pipeline` | 1440x1000 | dark | 105.8 | regenerated, unchanged composition |
+| `applications.png` | `/readme-preview/applications` | 1440x1000 | dark | 81.5 | regenerated, unchanged composition |
+| `cv-studio.png` | `/readme-preview/cv-studio` | 1440x1000 | dark | 77.1 | regenerated, unchanged composition |
+| `interview-prep.png` | `/readme-preview/interview-prep` | 1440x1000 | dark | 104.3 | regenerated, unchanged composition |
+| `readiness-dark.png` | `/coach/readiness` | 1440x1000 | dark | 180.2 | `readiness-dark.png` |
+| `readiness-light.png` | `/coach/readiness` | 1440x1000 | light | 178.1 | `readiness-light.png` |
 | `readiness-phone-dark.png` | `/coach/readiness` | 390x844 | dark | 47.2 | `readiness-phone-dark.png` |
-| `interview-brief.png` | `/readme-preview/interview-brief` | 1440x1000 | dark | 166.7 | `brief-dark.png` |
-| `debrief-saved.png` | `/readme-preview/debrief-saved` | 1440x1000 | dark | 139.3 | `debrief-saved-dark.png` |
-| `what-hatch-remembers.png` | `/settings/privacy/remembers` | 1440x1000 | dark | 123.8 | no reference screen |
-| `ai-capabilities.png` | `/settings/ai` | 1440x1000 | dark | 136.0 | no reference screen |
+| `interview-brief.png` | `/readme-preview/interview-brief` | 1440x1000 | dark | 166.1 | `brief-dark.png` |
+| `debrief-saved.png` | `/readme-preview/debrief-saved` | 1440x1000 | dark | 138.7 | `debrief-saved-dark.png` |
+| `what-hatch-remembers.png` | `/settings/privacy/remembers` | 1440x1000 | dark | 123.3 | no reference screen |
+| `ai-capabilities.png` | `/settings/ai` | 1440x1000 | dark | 125.6 | no reference screen |
 
 All images are larger than 20 KB; the test asserts this for every capture.
 
@@ -70,7 +71,7 @@ Debrief:
 - The shipped component asks the question ratings before the overall rating and next-round expectation; the design puts the overall rating first.
 - Two rated questions and two proposals; the design shows five plus a user-added question.
 
-Remembers and AI & Capabilities have no matching design screen. They use the shipped settings pages unchanged. The capability selector displays the shipped "Standard Hatch" radio and Advanced capabilities entry even though setup status reports Full capabilities.
+Remembers and AI & Capabilities have no matching design screen. They use the shipped settings pages unchanged. AI & Capabilities shows Local AI selected with the MiniCPM5 2B triage and Qwen3.5 4B primary pair; setup status and the capability selector both report Standard Hatch. No cloud provider or cloud model name is rendered, and this image has no opt-in caption in the README or release notes.
 
 Regenerated screen notes:
 
@@ -104,7 +105,7 @@ exit 0
 $ HATCH_README_PREVIEW=1 PLAYWRIGHT_BASE_URL=http://localhost:3107 \
     npx playwright test e2e/readme-screenshots.spec.ts --project=readme-screenshots
 Running 13 tests using 1 worker
-13 passed (14.5s)
+13 passed (15.4s)
 
 $ python scripts/check_docs.py
 Documentation validation passed.
@@ -126,43 +127,9 @@ The lint warning is the pre-existing `react-hooks/exhaustive-deps` warning in `s
 - CSP violations: 0 for all 13 tests. Each test asserted `expect(violations).toEqual([])` on console messages containing `Content Security Policy`.
 - No backend was running; the Playwright run used only port 3107. Ports 3000, 8000, 8080, 8081, 8082 and 8090 were not used. `e2e/api-flows.spec.ts` was not run.
 
-## Proposed release-notes section (not applied)
+## Release-notes section
 
-`docs/releases/v0.20.0.md` was left untouched because PR #131 was still open. When it merges, add this section, using paths relative to `docs/releases/`:
-
-```markdown
-## Screenshots
-
-The readiness views are opt-in and off by default.
-
-![Hatch Interview readiness screen in dark mode](../visual-evidence/readme/readiness-dark.png)
-
-*Opt-in, off by default.*
-
-![Hatch Interview readiness screen in light mode](../visual-evidence/readme/readiness-light.png)
-
-*Opt-in, off by default.*
-
-![Hatch Interview readiness screen on a phone](../visual-evidence/readme/readiness-phone-dark.png)
-
-*Opt-in, off by default.*
-
-![Hatch pre-interview brief](../visual-evidence/readme/interview-brief.png)
-
-*Opt-in, off by default.*
-
-![Hatch saved interview debrief](../visual-evidence/readme/debrief-saved.png)
-
-*Opt-in, off by default.*
-
-![Hatch What Hatch remembers privacy screen](../visual-evidence/readme/what-hatch-remembers.png)
-
-*Opt-in, off by default.*
-
-![Hatch AI and Capabilities settings](../visual-evidence/readme/ai-capabilities.png)
-
-*Opt-in, off by default.*
-```
+`docs/releases/v0.20.0.md` now has the Screenshots section with the readiness, brief, debrief, remembers and AI images, using paths relative to `docs/releases/`. Every image except AI & Capabilities has the caption `Opt-in, off by default.`
 
 ## Privacy
 
@@ -170,9 +137,8 @@ All names, companies, roles, dates and answers are invented fixtures in `fronten
 
 ## Not run / known limits
 
-- No push, PR or CI run yet; the owner must approve the push.
+- Repair cycle 1 is committed locally; the owner must approve the push.
 - R3 is not started.
-- The 0.20.0 release notes do not contain the Screenshots section until PR #131 merges; the proposed markdown is above.
 
 ## Ready for review
 
