@@ -13,7 +13,6 @@ assert SPEC and SPEC.loader
 RELEASE_BODY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RELEASE_BODY)
 
-ROOT = Path(__file__).resolve().parents[2]
 TAG = "v0.20.0"
 
 

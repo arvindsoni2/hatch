@@ -1,0 +1,317 @@
+# R3 evidence — publication preparation for v0.20.0
+
+Task / spec sections / ACs: R3, §2, §10 R3, §11–§14. Base: `284d49afa955e4925075fb7a79d2f87badceade2` (`origin/main`, merge commit of PR #132). Branch: `refresh/r3-release-prep`.
+
+OpenCode version · model ID · effort · switches: OpenCode `2.4.2`; model `opencode-go/deepseek-v4.1-flash`; harness-managed effort; no model switch.
+
+Publication date supplied by the owner: `2026-12-04`.
+
+No protected spec or plan was edited or staged. No product code changed. No tag, annotated tag, draft release or published release exists; `git tag -l v0.20.0`, `git ls-remote --tags origin v0.20.0` and `gh release view v0.20.0` are all empty. The stack was not started. Ports 3000, 8000, 8080, 8081, 8082 and 8090 were not used.
+
+## Files changed
+
+- `docs/releases/v0.20.0.md`, `CHANGELOG.md` — publication date only.
+- `docs/releases/v0.20.0-github-body.md` (new) — generated release body with tag-pinned links and images.
+- `docs/operations/RELEASE_CHECKLIST.md` — 0.20.0 section, ticking only the checks run here.
+- `scripts/make_release_body.py`, `scripts/tests/test_make_release_body.py` (new).
+- `docs/implementation-reports/security-refresh/R3-evidence.md` — this report.
+
+## Verification environment
+
+- Python 3.12.16 virtual environment at `/tmp/opencode/r3-venv`, installed from `backend/requirements-dev.txt` with `-c backend/constraints.txt --extra-index-url https://download.pytorch.org/whl/cpu`.
+- Node 24.19.0 from `~/.nvm/versions/node/v24.19.0/bin`.
+- `cp .env.example .env` for Compose validation, matching the manual install documentation. The file is ignored and was not staged.
+- Local AI Compose validation supplied the documented model-file variables (`HATCH_PRIMARY_MODEL_FILE`, `HATCH_TRIAGE_MODEL_FILE`, `HATCH_DEEP_MODEL_FILE`) because the image only validates their presence.
+- Docker Desktop's BuildKit instance did not load built images (`No output specified with docker-container driver`) and denied host networking. The image checks therefore used the classic builder with host networking (`DOCKER_BUILDKIT=0 docker build --network=host`); the build inputs and targets are unchanged.
+
+## Frontend verification
+
+```text
+$ cd frontend && npm ci
+exit 0
+
+$ cd frontend && TZ=UTC npx vitest run
+Test Files  122 passed (122)
+     Tests  770 passed (770)
+exit 0
+
+$ cd frontend && npm run type-check
+exit 0
+
+$ cd frontend && npm run build
+exit 0
+
+$ cd frontend && npm run lint
+✖ 1 problem (0 errors, 1 warning)
+exit 0
+
+$ cd frontend && npm audit
+found 0 vulnerabilities
+exit 0
+
+$ cd frontend && npm audit --omit=dev
+found 0 vulnerabilities
+exit 0
+```
+
+The one lint warning is the existing `react-hooks/exhaustive-deps` warning in `src/components/coach/AnswerTimer.tsx`; there are no lint errors.
+
+## Backend verification
+
+```text
+$ cd backend && ruff check app/ tests/
+All checks passed!
+exit 0
+
+$ cd backend && python -m pytest -q --no-cov
+4443 passed, 2 skipped, 19 warnings in 972.46s (0:16:12)
+exit 0
+
+$ cd backend && alembic heads
+6e209652647a (head)
+exit 0
+
+$ cd backend && pip check
+No broken requirements found.
+exit 0
+```
+
+## Dependency audits
+
+`pip-audit` ran for every `backend/requirements*.txt` with `PIP_CONSTRAINT=backend/constraints.txt`, the allowlist ignores, the CPU PyTorch index and the allowlist validation:
+
+```text
+$ python scripts/check_audit_allowlist.py validate
+exit 0
+
+$ PIP_CONSTRAINT=backend/constraints.txt pip-audit -r <file> --extra-index-url https://download.pytorch.org/whl/cpu --progress-spinner off <allowlist ignores>
+```
+
+| Requirements file | Result |
+|---|---|
+| `requirements.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-core.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-browser.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-local-ai.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-observability.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-perception.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-full.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-dev.txt` | No known vulnerabilities found (exit 0) |
+| `requirements-test.txt` | No known vulnerabilities found (exit 0) |
+
+The CPU PyTorch wheel is not published on PyPI, so `pip-audit` reports it as skipped in the files that include it; this is the same behaviour as CI.
+
+Frontend and template audits:
+
+```text
+$ cd frontend && npm audit
+found 0 vulnerabilities
+$ cd frontend && npm audit --omit=dev
+found 0 vulnerabilities
+$ cd backend/app/templates && npm audit
+found 0 vulnerabilities
+$ cd backend/app/templates && npm audit --omit=dev
+found 0 vulnerabilities
+```
+
+## Repository checks
+
+```text
+$ python scripts/check_docs.py
+Documentation validation passed.
+exit 0
+
+$ python scripts/check_readme_contract.py
+README contract passed.
+exit 0
+
+$ python -m pytest -q --no-cov scripts/tests
+102 passed in 1.00s
+exit 0
+
+$ make audit-scripts
+exit 0
+
+$ git diff --check
+exit 0
+```
+
+`make audit-scripts` ran `bash -n`, `shellcheck -S warning`, the Linux installer test, reset-app-lock, Docker runtime, runtime verification, the script tests, `compileall`, reset-user-data, the backend reset test, the dead-code check and the Windows installer test (including PowerShell 5.1 compatibility).
+
+## Container images
+
+Each target was built from `backend/` with tag `hatch-backend:r3-<target>`, then checked with:
+
+```text
+docker run --rm --entrypoint python hatch-backend:r3-<target> -m scripts.render_docx_check
+docker run --rm --entrypoint id hatch-backend:r3-<target> -u
+```
+
+| Image | Image ID | Size | Render check | Runtime user |
+|---|---|---|---|---|
+| `hatch-backend:r3-core` | `sha256:43a04603bf8c4041dc8f053ffa44675ffc431340e6135c6d02aa1fec9e41edbd` | 542,837,507 B (517.7 MiB) | `render-ok` | uid 1000 |
+| `hatch-backend:r3-browser` | `sha256:dedc49516e3be9ced8bcd799e14363008de9c69b1759b025acef8b31168e1f78` | 1,718,944,877 B (1639.3 MiB) | `render-ok` | uid 1000 |
+| `hatch-backend:r3-local-ai` | `sha256:dfec1e2a9093aa2aaa73f4cd965db489b1551d5da0f5d12c2bba662680e81506` | 1,888,389,088 B (1800.9 MiB) | `render-ok` | uid 1000 |
+| `hatch-backend:r3-observability` | `sha256:3d3e3b55702ce5445bdca448e921a79f5238aa758929fa19bd6ab2a109118dd6` | 571,812,317 B (545.3 MiB) | `render-ok` | uid 1000 |
+| `hatch-backend:r3-full` | `sha256:f9c5c69718da873729ea2d0d93dd553d360af79f8e2c96be436a74858caafba0` | 3,395,876,975 B (3238.6 MiB) | `render-ok` | uid 1000 |
+| `hatch-frontend:r3` | `sha256:21c016661f0b0e9cd79543d56878a13117b6cd9fe2c05bd0b8fe7b7a8066c1b0` | 298,038,251 B (284.2 MiB) | built | n/a |
+
+All six `r3-*` images were removed after recording the IDs and sizes. No container was left running.
+
+## Compose validation
+
+`docker compose config --quiet` results after the documented `.env` copy:
+
+| Compose combination | Exit |
+|---|---|
+| `-f docker-compose.yml` | 0 |
+| `-f docker-compose.easy.yml` | 0 |
+| `-f docker-compose.yml -f docker-compose.browser.yml` | 0 |
+| `-f docker-compose.yml -f docker-compose.local-embeddings.yml` | 0 |
+| `-f docker-compose.yml -f docker-compose.full.yml` | 0 |
+| `-f docker-compose.yml -f docker-compose.local-ai.yml --profile local-primary --profile local-triage --profile deep` | 0 |
+| `-f docker-compose.easy.yml -f docker-compose.local-ai.yml` | 0 |
+| `-f docker-compose.yml -f docker-compose.observability.yml --profile observability` | 0 |
+
+The first runs without `.env` failed because the documented manual-install step had not been performed; the local-AI combinations also require the model-file variables and the named profiles. With those documented inputs, every combination passed.
+
+## Alerts and open changes
+
+```text
+$ gh api 'repos/arvindsoni2/hatch/code-scanning/alerts?state=open&per_page=100' --paginate --jq length
+0
+
+$ gh api 'repos/arvindsoni2/hatch/dependabot/alerts?state=open&per_page=100' --paginate --jq length
+0
+
+$ gh pr list --state open
+(no output)
+```
+
+## Secret scan
+
+`git grep -nIE` over tracked files, excluding `docs/archive` and the two lockfiles, returned the hits below. None is a live secret.
+
+| Hit | Why safe |
+|---|---|
+| `backend/tests/test_services/test_coach_session_plan.py:2190` | `-----BEGIN PRIVATE KEY-----` is an inline test canary; line 2213 asserts it is absent from the selected snapshot. |
+| `backend/tests/test_services/test_coach_session_plan.py:2184,2213` | `AKIA-CANARY` is a fake test value. |
+| `.env.example:29,30` | Commented placeholder examples (`sk-ant-...`, `sk-...`) with no value. |
+| `backend/tests/test_routers/test_profile_router.py:75,80`; `test_settings_router.py:37,42,59`; `test_setup_provider.py:17,22`; `test_provider_catalog.py:37,51,52` | Fake keys used to assert redaction or absence. |
+| `backend/tests/test_services/test_coach_session_plan.py:1447,1486`; `backend/tests/runtime/test_execution_gateway.py:749` | Fake canary strings for redaction tests. |
+| `backend/benchmarks/coach/reporting.py:14`; `backend/benchmarks/coach/suite_loader.py:27`; `install.ps1:125` | Redaction regular expressions, not secret values. |
+| `backend/tests/benchmarks/coach/test_conversational_fixture_contract.py:41`; `backend/tests/test_services/test_provider_catalog.py:23`; `frontend/src/__tests__/codebase/readme-demo-fixture-safety.test.ts:13` | Assertions that `sk-` prefixed text is absent. |
+| `backend/app/runtime/intelligence/__init__.py:1`; `backend/app/runtime/intelligence/models.py:114`; `backend/app/services/coach_contracts.py:270`; `backend/tests/runtime/test_job_score_task.py:1`; docs prose in `docs/architecture/Hatch_Runtime_Architecture_Pre_Coach_Phase2_v8_FINAL.md`, `docs/implementation-notes/Hatch_Architecture_Foundation_Implementation_Plan_v2.md`, `docs/implementation-specs/completed/Hatch_Architecture_Foundation_Implementation_Spec_v2.md` and `docs/implementation-reports/coach-phase2/P7-evidence.md` | The pattern `sk-` is a substring of ordinary words such as “task-aware”, “task-specific” and “ask-them”; there is no key value. |
+| `backend/tests/test_services/test_model_discovery.py:28,41,47,59,65,75,80` | `hf_client` is an httpx fixture name, not a Hugging Face token. |
+| `scripts/tests/test_windows_installer.ps1:161,163` | Fake `sk-live-secret` value used to test redaction. |
+
+Home-path scan hits:
+
+| Hit | Why safe |
+|---|---|
+| `backend/tests/benchmarks/coach/test_suite_loader.py:173` | Test fixture path `/home/person/profile.yaml`. |
+| `backend/tests/runtime/test_otel_correlation.py:104,114`; `test_otel_export_failure.py:48`; `test_runtime_privacy.py:195`; `test_observability/test_coach_failure_isolation.py:239`; `test_observability/test_privacy.py:23,39,58,73`; `test_repositories/test_conversational_session_repository.py:2104,3722`; `test_routers/test_coach_conversation_router.py:986` | Fake `/home/...` paths used as privacy canaries and redaction assertions. |
+| `docs/implementation-reports/security-refresh/H0-evidence.md:107` | Records the local private findings path under `/home/asoni/.cache`; no secret and no file content is included. |
+
+## Removed-model and Prettier references
+
+`git grep -n "download-models.sh\|prettier"` returned only historical evidence, the release checklist and a guard test:
+
+- `docs/implementation-reports/security-refresh/X1-evidence.md:172,192` — records the owner-approved removal.
+- `docs/implementation-reports/security-refresh/X2-evidence.md:13,32,138,173` — records the Prettier removal and the failing test before the fix.
+- `docs/operations/RELEASE_CHECKLIST.md:76` — this checklist item.
+- `scripts/tests/test_make_format.py:13,16` — the guard that still prevents an unpinned Prettier step.
+
+No live script, Makefile target or dependency uses either name.
+
+## Release body generation
+
+```text
+$ python scripts/make_release_body.py
+Wrote docs/releases/v0.20.0-github-body.md
+exit 0
+
+$ python -m pytest -q --no-cov scripts/tests/test_make_release_body.py
+6 passed in 0.18s
+```
+
+The generated body rewrites every relative link to `https://github.com/arvindsoni2/hatch/blob/v0.20.0/<path>` and every image to `https://raw.githubusercontent.com/arvindsoni2/hatch/v0.20.0/<path>`. It preserves anchors and absolute URLs, resolves `../` from `docs/releases/`, and exits non-zero on a missing path. The generated body has 7 raw image URLs and 6 blob links.
+
+## Checklist
+
+Ticked in `docs/operations/RELEASE_CHECKLIST.md` only for the checks run here: identity and base SHA, documentation checks, dependency and secret checks, backend and frontend verification, Compose and installer validation, tag-install command inspection, and the removed-reference check. Tagging, draft release, clean install, upgrade from 0.1.0, browser smoke and publication items remain unticked.
+
+## Publication runbook — do not run
+
+Each step requires owner approval. The installer accepts only `vX.Y.Z` tags, so there is no release-candidate tag; the release candidate is the verified commit in step a.
+
+### a. Final check — Owner approval required
+
+```bash
+git fetch origin
+RC=$(git rev-parse origin/main)
+# Confirm RC is this PR's merge commit.
+gh run list --commit "$RC"
+# Confirm CI and CodeQL runs are green.
+```
+
+Stop if `RC` is not the merge commit of the R3 PR or if any required run is not green.
+
+### b. Tag — Owner approval required
+
+```bash
+git tag -a v0.20.0 "$RC" -m "Hatch v0.20.0"
+git push origin v0.20.0
+git ls-remote --tags origin v0.20.0
+```
+
+### c. Draft release — Owner approval required
+
+```bash
+gh release create v0.20.0 --draft --verify-tag \
+  --title "Hatch v0.20.0 — Coach readiness and security refresh" \
+  --notes-file docs/releases/v0.20.0-github-body.md
+```
+
+The owner opens the draft and confirms every image and link renders.
+
+### d. Clean install and upgrade test — Owner approval required
+
+On a separate machine or VM with Docker and nothing on ports 3000 and 8000:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/v0.20.0/install.sh | HATCH_REF=v0.20.0 bash
+```
+
+Confirm:
+
+- `git -C ~/.local/share/hatch describe --tags` prints `v0.20.0`.
+- Frontend and backend health checks pass.
+- App lock, onboarding and AI-later mode work.
+- Restart persistence works.
+- `hatch update` stays on `v0.20.0`.
+- On Windows, the documented `install-hatch.cmd` path from `main` reaches health.
+
+Upgrade test: install `v0.1.0`, add fictional data, back it up as the 0.20.0 notes say, then run `hatch update --to v0.20.0` and confirm the data is still present.
+
+### e. Publish — Owner approval required
+
+```bash
+gh release edit v0.20.0 --draft=false --latest
+gh release view v0.20.0
+```
+
+### f. After publication — Owner approval required
+
+Open a follow-up PR that ticks the remaining checklist items and records the post-publication evidence.
+
+## Not run / known limits
+
+- No clean install, upgrade from 0.1.0, browser smoke test or tagged installer run was performed.
+- No tag, draft release or publication was created.
+- Docker BuildKit on this machine could not load images or use host networking; the classic builder was used for the image checks and all targets passed.
+- The CPU PyTorch wheel is skipped by `pip-audit` because it is not on PyPI; the same allowlist and index are used in CI.
+
+## Ready for review
+
+Yes, after the owner approves the push and CI is green.

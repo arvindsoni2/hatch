@@ -8,58 +8,58 @@ This section records preparation for `v0.20.0`. It is intentionally unticked unt
 
 ### Release identity and scope
 
-- [ ] Repository confirmed as `arvindsoni2/hatch`.
-- [ ] Target release confirmed as `v0.20.0`.
+- [x] Repository confirmed as `arvindsoni2/hatch`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Target release confirmed as `v0.20.0`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [ ] Release title confirmed as `Hatch v0.20.0 — Coach readiness and security refresh`.
-- [ ] Default branch confirmed as `main`.
-- [ ] Base SHA recorded: `96784768b2432b31235d95ba4e1c2ced2bf1fe33`.
+- [x] Default branch confirmed as `main`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Base SHA recorded: `284d49afa955e4925075fb7a79d2f87badceade2`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [ ] Exact verified release commit SHA recorded after final `main` verification.
 - [ ] Publication date confirmed in `CHANGELOG.md` at tag time.
-- [ ] Release scope limited to version, changelog, notes, security documentation, and release evidence.
-- [ ] No tag or GitHub release created before maintainer approval.
+- [x] Release scope limited to version, changelog, notes, security documentation, and release evidence. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] No tag or GitHub release created before maintainer approval. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Notes and documentation
 
 - [ ] `docs/releases/v0.20.0.md` exists with highlights, what's new, security, opt-in features, upgrading, known limits, looking ahead, and exact install commands.
 - [ ] Every release-note claim traces to a merged PR.
-- [ ] `CHANGELOG.md` has `[0.20.0]` above the unchanged `[0.1.0]` section.
-- [ ] README release references point to `0.20.0`.
+- [x] `CHANGELOG.md` has `[0.20.0]` above the unchanged `[0.1.0]` section. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] README release references point to `0.20.0`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [ ] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.20.x` support and current controls.
-- [ ] Release date in notes and `CHANGELOG.md` set to the publication date.
+- [x] Release date in notes and `CHANGELOG.md` set to the publication date: `2026-12-04` — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [ ] README and `SECURITY.md` current-release wording checked at publication.
-- [ ] Documentation links resolve.
-- [ ] `python scripts/check_docs.py` passes.
-- [ ] `python scripts/check_readme_contract.py` passes.
+- [x] Documentation links resolve. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `python scripts/check_docs.py` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `python scripts/check_readme_contract.py` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Security and dependency checks
 
-- [ ] `python -m pytest -q --no-cov scripts/tests` passes.
-- [ ] `make audit-scripts` passes.
-- [ ] Blocking Python, frontend, and template audits pass with the allowlist.
-- [ ] CodeQL state reviewed; no unreviewed Critical or High finding.
-- [ ] Dependabot alerts and open PRs reviewed.
-- [ ] No release-blocking secret or generated artifact is tracked.
+- [x] `python -m pytest -q --no-cov scripts/tests` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `make audit-scripts` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Blocking Python, frontend, and template audits pass with the allowlist. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] CodeQL state reviewed; no unreviewed Critical or High finding. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Dependabot alerts and open PRs reviewed. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] No release-blocking secret or generated artifact is tracked. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Backend and frontend verification
 
-- [ ] `cd backend && python -m pytest` passes.
-- [ ] `cd backend && ruff check app/ tests/` passes.
-- [ ] `cd backend && alembic heads` shows one head.
-- [ ] `cd frontend && npm ci` passes.
-- [ ] `cd frontend && npm run type-check` passes.
-- [ ] `cd frontend && npm test` passes.
-- [ ] `cd frontend && npm run build` passes.
-- [ ] `cd frontend && npm run lint` passes.
+- [x] `cd backend && python -m pytest` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `cd backend && ruff check app/ tests/` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `cd backend && alembic heads` shows one head. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `cd frontend && npm ci` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `cd frontend && npm run type-check` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `cd frontend && npm test` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `cd frontend && npm run build` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `cd frontend && npm run lint` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Compose and installer verification
 
-- [ ] `docker compose config --quiet` passes.
-- [ ] Every documented Compose combination passes `config --quiet`.
-- [ ] `bash -n` passes for the in-scope shell scripts.
-- [ ] `shellcheck -S warning` passes for the in-scope shell scripts.
-- [ ] Linux installer tests pass.
-- [ ] Windows installer tests and PowerShell 5.1 compatibility pass.
-- [ ] Tag-install commands for `v0.20.0` are checked in the notes.
+- [x] `docker compose config --quiet` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Every documented Compose combination passes `config --quiet`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `bash -n` passes for the in-scope shell scripts. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `shellcheck -S warning` passes for the in-scope shell scripts. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Linux installer tests pass. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Windows installer tests and PowerShell 5.1 compatibility pass. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Tag-install commands for `v0.20.0` are checked in the notes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Upgrade and smoke testing
 
@@ -73,7 +73,7 @@ This section records preparation for `v0.20.0`. It is intentionally unticked unt
 - [ ] First-run app lock, onboarding, and AI-later mode verified.
 - [ ] Local model selection and one AI-enabled workflow verified if hardware is available.
 - [ ] Restart persistence and update flow verified.
-- [ ] Removed `scripts/download-models.sh` and Prettier references verified absent.
+- [x] Removed `scripts/download-models.sh` and Prettier references verified absent. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Publication
 
