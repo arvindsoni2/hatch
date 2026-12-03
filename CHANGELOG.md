@@ -2,7 +2,7 @@
 
 All notable changes to Hatch are documented here.
 
-## [0.20.0] - 2026-12-02
+## [0.20.0] - 2026-12-04
 
 ### Added
 
