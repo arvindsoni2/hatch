@@ -3,6 +3,8 @@ import { TodayScreen } from "@/components/hatch/screens/TodayScreen";
 import { StreamScreen } from "@/components/hatch/screens/StreamScreen";
 import { TrackerScreen } from "@/components/hatch/screens/TrackerScreen";
 import { PrepScreen } from "@/components/hatch/screens/PrepScreen";
+import { InterviewBrief } from "@/components/coach/readiness/InterviewBrief";
+import { DebriefForm } from "@/components/coach/readiness/DebriefForm";
 import {
   demoApplications,
   demoCvHighlights,
@@ -20,7 +22,22 @@ const SCREENS = new Set([
   "applications",
   "cv-studio",
   "interview-prep",
+  "interview-brief",
+  "debrief-saved",
 ]);
+
+function RoundPreview({ screen, children }: { screen: string; children: React.ReactNode }) {
+  return (
+    <PreviewFrame screen={screen}>
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <p className="text-xs text-[var(--text-dim)]">
+          Applications / Northstar Systems / Platform Delivery Lead / Round 2
+        </p>
+        <div className="mt-4">{children}</div>
+      </div>
+    </PreviewFrame>
+  );
+}
 
 function PreviewFrame({ screen, children }: { screen: string; children: React.ReactNode }) {
   return (
@@ -137,6 +154,12 @@ export default async function ReadmePreviewPage({ params }: { params: Promise<{ 
   }
   if (screen === "interview-prep") {
     return <PreviewFrame screen={screen}><PrepScreen sessions={demoPrepSessions} openSessionId="demo-prep-1" /></PreviewFrame>;
+  }
+  if (screen === "interview-brief") {
+    return <RoundPreview screen={screen}><InterviewBrief roundId="synthetic-round-1" /></RoundPreview>;
+  }
+  if (screen === "debrief-saved") {
+    return <RoundPreview screen={screen}><DebriefForm roundId="synthetic-debrief-round" /></RoundPreview>;
   }
   notFound();
 }

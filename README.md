@@ -86,6 +86,50 @@ Cards can be moved by drag-and-drop or with the keyboard-accessible **Move to...
   <img src="docs/visual-evidence/readme/interview-prep.png" alt="Hatch Interview Prep screen" width="100%">
 </p>
 
+### Interview readiness
+
+Interview readiness turns your own practice sessions and stories into a next-interview view, a weekly plan, a pre-interview brief, a saved debrief, and a privacy inventory. These capabilities are opt-in.
+
+<p align="center">
+  <img src="docs/visual-evidence/readme/readiness-dark.png" alt="Hatch Interview readiness screen in dark mode with the next interview, focus areas, weekly plan and practice patterns" width="100%">
+</p>
+
+_Opt-in, off by default._
+
+<p align="center">
+  <img src="docs/visual-evidence/readme/readiness-light.png" alt="Hatch Interview readiness screen in light mode with the next interview, focus areas, weekly plan and practice patterns" width="100%">
+</p>
+
+_Opt-in, off by default._
+
+<p align="center">
+  <img src="docs/visual-evidence/readme/readiness-phone-dark.png" alt="Hatch Interview readiness screen on a phone showing the next interview, focus areas and weekly plan" width="28%">
+</p>
+
+_Opt-in, off by default._
+
+<p align="center">
+  <img src="docs/visual-evidence/readme/interview-brief.png" alt="Hatch pre-interview brief with likely questions, matched stories, watch-outs, gaps and logistics for a behavioural interview" width="100%">
+</p>
+
+_Opt-in, off by default._
+
+<p align="center">
+  <img src="docs/visual-evidence/readme/debrief-saved.png" alt="Hatch saved interview debrief with question ratings, reflections and suggested updates to the Question Bank and stories" width="100%">
+</p>
+
+_Opt-in, off by default._
+
+<p align="center">
+  <img src="docs/visual-evidence/readme/what-hatch-remembers.png" alt="Hatch What Hatch remembers privacy screen listing stored readiness data and deletion controls" width="100%">
+</p>
+
+_Opt-in, off by default._
+
+<p align="center">
+  <img src="docs/visual-evidence/readme/ai-capabilities.png" alt="Hatch AI and Capabilities settings showing Local AI selected with MiniCPM5 2B triage, Qwen3.5 4B primary and local model tiers" width="100%">
+</p>
+
 ## Key capabilities
 
 Hatch combines job discovery, document tailoring, and application tracking in one local workspace:
