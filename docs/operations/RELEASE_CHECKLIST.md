@@ -25,6 +25,8 @@ This section records preparation for `v0.20.0`. It is intentionally unticked unt
 - [ ] `CHANGELOG.md` has `[0.20.0]` above the unchanged `[0.1.0]` section.
 - [ ] README release references point to `0.20.0`.
 - [ ] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.20.x` support and current controls.
+- [ ] Release date in notes and `CHANGELOG.md` set to the publication date.
+- [ ] README and `SECURITY.md` current-release wording checked at publication.
 - [ ] Documentation links resolve.
 - [ ] `python scripts/check_docs.py` passes.
 - [ ] `python scripts/check_readme_contract.py` passes.

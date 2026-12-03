@@ -108,3 +108,25 @@ No personal names, emails, `/home` paths, real CV text, `data/` content, `.env*`
 ## Ready for review
 
 Yes, after CI is green on the pushed branch.
+
+## Follow-up 1: 0.20.0 notes corrections
+
+Read before editing: PR #34 (onboarding and AI setup), #42/#44/#47 (optional local AI observability), #45/#46 (Coach benchmark specification and harness), #53/#55/#56/#59 (Coach Phase 1 foundation, capture, evaluation, promotion), and #68–#74 (Coach Phase 1 report/privacy, deletion, progress/export, and acceptance repairs). The PR bodies confirm the feature flag remains off and that the observability stack is optional and disabled by default.
+
+Changed claims and their PRs:
+
+| Claim | PR |
+|---|---|
+| Conversational interview coach behind `HATCH_COACH_CONVERSATIONAL_ENABLED` (off by default) | #53, #55, #56, #59, #68–#74 |
+| Onboarding and AI setup with host-managed secrets and explicit model selection | #34 |
+| Optional local AI observability, disabled by default | #42, #44, #47 |
+| Coach model-quality benchmark harness and published benchmark specification | #45, #46 |
+
+Corrections:
+
+- Both install sections now state that `HATCH_REF` tag installs are Linux and macOS only in 0.20.0. The Windows section uses the documented `.\install-hatch.cmd` flow and says it installs the latest `main`; the `$env:HATCH_REF` lines are gone.
+- The backup block changes into the managed checkout (`HATCH_DIR`), keeps the `data` and config copy, adds an optional local-AI models copy, and links the Windows backup procedure.
+- `/docs` now says debug mode (`LOG_LEVEL=DEBUG`) in the notes and changelog.
+- The 0.20.0 checklist adds unticked items for the publication date in notes/changelog and final README/`SECURITY.md` wording.
+
+No product code changed. `python scripts/check_docs.py`, `python scripts/check_readme_contract.py` and `git diff --check` pass.
