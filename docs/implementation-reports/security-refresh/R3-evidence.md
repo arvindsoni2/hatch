@@ -383,6 +383,87 @@ gh release view v0.20.0
 
 Open a follow-up PR that ticks the remaining checklist items and records the post-publication evidence.
 
+## Repair cycle 1
+
+Started from `2a7cca33cde5419f590e515499ef2ed87f324b84` after `git fetch origin` and `git merge origin/main` (fast-forward to the PR #133 merge commit). Repair branch: `refresh/r3-release-prep-repair-1`.
+
+### Runbook upgrade test
+
+The v0.1.0 baseline now uses a local bare origin whose `main` is the `v0.1.0` commit. A checkout is cloned from that origin before the v0.1.0 installer runs, so the installer's `git pull --ff-only` stays on the same commit instead of fast-forwarding to current `main`. The tester confirms the baseline with:
+
+```text
+$ test "$(git -C "$INSTALL_DIR" rev-parse HEAD)" = "$V010"
+$ git -C "$INSTALL_DIR" rev-parse HEAD
+aee460458cecf9b7da1287d699b67f6a88b35ed9
+$ git -C "$REPO" rev-parse 'v0.1.0^{commit}'
+aee460458cecf9b7da1287d699b67f6a88b35ed9
+```
+
+The runbook restores `origin` to GitHub before the v0.20.0 tag install, then follows the notes' `hatch stop`, backup and tag-installer commands. The upgrade check ends with `hatch update --dry-run` reporting `Already on the newest v0 release (v0.20.0).`; `hatch update --to v0.20.0` is no longer used.
+
+### Screenshots
+
+```text
+$ HATCH_README_PREVIEW=1 npm run build
+exit 0
+
+$ HATCH_README_PREVIEW=1 npx next start -p 3107
+(started on the spare port; no backend running)
+
+$ HATCH_README_PREVIEW=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3107 \
+    npx playwright test e2e/readme-screenshots.spec.ts
+26 passed (30.7s)
+```
+
+The 26 passes are 13 captures in each of the two configured Playwright projects. Each test asserts the image is larger than 20 KB, the unmatched-API record is empty, and there are zero CSP violations.
+
+Inspected images:
+
+- `docs/visual-evidence/readme/today-ready.png` shows `Friday 4 December`.
+- `docs/visual-evidence/readme/ai-capabilities.png` shows the primary local model `Qwen_Qwen3.5-4B-Q4_K_M.gguf`.
+
+### Release-body guard mutations
+
+Six tests were added. Each was run with its guard removed and restored afterward:
+
+| Removed guard | Test | Failing output |
+|---|---|---|
+| Repository containment check | `test_path_outside_repository_fails` | `ValueError: ... is not in the subpath of ...` |
+| Code-fence skip | `test_links_inside_code_fences_are_untouched` | `ReleaseBodyError: ../missing.md does not exist in the repository` |
+| Link-title preservation | `test_link_title_is_preserved` | assertion diff removes `"Operations guide"` |
+| Percent encoding | `test_path_with_space_is_percent_encoded` | expected `Release%20Notes.md`, received `Release Notes.md` |
+| `mailto:` absolute prefix | `test_mailto_is_untouched` | `ReleaseBodyError: mailto:someone@example.com does not exist in the repository` |
+| Committed body freshness | `test_committed_body_matches_generated` | assertion diff reports the appended `stale` text |
+
+The script was restored after each mutation; `scripts/make_release_body.py` is unchanged.
+
+### Repair checks
+
+```text
+$ python -m pytest -q --no-cov scripts/tests
+108 passed in 1.13s
+exit 0
+
+$ python scripts/check_docs.py
+Documentation validation passed.
+exit 0
+
+$ python scripts/check_readme_contract.py
+README contract passed.
+exit 0
+
+$ cd frontend && npm run type-check
+exit 0
+
+$ cd frontend && npx vitest run
+Test Files  122 passed (122)
+     Tests  770 passed (770)
+exit 0
+
+$ git diff --check
+exit 0
+```
+
 ## Not run / known limits
 
 - No clean install, upgrade from 0.1.0, browser smoke test or tagged installer run was performed.
