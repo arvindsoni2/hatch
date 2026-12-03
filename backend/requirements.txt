@@ -17,7 +17,7 @@ pydantic-settings==2.16.3
 httpx==0.28.1
 beautifulsoup4==4.15.0
 playwright==1.65.2
-lxml>=6.1.0
+lxml>=6.2.1
 
 # ── Scheduling ────────────────────────────────────────────────────────────────
 apscheduler==3.11.3
