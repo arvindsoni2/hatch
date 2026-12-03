@@ -296,7 +296,7 @@ The owner opens the draft and confirms every image and link renders.
 
 ### d. Clean install and upgrade test — Owner approval required
 
-On a separate machine or VM with Docker and nothing on ports 3000 and 8000:
+Clean install, on a separate machine or VM with Docker and nothing on ports 3000 and 8000:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/v0.20.0/install.sh | HATCH_REF=v0.20.0 bash
@@ -311,7 +311,66 @@ Confirm:
 - `hatch update` stays on `v0.20.0`.
 - On Windows, the documented `install-hatch.cmd` path from `main` reaches health.
 
-Upgrade test: install `v0.1.0`, add fictional data, back it up as the 0.20.0 notes say, then run `hatch update --to v0.20.0` and confirm the data is still present.
+Upgrade from a genuine `v0.1.0` baseline, on a separate clean VM. Run from a checkout of this repository with the `v0.1.0` tag:
+
+```bash
+REPO="$(pwd)"
+V010="$(git -C "$REPO" rev-parse 'v0.1.0^{commit}')"
+V010_ORIGIN="$HOME/.hatch-v010-origin.git"
+INSTALL_DIR="$HOME/.local/share/hatch"
+HATCH_HOME="$HOME/.hatch"
+
+test ! -e "$V010_ORIGIN"
+test ! -e "$INSTALL_DIR"
+test ! -e "$HATCH_HOME"
+
+# A local origin whose main is the v0.1.0 commit keeps the v0.1.0 installer's
+# git pull --ff-only on that commit instead of fast-forwarding to current main.
+git init --bare "$V010_ORIGIN"
+git --git-dir="$V010_ORIGIN" fetch "$REPO" "$V010:refs/heads/main"
+git --git-dir="$V010_ORIGIN" symbolic-ref HEAD refs/heads/main
+git clone "$V010_ORIGIN" "$INSTALL_DIR"
+cd "$INSTALL_DIR"
+./install.sh --mode ai-later --backend-profile core
+
+# Baseline check.
+test "$(git -C "$INSTALL_DIR" rev-parse HEAD)" = "$V010"
+git -C "$INSTALL_DIR" rev-parse HEAD
+git -C "$REPO" rev-parse 'v0.1.0^{commit}'
+```
+
+Answer `N` to the v0.1.0 installer's systemd prompt. Both commit hashes must match; this is the genuine v0.1.0 baseline. The v0.1.0 CLI only has `update --dry-run` (no `--to`), and its installer always clones `main` when no checkout exists, which is why the local origin above is required.
+
+Add fictional data only, then restore the real GitHub origin so the v0.20.0 tag is fetchable:
+
+```bash
+printf 'fictional repair-cycle upgrade marker\n' > "$INSTALL_DIR/data/repair-cycle-marker.txt"
+git -C "$INSTALL_DIR" remote set-url origin https://github.com/arvindsoni2/hatch.git
+```
+
+Upgrade exactly as the 0.20.0 "Upgrading" section says:
+
+```bash
+export PATH="$HATCH_HOME/bin:$PATH"
+hatch stop
+mkdir -p "${HATCH_HOME}/backups/pre-0.20.0"
+cd "${INSTALL_DIR}"
+cp -a data "${HATCH_HOME}/config" "${HATCH_HOME}/backups/pre-0.20.0/"
+cp -a "${HATCH_HOME}/models" "${HATCH_HOME}/backups/pre-0.20.0/"  # optional for local AI
+
+curl -fsSL https://raw.githubusercontent.com/arvindsoni2/hatch/v0.20.0/install.sh | HATCH_REF=v0.20.0 bash
+```
+
+Confirm:
+
+```bash
+test "$(git -C "$INSTALL_DIR" describe --tags)" = "v0.20.0"
+test -f "$INSTALL_DIR/data/repair-cycle-marker.txt"
+test -d "$HATCH_HOME/backups/pre-0.20.0"
+hatch update --dry-run
+```
+
+`hatch update --dry-run` must report `Already on the newest v0 release (v0.20.0).` The fictional marker and the pre-upgrade backup folder must both still exist. Do not use `hatch update --to v0.20.0` for this test: the v0.1.0 CLI does not implement it, and the current CLI refuses `--to` on non-tag installs.
 
 ### e. Publish — Owner approval required
 
