@@ -23,7 +23,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const IMAGE_DIR = path.join(ROOT, "docs/visual-evidence/readme");
 
 // The date in the docs/releases/v0.20.0.md heading, at 09:30 UTC.
-const RELEASE_DATE = new Date("2026-12-02T09:30:00Z");
+const RELEASE_DATE = new Date("2026-12-04T09:30:00Z");
 const DESKTOP = { width: 1440, height: 1000 };
 const PHONE = { width: 390, height: 844 };
 const MIN_IMAGE_BYTES = 20 * 1024;

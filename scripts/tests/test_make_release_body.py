@@ -88,3 +88,75 @@ def test_missing_path_fails(tmp_path: Path) -> None:
 
     with pytest.raises(RELEASE_BODY.ReleaseBodyError, match="does not exist"):
         rewrite(tmp_path, "[Missing](../missing.md)", source)
+
+
+def test_path_outside_repository_fails(tmp_path: Path) -> None:
+    source = notes(tmp_path)
+    outside = tmp_path.parent / "outside-repair-cycle-1.md"
+    write(outside)
+
+    with pytest.raises(RELEASE_BODY.ReleaseBodyError, match="outside the repository"):
+        rewrite(tmp_path, "[Outside](../../../outside-repair-cycle-1.md)", source)
+
+
+def test_links_inside_code_fences_are_untouched(tmp_path: Path) -> None:
+    source = notes(tmp_path)
+    markdown = "```markdown\n[x](../missing.md)\n```\n"
+
+    assert rewrite(tmp_path, markdown, source) == markdown
+
+
+def test_link_title_is_preserved(tmp_path: Path) -> None:
+    source = notes(tmp_path)
+    write(tmp_path / "docs" / "operations" / "OPERATIONS.md")
+
+    result = rewrite(
+        tmp_path,
+        '[Ops](../operations/OPERATIONS.md "Operations guide")',
+        source,
+    )
+
+    assert result == (
+        '[Ops](https://github.com/arvindsoni2/hatch/blob/'
+        'v0.20.0/docs/operations/OPERATIONS.md "Operations guide")'
+    )
+
+
+def test_path_with_space_is_percent_encoded(tmp_path: Path) -> None:
+    source = notes(tmp_path)
+    write(tmp_path / "docs" / "operations" / "Release Notes.md")
+
+    url = RELEASE_BODY.rewrite_target(
+        "../operations/Release Notes.md",
+        image=False,
+        source_dir=source.parent,
+        root=tmp_path,
+        tag=TAG,
+    )
+
+    assert url == (
+        "https://github.com/arvindsoni2/hatch/blob/"
+        "v0.20.0/docs/operations/Release%20Notes.md"
+    )
+
+
+def test_mailto_is_untouched(tmp_path: Path) -> None:
+    source = notes(tmp_path)
+    markdown = "[Mail](mailto:someone@example.com)"
+
+    assert rewrite(tmp_path, markdown, source) == markdown
+
+
+def test_committed_body_matches_generated(tmp_path: Path) -> None:
+    root = Path(__file__).resolve().parents[2]
+    source = root / "docs" / "releases" / "v0.20.0.md"
+    committed = root / "docs" / "releases" / "v0.20.0-github-body.md"
+
+    generated = RELEASE_BODY.rewrite_markdown(
+        source.read_text(encoding="utf-8"),
+        source,
+        root,
+        TAG,
+    )
+
+    assert generated == committed.read_text(encoding="utf-8")

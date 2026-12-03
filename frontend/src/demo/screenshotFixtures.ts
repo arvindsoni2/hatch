@@ -510,7 +510,7 @@ const localModels = [
   },
   {
     catalog_id: "qwen3.5-4b-q4km-primary",
-    filename: "Qwen3.5-4B-Q4_K_M.gguf",
+    filename: "Qwen_Qwen3.5-4B-Q4_K_M.gguf",
     family: "Qwen3.5",
     quantization: "Q4_K_M",
     download_size_gb: 3.1,
