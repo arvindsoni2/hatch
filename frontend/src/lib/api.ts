@@ -205,6 +205,11 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
       };
       data = parsed;
       if (typeof parsed.detail === "string") detail = parsed.detail;
+      if (parsed.detail && typeof parsed.detail === "object") {
+        const structured = parsed.detail as { code?: unknown; message?: unknown };
+        if (typeof structured.message === "string") detail = structured.message;
+        if (typeof structured.code === "string") code = structured.code;
+      }
       if (typeof parsed.error?.message === "string") detail = parsed.error.message;
       if (typeof parsed.error?.code === "string") code = parsed.error.code;
     } catch {
