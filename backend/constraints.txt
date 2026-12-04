@@ -232,7 +232,7 @@ langgraph-sdk==0.4.14
     # via langgraph
 langsmith==0.16.2
     # via langchain-core
-lxml==6.1.3
+lxml==6.2.1
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt

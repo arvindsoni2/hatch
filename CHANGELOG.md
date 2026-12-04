@@ -41,6 +41,7 @@ All notable changes to Hatch are documented here.
 - Logs no longer include full URLs with query strings or raw exception text (#105).
 - `/docs` is available only in debug mode (`LOG_LEVEL=DEBUG`) and the browser CSP is enforced (#104).
 - Public GHSA/CVE IDs of upgraded dependencies are tracked through Dependabot and audit evidence (#92, #94, #97, #108, #125).
+- lxml updated to 6.2.1 for upstream security fixes.
 
 ### Known limitations
 
