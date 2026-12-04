@@ -19,12 +19,23 @@ if ((${#PASSTHROUGH[@]} > 0)); then
   exec python3 "$SCRIPT_DIR/reset_app_lock.py" "${PASSTHROUGH[@]}"
 fi
 
-backend_running() {
-  command -v docker &>/dev/null \
-    && docker ps --format "{{.Names}}" 2>/dev/null | grep -qx "hatch-backend"
+backend_containers() {
+  command -v docker &>/dev/null || return 0
+  docker ps --format "{{.Names}}" 2>/dev/null | grep -E '^hatch-backend(-[0-9]+)?$' || true
 }
 
-if backend_running; then
+BACKEND_CONTAINERS=$(backend_containers)
+BACKEND_COUNT=$(printf '%s\n' "$BACKEND_CONTAINERS" | sed '/^$/d' | wc -l)
+
+if [ "$BACKEND_COUNT" -gt 1 ]; then
+  echo "Multiple Hatch backend containers are running:" >&2
+  printf '%s\n' "$BACKEND_CONTAINERS" >&2
+  echo "Refusing to reset the app lock because the target is ambiguous." >&2
+  exit 1
+fi
+
+if [ "$BACKEND_COUNT" -eq 1 ]; then
+  BACKEND_CONTAINER=$BACKEND_CONTAINERS
   echo "This clears the app-lock password and active sessions. User data is preserved."
   if [ "$ASSUME_YES" = false ]; then
     read -r -p "Type RESET_APP_LOCK to continue: " CONFIRM
@@ -34,7 +45,7 @@ if backend_running; then
     fi
   fi
 
-  docker exec hatch-backend python -c '
+  docker exec "$BACKEND_CONTAINER" python -c '
 import sqlite3
 db = sqlite3.connect("/app/data/jobpilot.db")
 tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='\''table'\''")}
