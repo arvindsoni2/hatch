@@ -10,23 +10,23 @@ This section records preparation for `v0.20.0`. It is intentionally unticked unt
 
 - [x] Repository confirmed as `arvindsoni2/hatch`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] Target release confirmed as `v0.20.0`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
-- [ ] Release title confirmed as `Hatch v0.20.0 — Coach readiness and security refresh`.
+- [x] Release title confirmed as `Hatch v0.20.0 — Coach readiness and security refresh`. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] Default branch confirmed as `main`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] Base SHA recorded: `284d49afa955e4925075fb7a79d2f87badceade2`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
-- [ ] Exact verified release commit SHA recorded after final `main` verification.
-- [ ] Publication date confirmed in `CHANGELOG.md` at tag time.
+- [x] Exact verified release commit SHA recorded after final `main` verification. [`e0e0d053e83cebf9e190407ac2001aa752b8b418`] — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Publication date confirmed in `CHANGELOG.md` at tag time. [`2026-12-04`] — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] Release scope limited to version, changelog, notes, security documentation, and release evidence. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] No tag or GitHub release created before maintainer approval. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Notes and documentation
 
-- [ ] `docs/releases/v0.20.0.md` exists with highlights, what's new, security, opt-in features, upgrading, known limits, looking ahead, and exact install commands.
+- [x] `docs/releases/v0.20.0.md` exists with highlights, what's new, security, opt-in features, upgrading, known limits, looking ahead, and exact install commands. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [ ] Every release-note claim traces to a merged PR.
 - [x] `CHANGELOG.md` has `[0.20.0]` above the unchanged `[0.1.0]` section. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] README release references point to `0.20.0`. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
-- [ ] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.20.x` support and current controls.
+- [x] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.20.x` support and current controls. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] Release date in notes and `CHANGELOG.md` set to the publication date: `2026-12-04` — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
-- [ ] README and `SECURITY.md` current-release wording checked at publication.
+- [x] README and `SECURITY.md` current-release wording checked at publication. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] Documentation links resolve. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] `python scripts/check_docs.py` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] `python scripts/check_readme_contract.py` passes. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
@@ -63,29 +63,29 @@ This section records preparation for `v0.20.0`. It is intentionally unticked unt
 
 ### Upgrade and smoke testing
 
-- [ ] Pre-upgrade backup command verified.
-- [ ] Upgrade from `0.1.0` tested on an isolated copy.
-- [ ] `hatch update` stays within the installed major version.
+- [x] Pre-upgrade backup command verified. [with the wrapper `stop` fix above] — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Upgrade from `0.1.0` tested on an isolated copy. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] `hatch update` stays within the installed major version. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [ ] `hatch update --to vX.Y.Z` validates a specific tag.
 - [ ] MiniCPM5-2B triage download and apply flow tested.
 - [ ] Trusted-host setting verified for the default and a reverse-proxy hostname.
-- [ ] Fresh install reaches frontend and backend health.
-- [ ] First-run app lock, onboarding, and AI-later mode verified.
+- [x] Fresh install reaches frontend and backend health. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] First-run app lock, onboarding, and AI-later mode verified. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [ ] Local model selection and one AI-enabled workflow verified if hardware is available.
-- [ ] Restart persistence and update flow verified.
+- [x] Restart persistence and update flow verified. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 - [x] Removed `scripts/download-models.sh` and Prettier references verified absent. — 2026-12-03, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ### Publication
 
-- [ ] Final `main` CI and CodeQL runs are green.
-- [ ] Maintainer approves the verified commit.
-- [ ] Annotated tag `v0.20.0` created and pushed only after approval.
-- [ ] Draft GitHub release prepared from `docs/releases/v0.20.0.md`.
-- [ ] Screenshots and release notes reviewed.
-- [ ] Tagged installers tested on a clean environment.
-- [ ] Maintainer approves publication.
-- [ ] Release published and marked as expected.
-- [ ] Release evidence table completed.
+- [x] Final `main` CI and CodeQL runs are green. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Maintainer approves the verified commit. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Annotated tag `v0.20.0` created and pushed only after approval. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Draft GitHub release prepared from `docs/releases/v0.20.0.md`. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Screenshots and release notes reviewed. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Tagged installers tested on a clean environment. [Linux only; a Windows tag install is not supported in 0.20.0 and was not run] — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Maintainer approves publication. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Release published and marked as expected. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
+- [x] Release evidence table completed. — 2026-12-04, [R3 evidence](../implementation-reports/security-refresh/R3-evidence.md).
 
 ## 1. Release identity
 

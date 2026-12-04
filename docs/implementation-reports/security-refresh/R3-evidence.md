@@ -592,11 +592,67 @@ $ git diff --check
 exit 0
 ```
 
+## Publication (runbook steps a–e)
+
+### a. Final check — owner approved
+
+The release candidate was `e0e0d053e83cebf9e190407ac2001aa752b8b418`, the merge commit of PR #137 (`refresh/r3-lxml`). The `CI` push run and CodeQL run on that commit are green.
+
+### b. Tag — owner approved
+
+The annotated tag `v0.20.0` object `1fa155182379f74f0436b0fec6f9d41b55916826` was pushed and points at `e0e0d053e83cebf9e190407ac2001aa752b8b418`.
+
+### c. Draft release — owner approved
+
+The draft was created from `docs/releases/v0.20.0-github-body.md`. All seven raw image URLs and the pinned `install.sh` URL returned HTTP 200. The published body had two extra trailing blank lines; after normalising trailing newlines, the body generated from the repository notes matched the published body exactly (empty diff).
+
+### d. Clean install and upgrade — owner approved, run by Claude Code
+
+Run on Fedora with rootless Podman behind the Docker API socket, Docker Compose v5.1.4 and host Python 3.15.2.
+
+Clean install:
+
+- `HATCH_REF=v0.20.0 install.sh --mode ai-later --backend-profile core --non-interactive --yes --no-install-docker`.
+- `git describe` reported `v0.20.0`.
+- Backend and frontend health returned 200/200.
+- Backend lxml reported 6.2.1.
+- The 6-step onboarding completed.
+- AI deferred showed "No AI".
+- App lock was set and enforced at `/unlock`.
+- A fictional record persisted across `hatch stop` / `hatch start`.
+- `hatch update` printed `Already on the newest v0 release (v0.20.0).`
+- No systemd unit was created in non-interactive mode.
+
+The install needed Podman-only workarounds: ACLs for the mapped container uid on the data and state directories, then `--resume`. Docker is the documented runtime; rootless Podman is now listed as unsupported in the notes.
+
+Upgrade from 0.1.0, following the runbook:
+
+- The baseline HEAD equalled `aee460458cecf9b7da1287d699b67f6a88b35ed9`.
+- The marker was ignored by `.gitignore:38` (`data/generated/`).
+- The clean-checkout gate was empty.
+- The pre-upgrade backup was copied.
+- The tag installer checked out `v0.20.0`.
+- Alembic upgraded to head `6e209652647a`.
+- The marker, application database and backup folder survived.
+- `hatch update --dry-run` reported the newest v0 release.
+- The fictional record `Fictional Upgrade Test Role` at `Northstar Fictional Systems` was visible in `/tracker` under **Applied**.
+
+Findings, fixed in the notes before publication:
+
+1. `hatch stop` fails on 0.1.0 because its PATH symlink cannot find `scripts/`; the notes now use the install-directory wrapper.
+2. A 0.1.0 install with an app-lock password but unfinished onboarding gets a 409 `password_not_configured` at finalize, and Retry loops; `scripts/reset-app-lock.sh`, then onboarding, completes it. The notes now say this.
+3. Rootless Podman cannot write the bind mounts (this predates v0.1.0); the notes now say it is unsupported.
+
+Not run: the Windows `install-hatch.cmd` path (no Windows host).
+
+### e. Publish — owner approved
+
+Published as Latest on `2026-12-04T11:25:40Z` with owner approval, using option A edits listed above.
+
 ## Not run / known limits
 
-- No clean install, upgrade from 0.1.0, browser smoke test or tagged installer run was performed.
-- The v0.1.0 baseline sequence and upgrade commands are documentation only; only the `git check-ignore`/`git status` cleanliness check was run in a v0.1.0 worktree.
-- No tag, draft release or publication was created.
+- The Windows clean-install path was not run (no Windows host).
+- The 0.20.1 fixes are separate tasks.
 - Docker BuildKit on this machine could not load images or use host networking; the classic builder was used for the image checks and all targets passed.
 - The CPU PyTorch wheel is skipped by `pip-audit` because it is not on PyPI; the same allowlist and index are used in CI.
 
