@@ -5,7 +5,9 @@ from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..config import settings
 from ..models.onboarding import OnboardingState
+from .app_lock_service import AppLockService
 from .profile_service import (
     atomic_save_profile_raw,
     current_profile_hash,
@@ -121,7 +123,14 @@ class OnboardingService:
                 )
             return row
 
-        if row.status != "finalization_pending":
+        password_configured = (
+            not settings.HATCH_APP_LOCK_ENABLED
+            or await AppLockService(self._db).configured_source() != "none"
+        )
+        if (
+            row.status not in ("not_started", "in_progress", "finalization_pending")
+            or not password_configured
+        ):
             raise OnboardingFinalizationError(
                 "password_not_configured",
                 "Protect the workspace with a password before finalizing onboarding.",
