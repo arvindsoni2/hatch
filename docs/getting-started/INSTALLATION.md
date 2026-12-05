@@ -81,6 +81,24 @@ Examples:
 .\install.ps1 -Mode advanced -BackendProfile full
 ```
 
+## Podman
+
+Hatch supports rootless Podman 4.3 or later when the Docker Compose plugin talks to the Podman socket. Point the Docker CLI at that socket with `DOCKER_HOST` (for example `unix:///run/user/1000/podman/podman.sock`) or install the `podman-docker` package, then check it with:
+
+```bash
+docker compose version
+```
+
+The installer and `hatch doctor` detect the engine from `docker version` and record `container_engine` in `${HATCH_HOME}/config/install.json`. On rootless Podman only, Hatch adds `docker-compose.podman.yml`, which runs the backend with `userns_mode: "keep-id:uid=1000,gid=1000"` so files it writes belong to your host user. Docker installs never use that file. `podman-compose` is not supported; use the Docker Compose plugin on the Podman socket.
+
+Upgrades from a 0.20.0 Podman install can leave files owned by a subordinate uid. `hatch doctor` lists those files under `data/`, `config/`, `probe/` and `models/`, and offers the repair. To run it without a prompt, use `hatch doctor --yes`. The installer asks for the same consent, or accepts `--yes`; declining stops before the containers start. The repair command is:
+
+```bash
+podman unshare chown -R 0:0 <paths>
+```
+
+After upgrading, run `hatch doctor`, then `hatch restart`, so the new CLI uses the Podman override.
+
 ## Manual Docker Compose Install
 
 Use this when developing from a local checkout:

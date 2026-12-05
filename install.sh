@@ -35,7 +35,7 @@ INSTALLER_LIB_BASE_URL=${HATCH_INSTALLER_LIB_BASE_URL:-$INSTALLER_BASE_URL/scrip
 MODULE_CHECKSUMS="
 common.sh=100804243e8966129d3e5dd6af6f0b6c0779551e08145665837d074f55ed71d1
 platform.sh=9588dc3888f22ec7085dffbcc7ee29eb957dd8ca8c27dfb7485f65bd7a5b1be1
-docker.sh=2bb2834de3fb6df1c3ea998c54a460405ff1df3527857d45abb236d1ae22913c
+docker.sh=2506d8f750a95430f4dc053724de2a74c39534c88df37d98da66c8c82d5fa9d9
 preflight.sh=1b1d7fa9bd3b06cb3f287fc8856f4f5f4642db85a118f11a547da14ae89224a8
 state.sh=05439a53f0c9c10832344ba89b73f51858e93c20ef754c66175fe80f8965f842
 "
@@ -113,6 +113,7 @@ load_installer_modules
 
 INSTALL_DIR=${HATCH_DIR:-$HOME/.local/share/hatch}
 HATCH_HOME=${HATCH_HOME:-$HOME/.hatch}
+CONTAINER_ENGINE=docker
 export HATCH_HOME
 
 say() { printf '[hatch] %s\n' "$*" >&2; }
@@ -196,19 +197,38 @@ backend_enabled_json() {
 }
 
 compose_files() {
-  COMPOSE_FILES=(-f docker-compose.easy.yml)
-  case "$BACKEND_PROFILE" in
-    browser) COMPOSE_FILES+=(-f docker-compose.browser.yml) ;;
-    local-embeddings) COMPOSE_FILES+=(-f docker-compose.local-embeddings.yml) ;;
-    full) COMPOSE_FILES+=(-f docker-compose.full.yml) ;;
-  esac
+  installer_compose_files "$BACKEND_PROFILE" "$CONTAINER_ENGINE"
+}
+
+repair_podman_ownership() {
+  local -a foreign=()
+  local path
+  while IFS= read -r -d '' path; do
+    foreign+=("$path")
+  done < <(find_foreign_owned_paths \
+    "$INSTALL_DIR/data" "$HATCH_HOME/config" "$HATCH_HOME/probe" "$HATCH_HOME/models")
+
+  if [ "${#foreign[@]}" -eq 0 ]; then
+    return 0
+  fi
+
+  say "Files left by an earlier rootless Podman install are not owned by $(id -un)."
+  printf '  %s\n' "${foreign[@]}" >&2
+  printf '[hatch] Run: podman unshare chown -R 0:0' >&2
+  printf ' %q' "${foreign[@]}" >&2
+  printf '\n' >&2
+
+  if [ "$ASSUME_YES" != true ]; then
+    prompt_yes 'Repair ownership of these files?' || return 1
+  fi
+  podman unshare chown -R 0:0 "${foreign[@]}"
 }
 
 write_install_config() {
   local install_payload capabilities_payload intent_payload
-  install_payload=$(python3 - "$INSTALL_DIR" "$MODE" "$BACKEND_PROFILE" <<'PY'
+  install_payload=$(python3 - "$INSTALL_DIR" "$MODE" "$BACKEND_PROFILE" "$CONTAINER_ENGINE" <<'PY'
 import json, sys
-print(json.dumps({"schema_version": 1, "managed": True, "source_dir": sys.argv[1], "installed_mode": sys.argv[2], "backend_capability_profile": sys.argv[3]}, indent=2))
+print(json.dumps({"schema_version": 1, "managed": True, "source_dir": sys.argv[1], "installed_mode": sys.argv[2], "backend_capability_profile": sys.argv[3], "container_engine": sys.argv[4]}, indent=2))
 PY
   ) || return "$?"
   capabilities_payload=$(python3 - "$BACKEND_PROFILE" "$(backend_enabled_json "$BACKEND_PROFILE")" <<'PY'
@@ -447,6 +467,7 @@ if [ "$runtime_status" -ne 0 ]; then
   finish_failure "$runtime_status" docker docker.runtime_unavailable "Container runtime or Compose is unavailable." true
 fi
 docker_exec compose version >/dev/null || finish_failure "$EXIT_COMPOSE" docker docker.compose_missing "Docker Compose is unavailable."
+CONTAINER_ENGINE=$(detect_container_engine)
 mark_phase docker_ready complete
 
 if ! resume_skip_phase repository_ready; then
@@ -488,6 +509,10 @@ if ! resume_skip_phase probe_complete; then
 fi
 
 compose_files
+if [ "$CONTAINER_ENGINE" = podman-rootless ]; then
+  repair_podman_ownership || finish_failure "$EXIT_PREREQUISITE" docker podman.ownership_required \
+    "Repair the Podman file ownership before Hatch can start, or rerun with --yes to allow the repair."
+fi
 if ! resume_skip_phase compose_started; then
   mark_phase compose_started running
   docker_exec compose "${COMPOSE_FILES[@]}" config --quiet >&2 \
