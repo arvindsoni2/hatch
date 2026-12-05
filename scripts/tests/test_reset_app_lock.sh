@@ -34,7 +34,9 @@ make_stubs() {
 #!/usr/bin/env bash
 printf 'docker %s\n' "$*" >>"$HATCH_TEST_LOG"
 if [ "$1" = "ps" ]; then
-  if [ "${HATCH_TEST_BACKEND_RUNNING:-0}" = "1" ]; then
+  if [ -n "${HATCH_TEST_CONTAINERS:-}" ]; then
+    printf '%s\n' "$HATCH_TEST_CONTAINERS"
+  elif [ "${HATCH_TEST_BACKEND_RUNNING:-0}" = "1" ]; then
     printf 'hatch-backend\n'
   fi
   exit 0
@@ -114,6 +116,59 @@ test_database_argument_stays_on_host_path_with_yes() {
   assert_contains "$(<"$log")" "--database /tmp/synthetic.db" "database argument should be forwarded"
 }
 
+test_reset_targets_easy_install_container_name() {
+  local log=$TMP/easy-container.log status
+  make_stubs "$TMP/bin"
+  set +e
+  PATH="$TMP/bin:/usr/bin:/bin" HATCH_TEST_CONTAINERS="hatch-backend-1" HATCH_TEST_LOG="$log" \
+    bash "$ROOT/scripts/reset-app-lock.sh" --yes >/dev/null 2>&1
+  status=$?
+  set -e
+  assert_eq 0 "$status" "easy-install container reset should succeed"
+  assert_contains "$(<"$log")" "docker exec hatch-backend-1 python" "reset should target hatch-backend-1"
+  assert_not_contains "$(<"$log")" "python3" "easy-install reset must not use host Python"
+}
+
+test_reset_targets_dev_container_name() {
+  local log=$TMP/dev-container.log status
+  make_stubs "$TMP/bin"
+  set +e
+  PATH="$TMP/bin:/usr/bin:/bin" HATCH_TEST_CONTAINERS="hatch-backend" HATCH_TEST_LOG="$log" \
+    bash "$ROOT/scripts/reset-app-lock.sh" --yes >/dev/null 2>&1
+  status=$?
+  set -e
+  assert_eq 0 "$status" "dev container reset should succeed"
+  assert_contains "$(<"$log")" "docker exec hatch-backend python" "reset should target hatch-backend"
+  assert_not_contains "$(<"$log")" "python3" "dev container reset must not use host Python"
+}
+
+test_reset_uses_host_path_when_no_container() {
+  local log=$TMP/no-container.log status
+  make_stubs "$TMP/bin"
+  set +e
+  PATH="$TMP/bin:/usr/bin:/bin" HATCH_TEST_CONTAINERS="" HATCH_TEST_LOG="$log" \
+    bash "$ROOT/scripts/reset-app-lock.sh" --yes >/dev/null 2>&1
+  status=$?
+  set -e
+  assert_eq 0 "$status" "host path should run when no container is present"
+  assert_contains "$(<"$log")" "python3" "host path should run Python"
+  assert_not_contains "$(<"$log")" "docker exec" "host path must not run docker exec"
+}
+
+test_reset_refuses_ambiguous_containers() {
+  local log=$TMP/ambiguous.log status output
+  make_stubs "$TMP/bin"
+  set +e
+  output=$(PATH="$TMP/bin:/usr/bin:/bin" HATCH_TEST_CONTAINERS=$'hatch-backend\nhatch-backend-1' HATCH_TEST_LOG="$log" \
+    bash "$ROOT/scripts/reset-app-lock.sh" --yes 2>&1)
+  status=$?
+  set -e
+  [ "$status" -ne 0 ] || fail "ambiguous containers should exit non-zero"
+  assert_contains "$output" "Multiple Hatch backend containers" "ambiguous containers should be reported"
+  assert_not_contains "$(<"$log")" "docker exec" "ambiguous containers must not run docker exec"
+  assert_not_contains "$(<"$log")" "python3" "ambiguous containers must not use host Python"
+}
+
 run_test() {
   local name=$1
   shift
@@ -122,6 +177,10 @@ run_test() {
   printf 'ok %d - %s\n' "$PASS_COUNT" "$name"
 }
 
+run_test "reset targets easy-install container name" test_reset_targets_easy_install_container_name
+run_test "reset targets dev container name" test_reset_targets_dev_container_name
+run_test "reset uses host path when no container" test_reset_uses_host_path_when_no_container
+run_test "reset refuses ambiguous containers" test_reset_refuses_ambiguous_containers
 run_test "docker path honours --yes" test_docker_path_honours_yes_without_prompt
 run_test "docker path prompts without --yes" test_docker_path_prompts_without_yes
 run_test "host path forwards --yes" test_host_path_forwards_yes
