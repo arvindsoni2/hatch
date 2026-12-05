@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, LockKeyhole } from "lucide-react";
 import {
+  ApiError,
   fetchLocales, fetchLocaleLegalFields, fetchLocaleBoards,
   APP_LOCK_QUERY_KEY, triggerAgent, getAppLockStatus, finalizeOnboarding,
   type LocaleSummary, type LocaleLegalField, type LocaleBoard, type PasswordPolicy,
@@ -400,8 +401,16 @@ export default function OnboardingPage() {
       sessionStorage.removeItem(FINALIZATION_ID_KEY);
       setStep(SUCCESS);
     } catch (caught: unknown) {
-      setPasswordConfigured(true);
-      setStep(PROTECT_WORKSPACE);
+      if (
+        caught instanceof ApiError
+        && caught.code === "password_not_configured"
+        && passwordRequired
+      ) {
+        setPasswordConfigured(false);
+        setStep(PROTECT_WORKSPACE);
+      } else {
+        setStep(REVIEW);
+      }
       setError(caught instanceof Error ? caught.message : "Profile finalization failed.");
     } finally {
       setSaving(false);
