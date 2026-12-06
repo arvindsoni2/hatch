@@ -23,6 +23,42 @@ function Assert-Contains {
     }
 }
 
+function Start-GitShim {
+    param([int]$FailExitCode = 0, [string]$FailOn = "")
+    $global:GitCalls = New-Object System.Collections.ArrayList
+    $global:GitFailExitCode = $FailExitCode
+    $global:GitFailOn = $FailOn
+    function global:git {
+        param([Parameter(ValueFromRemainingArguments = $true)][string[]]$GitArgs)
+        $line = $GitArgs -join " "
+        [void]$global:GitCalls.Add($line)
+        if ($global:GitFailOn -and $line -like "*$($global:GitFailOn)*") {
+            $global:LASTEXITCODE = $global:GitFailExitCode
+        } else {
+            $global:LASTEXITCODE = 0
+        }
+    }
+}
+
+function Stop-GitShim {
+    Remove-Item Function:\git -ErrorAction SilentlyContinue
+    Remove-Variable GitCalls, GitFailExitCode, GitFailOn -Scope Global -ErrorAction SilentlyContinue
+}
+
+function Start-DockerShim {
+    $global:DockerCalls = New-Object System.Collections.ArrayList
+    function global:docker {
+        param([Parameter(ValueFromRemainingArguments = $true)][string[]]$DockerArgs)
+        [void]$global:DockerCalls.Add(($DockerArgs -join " "))
+        $global:LASTEXITCODE = 0
+    }
+}
+
+function Stop-DockerShim {
+    Remove-Item Function:\docker -ErrorAction SilentlyContinue
+    Remove-Variable DockerCalls -Scope Global -ErrorAction SilentlyContinue
+}
+
 function Invoke-Test {
     param([string]$Name, [scriptblock]$Body)
     try {
@@ -190,7 +226,7 @@ Invoke-Test "accepts a vX.Y.Z HATCH_REF" {
 }
 
 Invoke-Test "rejects a branch or malformed HATCH_REF" {
-    foreach ($value in @("release-1", "v1.2", "v1.2.3-rc1", "main;calc")) {
+    foreach ($value in @("release-1", "v1.2", "v1.2.3-rc1", "main;calc", "V1.2.3")) {
         $message = $null
         try {
             Resolve-HatchRepoRef $value | Out-Null
@@ -210,6 +246,100 @@ Invoke-Test "defaults to main without HATCH_REF" {
         Assert-Equal "main" (Resolve-HatchRepoRef "") "An empty HATCH_REF should default to main."
     } finally {
         if ($oldRef) { $env:HATCH_REF = $oldRef } else { Remove-Item Env:\HATCH_REF -ErrorAction SilentlyContinue }
+    }
+}
+
+Invoke-Test "tag fresh install clones only the tag" {
+    $temp = Join-Path ([System.IO.Path]::GetTempPath()) "hatch-tag-clone-$([guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory -Force -Path $temp | Out-Null
+    $oldRef = $script:HatchInstaller.RepoRef
+    try {
+        $script:HatchInstaller.RepoRef = "v1.2.3"
+        Start-GitShim
+        Invoke-HatchGitCheckout -InstallDir $temp -LogPath (Join-Path $temp "install.log")
+        Assert-Equal 1 $global:GitCalls.Count "A fresh tag install should run one git command."
+        $expected = "clone --branch v1.2.3 --depth 1 $($script:HatchInstaller.RepoUrl) $temp"
+        Assert-Equal $expected $global:GitCalls[0] "A fresh tag install should clone only the requested tag."
+    } finally {
+        Stop-GitShim
+        $script:HatchInstaller.RepoRef = $oldRef
+        Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
+    }
+}
+
+Invoke-Test "tag existing install checks out instead of pulling" {
+    $temp = Join-Path ([System.IO.Path]::GetTempPath()) "hatch-tag-existing-$([guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory -Force -Path (Join-Path $temp ".git") | Out-Null
+    $oldRef = $script:HatchInstaller.RepoRef
+    try {
+        $script:HatchInstaller.RepoRef = "v1.2.3"
+        Start-GitShim
+        Invoke-HatchGitCheckout -InstallDir $temp -LogPath (Join-Path $temp "install.log")
+        Assert-Equal 2 $global:GitCalls.Count "An existing tag install should fetch and check out."
+        Assert-True ($global:GitCalls[0] -like "*-C $temp fetch --tags --force origin") "The existing install should fetch tags."
+        Assert-True ($global:GitCalls[1] -like "*-C $temp checkout --detach v1.2.3") "The existing install should check out the tag."
+        Assert-Equal 0 @($global:GitCalls | Where-Object { $_ -like "*pull*" }).Count "A tag install must not pull."
+    } finally {
+        Stop-GitShim
+        $script:HatchInstaller.RepoRef = $oldRef
+        Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
+    }
+}
+
+Invoke-Test "failed tag checkout stops the install" {
+    $temp = Join-Path ([System.IO.Path]::GetTempPath()) "hatch-tag-fail-$([guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory -Force -Path (Join-Path $temp ".git") | Out-Null
+    $oldRef = $script:HatchInstaller.RepoRef
+    $message = $null
+    try {
+        $script:HatchInstaller.RepoRef = "v1.2.3"
+        Start-GitShim -FailExitCode 128 -FailOn "checkout"
+        Start-DockerShim
+        try {
+            Invoke-HatchInstall -InstallDir $temp -Mode "AiLater" -BackendProfile "core" -LogPath (Join-Path $temp "install.log")
+        } catch {
+            $message = $_.Exception.Message
+        }
+        Assert-Equal "Could not check out v1.2.3. Check that the release tag exists." $message "Checkout failure should stop the install."
+        Assert-Equal 2 $global:GitCalls.Count "Nothing should run after the failed checkout."
+        Assert-Equal 0 $global:DockerCalls.Count "Docker must not run after a failed checkout."
+    } finally {
+        Stop-GitShim
+        Stop-DockerShim
+        $script:HatchInstaller.RepoRef = $oldRef
+        Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
+    }
+}
+
+Invoke-Test "HATCH_REF reaches the installer" {
+    $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) "hatch-ref-install-$([guid]::NewGuid().ToString('N'))"
+    $hatchHomePath = Join-Path $tempRoot "home"
+    $install = Join-Path $tempRoot "install"
+    New-Item -ItemType Directory -Force -Path $hatchHomePath | Out-Null
+    $oldHome = $env:HATCH_HOME
+    $oldRef = $env:HATCH_REF
+    $oldTestMode = $env:HATCH_INSTALL_TEST_MODE
+    try {
+        $env:HATCH_HOME = $hatchHomePath
+        $env:HATCH_REF = "v1.2.3"
+        Remove-Item Env:\HATCH_INSTALL_TEST_MODE -ErrorAction SilentlyContinue
+        Start-Process -FilePath "pwsh" -ArgumentList @(
+            "-NoLogo", "-NoProfile", "-File", (Join-Path $RepoRoot "install.ps1"),
+            "-CheckOnly", "-NonInteractive", "-Json",
+            "-InstallDir", $install,
+            "-Mode", "ai-later",
+            "-BackendProfile", "core"
+        ) -Wait -NoNewWindow | Out-Null
+        $statePath = Join-Path $hatchHomePath "installer\state.json"
+        Assert-True (Test-Path $statePath) "CheckOnly should write installer state."
+        $state = Get-Content $statePath -Raw | ConvertFrom-Json
+        Assert-Equal "v1.2.3" $state.installer_ref "Installer state should report the HATCH_REF used."
+        Assert-True (-not (Test-Path $install)) "CheckOnly must not clone the install directory."
+    } finally {
+        if ($oldHome) { $env:HATCH_HOME = $oldHome } else { Remove-Item Env:\HATCH_HOME -ErrorAction SilentlyContinue }
+        if ($oldRef) { $env:HATCH_REF = $oldRef } else { Remove-Item Env:\HATCH_REF -ErrorAction SilentlyContinue }
+        if ($oldTestMode) { $env:HATCH_INSTALL_TEST_MODE = $oldTestMode } else { Remove-Item Env:\HATCH_INSTALL_TEST_MODE -ErrorAction SilentlyContinue }
+        Remove-Item -Recurse -Force $tempRoot -ErrorAction SilentlyContinue
     }
 }
 

@@ -558,11 +558,9 @@ function Get-HatchComposeArgsForBackendProfile {
     return $args
 }
 
-function Invoke-HatchInstall {
+function Invoke-HatchGitCheckout {
     param(
         [string]$InstallDir,
-        [string]$Mode,
-        [string]$BackendProfile,
         [string]$LogPath
     )
     $repoRef = $script:HatchInstaller.RepoRef
@@ -573,23 +571,38 @@ function Invoke-HatchInstall {
             Write-Info "Checking out release tag $repoRef"
             Write-HatchInstallerLog $LogPath "git -C $InstallDir fetch --tags --force origin"
             git -C $InstallDir fetch --tags --force origin
+            if ($LASTEXITCODE -ne 0) { throw "git fetch failed with exit code $LASTEXITCODE." }
             Write-HatchInstallerLog $LogPath "git -C $InstallDir checkout --detach $repoRef"
             git -C $InstallDir checkout --detach $repoRef
+            if ($LASTEXITCODE -ne 0) { throw "Could not check out $repoRef. Check that the release tag exists." }
         } else {
             Write-HatchInstallerLog $LogPath "git -C $InstallDir pull --ff-only"
             git -C $InstallDir pull --ff-only
+            if ($LASTEXITCODE -ne 0) { throw "git pull failed with exit code $LASTEXITCODE." }
         }
     } else {
         if ($isTag) {
             Write-Info "Cloning Hatch release $repoRef to $InstallDir"
             Write-HatchInstallerLog $LogPath "git clone --branch $repoRef --depth 1 $($script:HatchInstaller.RepoUrl) $InstallDir"
             git clone --branch $repoRef --depth 1 $script:HatchInstaller.RepoUrl $InstallDir
+            if ($LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE." }
         } else {
             Write-Info "Cloning Hatch to $InstallDir"
             Write-HatchInstallerLog $LogPath "git clone $($script:HatchInstaller.RepoUrl) $InstallDir"
             git clone $script:HatchInstaller.RepoUrl $InstallDir
+            if ($LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE." }
         }
     }
+}
+
+function Invoke-HatchInstall {
+    param(
+        [string]$InstallDir,
+        [string]$Mode,
+        [string]$BackendProfile,
+        [string]$LogPath
+    )
+    Invoke-HatchGitCheckout -InstallDir $InstallDir -LogPath $LogPath
 
     Set-Location $InstallDir
     $hatchHome = Get-HatchHome

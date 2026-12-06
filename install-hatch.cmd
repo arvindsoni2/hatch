@@ -4,7 +4,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 set "HATCH_REPO_OWNER=arvindsoni2"
 set "HATCH_REPO_NAME=hatch"
 if not defined HATCH_REF set "HATCH_REF=main"
-set "HATCH_REPO_REF=%HATCH_REF%"
+set "HATCH_REPO_REF=!HATCH_REF!"
 set "HATCH_SCRIPT=install.ps1"
 set "SCRIPT_DIR=%~dp0"
 set "LOCAL_SCRIPT=%SCRIPT_DIR%%HATCH_SCRIPT%"
@@ -30,7 +30,7 @@ if %errorlevel%==0 (
   )
 )
 
-"%POWERSHELL_EXE%" -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ref = $env:HATCH_REPO_REF; if ($ref -cne 'main' -and $ref -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { [Console]::Error.WriteLine('Invalid HATCH_REF ' + [char]34 + $ref + [char]34 + '. Use main or vX.Y.Z.'); exit 8 }"
+"%POWERSHELL_EXE%" -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ref = $env:HATCH_REPO_REF; if ($ref -cne 'main' -and $ref -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { [Console]::Error.WriteLine('Invalid HATCH_REF ' + [char]34 + $ref + [char]34 + '. Use main or vX.Y.Z.'); exit 8 }"
 if not !errorlevel!==0 (
   if "%LAUNCHED_FROM_EXPLORER%"=="1" pause
   exit /b 8
