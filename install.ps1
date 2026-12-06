@@ -62,6 +62,14 @@ function Write-Ok { param([string]$Message) Write-Host "[hatch] $Message" -Foreg
 function Write-Warn { param([string]$Message) Write-Host "[hatch] $Message" -ForegroundColor Yellow }
 function Write-FailMessage { param([string]$Message) Write-Host "[hatch] $Message" -ForegroundColor Red }
 
+function Resolve-HatchRepoRef {
+    param([string]$Value)
+    if ([string]::IsNullOrWhiteSpace($Value)) { return "main" }
+    if ($Value -ceq "main") { return "main" }
+    if ($Value -cmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { return $Value }
+    throw ('Invalid HATCH_REF "' + $Value + '". Use main or vX.Y.Z.')
+}
+
 function Resolve-HatchInstallMode {
     param([string]$Value)
     if ([string]::IsNullOrWhiteSpace($Value)) { return "AiLater" }
@@ -557,14 +565,30 @@ function Invoke-HatchInstall {
         [string]$BackendProfile,
         [string]$LogPath
     )
+    $repoRef = $script:HatchInstaller.RepoRef
+    $isTag = $repoRef -ne "main"
     if (Test-Path (Join-Path $InstallDir ".git")) {
         Write-Info "Updating the existing managed install at $InstallDir"
-        Write-HatchInstallerLog $LogPath "git -C $InstallDir pull --ff-only"
-        git -C $InstallDir pull --ff-only
+        if ($isTag) {
+            Write-Info "Checking out release tag $repoRef"
+            Write-HatchInstallerLog $LogPath "git -C $InstallDir fetch --tags --force origin"
+            git -C $InstallDir fetch --tags --force origin
+            Write-HatchInstallerLog $LogPath "git -C $InstallDir checkout --detach $repoRef"
+            git -C $InstallDir checkout --detach $repoRef
+        } else {
+            Write-HatchInstallerLog $LogPath "git -C $InstallDir pull --ff-only"
+            git -C $InstallDir pull --ff-only
+        }
     } else {
-        Write-Info "Cloning Hatch to $InstallDir"
-        Write-HatchInstallerLog $LogPath "git clone $($script:HatchInstaller.RepoUrl) $InstallDir"
-        git clone $script:HatchInstaller.RepoUrl $InstallDir
+        if ($isTag) {
+            Write-Info "Cloning Hatch release $repoRef to $InstallDir"
+            Write-HatchInstallerLog $LogPath "git clone --branch $repoRef --depth 1 $($script:HatchInstaller.RepoUrl) $InstallDir"
+            git clone --branch $repoRef --depth 1 $script:HatchInstaller.RepoUrl $InstallDir
+        } else {
+            Write-Info "Cloning Hatch to $InstallDir"
+            Write-HatchInstallerLog $LogPath "git clone $($script:HatchInstaller.RepoUrl) $InstallDir"
+            git clone $script:HatchInstaller.RepoUrl $InstallDir
+        }
     }
 
     Set-Location $InstallDir
@@ -628,6 +652,7 @@ if ($env:HATCH_INSTALL_TEST_MODE -eq "1") {
 }
 
 try {
+    $script:HatchInstaller.RepoRef = Resolve-HatchRepoRef $env:HATCH_REF
     $resolvedMode = Resolve-HatchInstallMode $Mode
     $resolvedProfile = Resolve-HatchBackendProfile $BackendProfile
 } catch {
@@ -638,7 +663,7 @@ try {
 $installerDir = Get-HatchInstallerDir -HatchHome (Get-HatchHome)
 New-Item -ItemType Directory -Force -Path $installerDir | Out-Null
 $logPath = Join-Path $installerDir "install.log"
-Write-HatchInstallerLog $logPath "Installer started. Mode=$resolvedMode BackendProfile=$resolvedProfile CheckOnly=$CheckOnly Resume=$Resume"
+Write-HatchInstallerLog $logPath "Installer started. Ref=$($script:HatchInstaller.RepoRef) Mode=$resolvedMode BackendProfile=$resolvedProfile CheckOnly=$CheckOnly Resume=$Resume"
 
 try {
     if ($Resume) {

@@ -171,9 +171,46 @@ Invoke-Test "bootstrap cmd exists and declares local-or-remote pinned source con
     Assert-True (Test-Path $path) "install-hatch.cmd should exist."
     $content = Get-Content $path -Raw
     Assert-True ($content -match "HATCH_REPO_REF") "Bootstrapper should centralise the repository reference."
+    Assert-True ($content -match "HATCH_REF") "Bootstrapper should read HATCH_REF."
+    Assert-True ($content -match "Invalid HATCH_REF") "Bootstrapper should validate HATCH_REF before download."
     Assert-True ($content -match "install.ps1") "Bootstrapper should launch install.ps1."
     Assert-True ($content -match "pwsh.exe") "Bootstrapper should prefer PowerShell 7 when available."
     Assert-True ($content -match "powershell.exe") "Bootstrapper should fall back to Windows PowerShell 5.1."
+}
+
+Invoke-Test "accepts a vX.Y.Z HATCH_REF" {
+    $oldRef = $env:HATCH_REF
+    try {
+        $env:HATCH_REF = "v1.2.3"
+        Assert-Equal "v1.2.3" (Resolve-HatchRepoRef $env:HATCH_REF) "A release tag should be accepted."
+        Assert-Equal "main" (Resolve-HatchRepoRef "main") "An explicit main ref should keep the default."
+    } finally {
+        if ($oldRef) { $env:HATCH_REF = $oldRef } else { Remove-Item Env:\HATCH_REF -ErrorAction SilentlyContinue }
+    }
+}
+
+Invoke-Test "rejects a branch or malformed HATCH_REF" {
+    foreach ($value in @("release-1", "v1.2", "v1.2.3-rc1", "main;calc")) {
+        $message = $null
+        try {
+            Resolve-HatchRepoRef $value | Out-Null
+        } catch {
+            $message = $_.Exception.Message
+        }
+        Assert-True ($null -ne $message) "HATCH_REF '$value' should be rejected."
+        Assert-Equal ('Invalid HATCH_REF "' + $value + '". Use main or vX.Y.Z.') $message "HATCH_REF '$value' should report the invalid reference."
+    }
+}
+
+Invoke-Test "defaults to main without HATCH_REF" {
+    $oldRef = $env:HATCH_REF
+    try {
+        Remove-Item Env:\HATCH_REF -ErrorAction SilentlyContinue
+        Assert-Equal "main" (Resolve-HatchRepoRef $env:HATCH_REF) "An unset HATCH_REF should default to main."
+        Assert-Equal "main" (Resolve-HatchRepoRef "") "An empty HATCH_REF should default to main."
+    } finally {
+        if ($oldRef) { $env:HATCH_REF = $oldRef } else { Remove-Item Env:\HATCH_REF -ErrorAction SilentlyContinue }
+    }
 }
 
 Invoke-Test "hatch.ps1 resolves CLI from managed install config instead of wrapper directory only" {

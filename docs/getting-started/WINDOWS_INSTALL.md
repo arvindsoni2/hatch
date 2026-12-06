@@ -22,6 +22,19 @@ Advanced terminal users may run:
 .\install-hatch.cmd -Mode cloud -BackendProfile core
 ```
 
+## Install A Tagged Release
+
+Set `HATCH_REF` to a release tag before running the installer. Tags use the `vX.Y.Z` form, for example:
+
+```powershell
+$env:HATCH_REF = "v0.30.0"
+.\install-hatch.cmd
+```
+
+Without `HATCH_REF`, the installer uses `main`. The bootstrapper downloads `install.ps1` and the managed checkout from the same reference. A branch or malformed value exits with code `8` and `Invalid HATCH_REF "<value>". Use main or vX.Y.Z.`
+
+For an existing managed install, the tag installer fetches the release tags and checks out the requested tag. A fresh tag install clones only that tag.
+
 ## Readiness Report
 
 The installer checks all applicable prerequisites before stopping. Each check has one status:
