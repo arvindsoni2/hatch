@@ -109,6 +109,9 @@ describe("onboarding AI-later copy (F4)", () => {
       "href",
       "/settings/ai",
     );
+    expect(screen.getByText(/Scout will scan 0 uk boards once AI is set up/i)).toBeInTheDocument();
+    expect(screen.queryByText(/right now/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Set up later (No AI)")).toBeInTheDocument();
     expect(screen.queryByText("Scout agent running")).not.toBeInTheDocument();
   });
 
@@ -122,6 +125,7 @@ describe("onboarding AI-later copy (F4)", () => {
     await clickButton(/finish setup/i);
 
     expect(await screen.findByText("Scout agent running")).toBeInTheDocument();
+    expect(screen.getByText(/Scout is scanning 0 uk boards right now/i)).toBeInTheDocument();
     expect(screen.queryByText("Scout starts after you set up AI")).not.toBeInTheDocument();
   });
 
@@ -141,6 +145,7 @@ describe("onboarding AI-later copy (F4)", () => {
     renderPage();
 
     expect(await screen.findByRole("button", { name: "Finish setup" })).toBeInTheDocument();
+    expect(screen.getByText("Check what Hatch will save, then finish setup.")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Continue to protect workspace" }),
     ).not.toBeInTheDocument();

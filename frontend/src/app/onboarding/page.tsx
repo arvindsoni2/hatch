@@ -589,6 +589,7 @@ export default function OnboardingPage() {
               providerName={setupIntent?.ai_mode === "none" ? "No AI" : llm.provider}
               enabledBoardsCount={enabledBoards.size}
               scoutAccepted={scoutAccepted}
+              aiDeferred={aiDeferred}
               onDashboard={() => router.push("/?firstRun=true")}
             />
           )}

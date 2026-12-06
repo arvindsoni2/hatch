@@ -88,3 +88,61 @@ Documentation validation passed.
 $ git diff --check
 exit 0
 ```
+
+## Repair cycle 1
+
+Review findings: the refused-trigger success screen still said Scout was scanning “right now”, and its Engine row showed `llamacpp` because `providerName` came from a null restored intent. The review subtitle also promised a password step that was not shown.
+
+### Changes
+
+- `ScreenSuccess` now takes `aiDeferred`.
+  - Accepted trigger: “Scout is scanning N <market> boards right now. Matches will land in your inbox. You approve before anything goes out.”
+  - Refused trigger: “Scout will scan N <market> boards once AI is set up. You approve before anything goes out.”
+  - Engine row: “Set up later (No AI)” when `aiDeferred`, otherwise the existing provider value.
+- `page.tsx` passes the existing `aiDeferred` value to `ScreenSuccess`.
+- `StepReview` shows the workspace-protection subtitle only when `passwordRequired`; otherwise “Check what Hatch will save, then finish setup.”
+- `ai-later-copy.test.tsx` now asserts the refused sentence, the absence of “right now”, the AI-later Engine row, the accepted “right now” sentence, and the no-password subtitle.
+
+### Checks
+
+```text
+$ npx vitest run src/__tests__/onboarding/
+Test Files  2 passed (2)
+     Tests  7 passed (7)
+
+$ npx vitest run
+Test Files  125 passed (125)
+     Tests  781 passed (781)
+
+$ npm run lint
+✖ 1 problem (0 errors, 1 warning)
+# existing react-hooks/exhaustive-deps warning in AnswerTimer.tsx
+
+$ npm run type-check
+exit 0
+
+$ npm run build
+✓ Compiled successfully
+exit 0
+```
+
+### Retaken screenshots
+
+Production build on spare port `3101` with mocked API routes, 390 px, both themes, under `/tmp/opencode/f4-shots-repair/`:
+
+- `light-390-review.png`
+- `light-390-success-refused.png`
+- `light-390-success-accepted.png`
+- `dark-390-review.png`
+- `dark-390-success-refused.png`
+- `dark-390-success-accepted.png`
+
+The review images show “Check what Hatch will save, then finish setup.” and “Finish setup”. The refused success images show the “once AI is set up” sentence and Engine “Set up later (No AI)”, with no “right now”. The accepted images keep the “right now” sentence.
+
+```text
+$ python scripts/check_docs.py
+Documentation validation passed.
+
+$ git diff --check
+exit 0
+```

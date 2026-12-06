@@ -14,12 +14,13 @@ interface ScreenSuccessProps {
   providerName: string;
   enabledBoardsCount: number;
   scoutAccepted: boolean;
+  aiDeferred: boolean;
   onDashboard: () => void;
 }
 
 export function ScreenSuccess({
   candidate, selectedLocale, locales, targetRolesCount,
-  minRate, providerName, enabledBoardsCount, scoutAccepted, onDashboard,
+  minRate, providerName, enabledBoardsCount, scoutAccepted, aiDeferred, onDashboard,
 }: ScreenSuccessProps) {
   const locale = locales.find((l) => l.id === selectedLocale);
   const localeName = locale?.name ?? selectedLocale;
@@ -43,8 +44,11 @@ export function ScreenSuccess({
         </h1>
 
         <p className="text-[14px] leading-[1.5] text-[var(--text-dim)] mb-4">
-          Scout is scanning {enabledBoardsCount} {localeName} board{enabledBoardsCount !== 1 ? "s" : ""} right now.
-          Matches will land in your inbox. You approve before anything goes out.
+          {scoutAccepted
+            ? <>Scout is scanning {enabledBoardsCount} {localeName} board{enabledBoardsCount !== 1 ? "s" : ""} right now.
+              Matches will land in your inbox. You approve before anything goes out.</>
+            : <>Scout will scan {enabledBoardsCount} {localeName} board{enabledBoardsCount !== 1 ? "s" : ""} once AI is set up.
+              You approve before anything goes out.</>}
         </p>
 
         {/* Live indicator */}
@@ -72,7 +76,7 @@ export function ScreenSuccess({
           { k: "Profile",  v: `${candidate.name || "Not provided"} - ${candidate.title || "Not provided"}` },
           { k: "Market",   v: `${localeFlag} ${localeName} - ${targetRolesCount} title${targetRolesCount !== 1 ? "s" : ""}` },
           { k: "Pay",      v: minRate ? `${currency} ${minRate}+ ${rateType}` : "Not provided" },
-          { k: "Engine",   v: providerName },
+          { k: "Engine",   v: aiDeferred ? "Set up later (No AI)" : providerName },
         ].map(({ k, v }) => (
           <div key={k} className="flex items-start gap-3 px-3.5 py-3 border-b border-[var(--border)] last:border-b-0">
             <span className="text-[12px] text-[var(--text-muted)] w-[88px] flex-shrink-0 pt-px">{k}</span>

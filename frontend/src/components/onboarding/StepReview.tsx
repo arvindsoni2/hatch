@@ -64,7 +64,9 @@ export function StepReview({
         Review your setup
       </h1>
       <p className="mb-5 text-[14px] leading-relaxed text-[var(--text-dim)]">
-        Check what Hatch will save. Next, protect the workspace and finalize this profile.
+        {passwordRequired
+          ? "Check what Hatch will save. Next, protect the workspace and finalize this profile."
+          : "Check what Hatch will save, then finish setup."}
       </p>
 
       {warnings.length > 0 && (
