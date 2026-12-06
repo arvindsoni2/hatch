@@ -105,6 +105,7 @@ export default function OnboardingPage() {
   const [rolesSkipped, setRolesSkipped] = useState(false);
   const [skillsSkipped, setSkillsSkipped] = useState(false);
   const [aiSetupLater, setAiSetupLater] = useState(false);
+  const [scoutAccepted, setScoutAccepted] = useState(false);
   const [passwordRequired, setPasswordRequired] = useState(false);
   const [passwordConfigured, setPasswordConfigured] = useState(false);
   const [passwordPolicy, setPasswordPolicy] = useState<PasswordPolicy | undefined>();
@@ -396,7 +397,7 @@ export default function OnboardingPage() {
         throw new Error("The backend did not confirm onboarding completion.");
       }
       await queryClient.invalidateQueries({ queryKey: APP_LOCK_QUERY_KEY });
-      await triggerAgent("scout").catch(() => {});
+      setScoutAccepted(await triggerAgent("scout").then(() => true).catch(() => false));
       sessionStorage.removeItem(ONBOARDING_STORAGE_KEY);
       sessionStorage.removeItem(FINALIZATION_ID_KEY);
       setStep(SUCCESS);
@@ -438,6 +439,7 @@ export default function OnboardingPage() {
   const currentLocale = locales.find((locale) => locale.id === selectedLocale);
   const formStep = step >= ABOUT && step <= EXPERIENCE ? step : 0;
   const warnings = getOnboardingWarnings(validationState);
+  const aiDeferred = aiSetupLater || experienceChoice.aiMode === "ai-later";
 
   return (
     <div
@@ -567,6 +569,8 @@ export default function OnboardingPage() {
               skills={skills}
               domains={domains}
               llm={llm}
+              aiDeferred={aiDeferred}
+              passwordRequired={passwordRequired}
               enabledBoardsCount={enabledBoards.size}
               totalBoardsCount={boards.length}
               warnings={warnings}
@@ -584,6 +588,7 @@ export default function OnboardingPage() {
               minRate={compensation.min_rate}
               providerName={setupIntent?.ai_mode === "none" ? "No AI" : llm.provider}
               enabledBoardsCount={enabledBoards.size}
+              scoutAccepted={scoutAccepted}
               onDashboard={() => router.push("/?firstRun=true")}
             />
           )}

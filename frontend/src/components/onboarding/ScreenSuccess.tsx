@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Check } from "lucide-react";
 import type { CandidateData } from "./StepAboutYou";
 import type { LocaleSummary } from "@/lib/api";
@@ -12,12 +13,13 @@ interface ScreenSuccessProps {
   minRate: number;
   providerName: string;
   enabledBoardsCount: number;
+  scoutAccepted: boolean;
   onDashboard: () => void;
 }
 
 export function ScreenSuccess({
   candidate, selectedLocale, locales, targetRolesCount,
-  minRate, providerName, enabledBoardsCount, onDashboard,
+  minRate, providerName, enabledBoardsCount, scoutAccepted, onDashboard,
 }: ScreenSuccessProps) {
   const locale = locales.find((l) => l.id === selectedLocale);
   const localeName = locale?.name ?? selectedLocale;
@@ -46,13 +48,22 @@ export function ScreenSuccess({
         </p>
 
         {/* Live indicator */}
-        <span
-          className="inline-flex items-center gap-1.5 text-[12px] text-[var(--success)] px-3 py-1.5 rounded-full"
-          style={{ background: "var(--success-soft)" }}
-        >
-          <span className="w-[7px] h-[7px] rounded-full ob-blink" style={{ background: "var(--success)" }} />
-          Scout agent running
-        </span>
+        {scoutAccepted ? (
+          <span
+            className="inline-flex items-center gap-1.5 text-[12px] text-[var(--success)] px-3 py-1.5 rounded-full"
+            style={{ background: "var(--success-soft)" }}
+          >
+            <span className="w-[7px] h-[7px] rounded-full ob-blink" style={{ background: "var(--success)" }} />
+            Scout agent running
+          </span>
+        ) : (
+          <Link
+            href="/settings/ai"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] text-[var(--accent)] transition-colors hover:bg-[var(--surface-2)]"
+          >
+            Scout starts after you set up AI
+          </Link>
+        )}
       </div>
 
       {/* Summary */}

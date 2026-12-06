@@ -23,6 +23,8 @@ interface StepReviewProps {
   skills: SkillsData;
   domains: DomainsData;
   llm: LLMData;
+  aiDeferred?: boolean;
+  passwordRequired?: boolean;
   enabledBoardsCount: number;
   totalBoardsCount: number;
   warnings: string[];
@@ -42,8 +44,8 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export function StepReview({
   candidate, selectedLocale, locales, search, locations, compensation,
-  legalPreferences, skills, domains, llm, enabledBoardsCount, totalBoardsCount,
-  warnings, error, saving, onFinish,
+  legalPreferences, skills, domains, llm, aiDeferred = false, passwordRequired = true,
+  enabledBoardsCount, totalBoardsCount, warnings, error, saving, onFinish,
 }: StepReviewProps) {
   const localeName = locales.find((locale) => locale.id === selectedLocale)?.name ?? selectedLocale;
   const location = locations[0];
@@ -92,7 +94,7 @@ export function StepReview({
         <Row label="Eligibility" value={eligibility} />
         <Row label="Core skills" value={skills.primary.join(", ") || "Add later"} />
         <Row label="Domains" value={domains.preferred.join(", ") || "No preference"} />
-        <Row label="AI provider" value={`${llm.provider} - ${llm.primary_model}`} />
+        <Row label="AI provider" value={aiDeferred ? "Set up later (No AI)" : `${llm.provider} - ${llm.primary_model}`} />
         <Row label="Job boards" value={`${enabledBoardsCount} of ${totalBoardsCount} enabled`} />
       </dl>
 
@@ -118,7 +120,7 @@ export function StepReview({
       >
         {saving
           ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving setup choices...</>
-          : <><Rocket className="h-4 w-4" /> Continue to protect workspace</>}
+          : <><Rocket className="h-4 w-4" /> {passwordRequired ? "Continue to protect workspace" : "Finish setup"}</>}
       </Button>
     </section>
   );
