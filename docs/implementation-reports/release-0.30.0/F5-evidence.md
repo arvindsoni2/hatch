@@ -104,3 +104,53 @@ $ git diff --name-only 97fc8c5..HEAD -- scripts/tests/test_podman_support.py scr
 ```
 
 The working tree also has no changes to either RED test file.
+
+## Repair cycle 1
+
+Review finding: with the Podman socket down, `record_container_engine()` replaced a recorded `podman-rootless` with `docker`, so the next `hatch start` dropped the keep-id override.
+
+### Changes
+
+- `record_container_engine()` now checks `docker_running()` first. When the runtime is down it returns the recorded engine (or `docker` when none is recorded) and leaves `install.json` unchanged. `hatch doctor` prints `Container engine: <value> (not checked: container engine not running)` in that case.
+- `foreign_owned_paths()` and the shell `find_foreign_owned_paths` now return only the top-most foreign path and do not descend into a foreign directory.
+- A failed `podman unshare chown` in `hatch doctor` prints `Ownership repair failed; run the command above manually and check for files owned by root.` and exits non-zero. The installer distinguishes a declined repair from a failed chown and names the command on failure.
+- `Callable` now comes from `collections.abc`.
+
+New tests in `scripts/tests/test_podman_doctor.py`:
+
+- `test_record_container_engine_keeps_recorded_engine_when_runtime_is_down`
+- `test_record_container_engine_returns_docker_when_nothing_recorded`
+- `test_record_container_engine_updates_when_runtime_is_up`
+- `test_doctor_marks_engine_unchecked_when_runtime_is_down`
+- `test_foreign_owned_paths_lists_only_top_most_directory`
+- `test_doctor_reports_failed_ownership_repair`
+
+### Checks after the repair
+
+```text
+$ python -m pytest -q scripts/tests
+138 passed in 1.21s
+
+$ bash scripts/tests/test_podman_installer.sh
+5 passed, 0 failed
+
+$ bash scripts/tests/test_linux_installer.sh
+ok 25 - non-interactive Local remains pending without download
+1..25
+```
+
+```text
+$ shellcheck -S warning install.sh scripts/installer/*.sh scripts/tests/*.sh
+exit 0
+
+$ python scripts/check_docs.py
+Documentation validation passed.
+
+$ git diff --check
+exit 0
+
+$ git diff --name-only 97fc8c5..HEAD -- scripts/tests/test_podman_support.py scripts/tests/test_podman_installer.sh
+(no output)
+```
+
+The module checksum block in `install.sh` was regenerated after the `docker.sh` change.

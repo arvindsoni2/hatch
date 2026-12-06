@@ -185,6 +185,6 @@ find_foreign_owned_paths() {
   uid=$(id -u)
   for root in "$@"; do
     [ -d "$root" ] || continue
-    find "$root" -xdev ! -user "$uid" -print0 2>/dev/null || true
+    find "$root" -xdev ! -user "$uid" -prune -print0 2>/dev/null || true
   done
 }

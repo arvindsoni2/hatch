@@ -35,7 +35,7 @@ INSTALLER_LIB_BASE_URL=${HATCH_INSTALLER_LIB_BASE_URL:-$INSTALLER_BASE_URL/scrip
 MODULE_CHECKSUMS="
 common.sh=100804243e8966129d3e5dd6af6f0b6c0779551e08145665837d074f55ed71d1
 platform.sh=9588dc3888f22ec7085dffbcc7ee29eb957dd8ca8c27dfb7485f65bd7a5b1be1
-docker.sh=2506d8f750a95430f4dc053724de2a74c39534c88df37d98da66c8c82d5fa9d9
+docker.sh=39fdc7914ddb84701d40d5444283a897a6894ebd2e967e1d13b88935c2d36bce
 preflight.sh=1b1d7fa9bd3b06cb3f287fc8856f4f5f4642db85a118f11a547da14ae89224a8
 state.sh=05439a53f0c9c10832344ba89b73f51858e93c20ef754c66175fe80f8965f842
 "
@@ -202,7 +202,7 @@ compose_files() {
 
 repair_podman_ownership() {
   local -a foreign=()
-  local path
+  local path repair_command
   while IFS= read -r -d '' path; do
     foreign+=("$path")
   done < <(find_foreign_owned_paths \
@@ -212,16 +212,18 @@ repair_podman_ownership() {
     return 0
   fi
 
+  repair_command=$(printf 'podman unshare chown -R 0:0'; printf ' %q' "${foreign[@]}")
   say "Files left by an earlier rootless Podman install are not owned by $(id -un)."
   printf '  %s\n' "${foreign[@]}" >&2
-  printf '[hatch] Run: podman unshare chown -R 0:0' >&2
-  printf ' %q' "${foreign[@]}" >&2
-  printf '\n' >&2
+  say "Run: $repair_command"
 
   if [ "$ASSUME_YES" != true ]; then
     prompt_yes 'Repair ownership of these files?' || return 1
   fi
-  podman unshare chown -R 0:0 "${foreign[@]}"
+  if ! podman unshare chown -R 0:0 "${foreign[@]}"; then
+    say "Ownership repair failed; run: $repair_command"
+    return 2
+  fi
 }
 
 write_install_config() {
@@ -510,8 +512,15 @@ fi
 
 compose_files
 if [ "$CONTAINER_ENGINE" = podman-rootless ]; then
-  repair_podman_ownership || finish_failure "$EXIT_PREREQUISITE" docker podman.ownership_required \
-    "Repair the Podman file ownership before Hatch can start, or rerun with --yes to allow the repair."
+  repair_status=0
+  repair_podman_ownership || repair_status=$?
+  if [ "$repair_status" -eq 2 ]; then
+    finish_failure "$EXIT_PREREQUISITE" docker podman.ownership_repair_failed \
+      "Podman ownership repair failed; run podman unshare chown -R 0:0 manually, then retry."
+  elif [ "$repair_status" -ne 0 ]; then
+    finish_failure "$EXIT_PREREQUISITE" docker podman.ownership_required \
+      "Repair the Podman file ownership before Hatch can start, or rerun with --yes to allow the repair."
+  fi
 fi
 if ! resume_skip_phase compose_started; then
   mark_phase compose_started running

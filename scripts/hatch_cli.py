@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 import getpass
 import hashlib
 import json
@@ -19,7 +20,7 @@ import urllib.request
 from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 HATCH_HOME_INPUT = Path(os.getenv("HATCH_HOME", Path.home() / ".hatch")).expanduser()
@@ -290,13 +291,23 @@ def detect_container_engine() -> str:
 
 
 def record_container_engine() -> str:
-    engine = detect_container_engine()
     install = read_json(INSTALL_PATH, {})
+    recorded = install.get("container_engine") if isinstance(install, dict) else None
+    if not docker_running():
+        return recorded if isinstance(recorded, str) and recorded else "docker"
+    engine = detect_container_engine()
     if not isinstance(install, dict):
         install = {}
     install["container_engine"] = engine
     write_json(INSTALL_PATH, install)
     return engine
+
+
+def _is_foreign_owned(path: Path, uid: int) -> bool:
+    try:
+        return path.lstat().st_uid != uid
+    except OSError:
+        return False
 
 
 def foreign_owned_paths() -> list[Path]:
@@ -307,14 +318,23 @@ def foreign_owned_paths() -> list[Path]:
     for base in (ROOT / "data", CONFIG_DIR, PROBE_DIR, MODELS_DIR):
         if not base.exists():
             continue
+        if _is_foreign_owned(base, uid):
+            found.append(base)
+            continue
         for current, directories, files in os.walk(base):
-            for name in (*directories, *files):
-                path = Path(current) / name
-                try:
-                    if path.lstat().st_uid != uid:
-                        found.append(path)
-                except OSError:
-                    continue
+            current_path = Path(current)
+            kept: list[str] = []
+            for name in directories:
+                path = current_path / name
+                if _is_foreign_owned(path, uid):
+                    found.append(path)
+                else:
+                    kept.append(name)
+            directories[:] = kept
+            for name in files:
+                path = current_path / name
+                if _is_foreign_owned(path, uid):
+                    found.append(path)
     return found
 
 
@@ -973,11 +993,13 @@ def cmd_capabilities_disable(args: argparse.Namespace) -> None:
 
 
 def cmd_doctor(args: argparse.Namespace) -> None:
+    running = docker_running()
     engine = record_container_engine()
-    print(f"Container engine: {engine}")
+    suffix = "" if running else " (not checked: container engine not running)"
+    print(f"Container engine: {engine}{suffix}")
     checks = {
         "Docker installed": shutil.which("docker") is not None,
-        "Docker running": docker_running(),
+        "Docker running": running,
         "Docker Compose": compose_available(),
         "Install directory": ROOT.exists(),
         "Config directory": CONFIG_DIR.exists(),
@@ -1005,7 +1027,14 @@ def cmd_doctor(args: argparse.Namespace) -> None:
                 except EOFError:
                     approved = False
             if approved:
-                repair_ownership(foreign, assume_yes=True)
+                try:
+                    repair_ownership(foreign, assume_yes=True)
+                except subprocess.CalledProcessError:
+                    print(
+                        "Ownership repair failed; run the command above manually and check for files owned by root.",
+                        file=sys.stderr,
+                    )
+                    raise SystemExit(1)
     if not all(checks.values()):
         raise SystemExit(1)
 
