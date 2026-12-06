@@ -122,6 +122,7 @@ audit-scripts: ## Validate operational scripts without destructive live actions
 	@bash -n install.sh hatch backend/entrypoint.sh scripts/*.sh scripts/installer/*.sh scripts/tests/*.sh
 	@shellcheck -S warning install.sh hatch backend/entrypoint.sh scripts/*.sh scripts/installer/*.sh scripts/tests/*.sh
 	@bash scripts/tests/test_linux_installer.sh
+	@bash scripts/tests/test_podman_installer.sh
 	@bash scripts/tests/test_reset_app_lock.sh
 	@bash scripts/tests/test_docker_runtime.sh
 	@bash scripts/tests/test_verify_runtime.sh

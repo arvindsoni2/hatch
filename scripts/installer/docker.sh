@@ -129,3 +129,62 @@ docker_exec() {
     docker "$@"
   fi
 }
+
+classify_container_engine() {
+  local components=${1:-} security_options=${2:-}
+  python3 - "$components" "$security_options" <<'PY'
+import json, sys
+
+try:
+    components = json.loads(sys.argv[1] or "[]")
+    options = json.loads(sys.argv[2] or "[]")
+except (json.JSONDecodeError, TypeError):
+    print("docker")
+    raise SystemExit(0)
+if not isinstance(components, list) or not isinstance(options, list):
+    print("docker")
+    raise SystemExit(0)
+podman = any(isinstance(item, dict) and item.get("Name") == "Podman Engine" for item in components)
+if not podman:
+    print("docker")
+elif "name=rootless" in options:
+    print("podman-rootless")
+else:
+    print("podman")
+PY
+}
+
+detect_container_engine() {
+  local components security_options
+  components=$(docker_exec version --format '{{json .Server.Components}}' 2>/dev/null) || {
+    printf 'docker\n'
+    return 0
+  }
+  security_options=$(docker_exec info --format '{{json .SecurityOptions}}' 2>/dev/null) || {
+    printf 'docker\n'
+    return 0
+  }
+  classify_container_engine "$components" "$security_options"
+}
+
+installer_compose_files() {
+  local backend_profile=$1 engine=${2:-docker}
+  COMPOSE_FILES=(-f docker-compose.easy.yml)
+  case "$backend_profile" in
+    browser) COMPOSE_FILES+=(-f docker-compose.browser.yml) ;;
+    local-embeddings) COMPOSE_FILES+=(-f docker-compose.local-embeddings.yml) ;;
+    full) COMPOSE_FILES+=(-f docker-compose.full.yml) ;;
+  esac
+  if [ "$engine" = podman-rootless ]; then
+    COMPOSE_FILES+=(-f docker-compose.podman.yml)
+  fi
+}
+
+find_foreign_owned_paths() {
+  local root uid
+  uid=$(id -u)
+  for root in "$@"; do
+    [ -d "$root" ] || continue
+    find "$root" -xdev ! -user "$uid" -prune -print0 2>/dev/null || true
+  done
+}

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 import getpass
 import hashlib
 import json
 import os
 import platform
+import shlex
 import shutil
 import socket
 import subprocess
@@ -241,12 +243,120 @@ def compose_files(local: bool | None = None, backend_profile: str | None = None)
         files += ["-f", str(ROOT / compose_file)]
     if local:
         files += ["-f", str(ROOT / "docker-compose.local-ai.yml")]
+    install = read_json(INSTALL_PATH, {})
+    if isinstance(install, dict) and install.get("container_engine") == "podman-rootless":
+        files += ["-f", str(ROOT / "docker-compose.podman.yml")]
+    if local:
         runtime = read_json(RUNTIME_PATH, {})
         if runtime.get("primary_model_id"):
             files += ["--profile", "local-primary"]
         if runtime.get("triage_model_id"):
             files += ["--profile", "local-triage"]
     return files
+
+
+def classify_container_engine(
+    components: list[dict[str, Any]], security_options: list[str]
+) -> str:
+    podman = any(
+        isinstance(component, dict) and component.get("Name") == "Podman Engine"
+        for component in components
+    )
+    if not podman:
+        return "docker"
+    return "podman-rootless" if "name=rootless" in security_options else "podman"
+
+
+def detect_container_engine() -> str:
+    try:
+        version = run(
+            ["docker", "version", "--format", "json"], check=False, capture=True
+        )
+        info = run(["docker", "info", "--format", "json"], check=False, capture=True)
+    except OSError:
+        return "docker"
+    if version.returncode != 0 or info.returncode != 0:
+        return "docker"
+    try:
+        version_data = json.loads(version.stdout or "{}")
+        info_data = json.loads(info.stdout or "{}")
+    except (json.JSONDecodeError, TypeError):
+        return "docker"
+    server = version_data.get("Server") if isinstance(version_data, dict) else None
+    components = server.get("Components", []) if isinstance(server, dict) else []
+    options = info_data.get("SecurityOptions", []) if isinstance(info_data, dict) else []
+    if not isinstance(components, list) or not isinstance(options, list):
+        return "docker"
+    return classify_container_engine(components, options)
+
+
+def record_container_engine() -> str:
+    install = read_json(INSTALL_PATH, {})
+    recorded = install.get("container_engine") if isinstance(install, dict) else None
+    if not docker_running():
+        return recorded if isinstance(recorded, str) and recorded else "docker"
+    engine = detect_container_engine()
+    if not isinstance(install, dict):
+        install = {}
+    install["container_engine"] = engine
+    write_json(INSTALL_PATH, install)
+    return engine
+
+
+def _is_foreign_owned(path: Path, uid: int) -> bool:
+    try:
+        return path.lstat().st_uid != uid
+    except OSError:
+        return False
+
+
+def foreign_owned_paths() -> list[Path]:
+    if not hasattr(os, "getuid"):
+        return []
+    uid = os.getuid()
+    found: list[Path] = []
+    for base in (ROOT / "data", CONFIG_DIR, PROBE_DIR, MODELS_DIR):
+        if not base.exists():
+            continue
+        if _is_foreign_owned(base, uid):
+            found.append(base)
+            continue
+        for current, directories, files in os.walk(base):
+            current_path = Path(current)
+            kept: list[str] = []
+            for name in directories:
+                path = current_path / name
+                if _is_foreign_owned(path, uid):
+                    found.append(path)
+                else:
+                    kept.append(name)
+            directories[:] = kept
+            for name in files:
+                path = current_path / name
+                if _is_foreign_owned(path, uid):
+                    found.append(path)
+    return found
+
+
+def repair_ownership(
+    paths: list[Path],
+    *,
+    assume_yes: bool,
+    confirm: Callable[[], bool] | None = None,
+) -> bool:
+    allowed = tuple(
+        path.resolve() for path in (ROOT / "data", CONFIG_DIR, PROBE_DIR, MODELS_DIR)
+    )
+    resolved = [Path(path).resolve() for path in paths]
+    for path in resolved:
+        if not any(path == root or path.is_relative_to(root) for root in allowed):
+            fail(f"Refusing to repair ownership outside Hatch paths: {path}")
+    if not resolved:
+        return True
+    if not assume_yes and (confirm is None or not confirm()):
+        return False
+    run(["podman", "unshare", "chown", "-R", "0:0", *(str(path) for path in resolved)])
+    return True
 
 
 def compose(action: str, extra: list[str] | None = None) -> None:
@@ -882,10 +992,14 @@ def cmd_capabilities_disable(args: argparse.Namespace) -> None:
     cmd_capabilities_enable(args)
 
 
-def cmd_doctor(_: argparse.Namespace) -> None:
+def cmd_doctor(args: argparse.Namespace) -> None:
+    running = docker_running()
+    engine = record_container_engine()
+    suffix = "" if running else " (not checked: container engine not running)"
+    print(f"Container engine: {engine}{suffix}")
     checks = {
         "Docker installed": shutil.which("docker") is not None,
-        "Docker running": docker_running(),
+        "Docker running": running,
         "Docker Compose": compose_available(),
         "Install directory": ROOT.exists(),
         "Config directory": CONFIG_DIR.exists(),
@@ -893,6 +1007,34 @@ def cmd_doctor(_: argparse.Namespace) -> None:
     }
     for label, passed in checks.items():
         print(f"{label}: {'OK' if passed else 'needs attention'}")
+    if engine == "podman-rootless":
+        foreign = foreign_owned_paths()
+        if foreign:
+            print("Files not owned by the current user:")
+            for path in foreign:
+                print(f"  {path}")
+            command = "podman unshare chown -R 0:0 " + " ".join(
+                shlex.quote(str(path)) for path in foreign
+            )
+            print(f"Repair: {command}")
+            approved = getattr(args, "yes", False)
+            if not approved:
+                try:
+                    approved = input("Repair ownership now? [y/N] ").strip().lower() in {
+                        "y",
+                        "yes",
+                    }
+                except EOFError:
+                    approved = False
+            if approved:
+                try:
+                    repair_ownership(foreign, assume_yes=True)
+                except subprocess.CalledProcessError:
+                    print(
+                        "Ownership repair failed; run the command above manually and check for files owned by root.",
+                        file=sys.stderr,
+                    )
+                    raise SystemExit(1)
     if not all(checks.values()):
         raise SystemExit(1)
 
@@ -1019,6 +1161,7 @@ def cmd_update(args: argparse.Namespace) -> None:
     else:
         run(["git", "fetch", "--all", "--tags"])
         run(["git", "pull", "--ff-only"])
+    record_container_engine()
     run(["docker", "compose", *compose_files(), "config", "--quiet"])
     if not args.no_restart:
         compose("up", ["-d", "--build"])
@@ -1084,8 +1227,10 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="hatch")
     sub = root.add_subparsers(dest="command", required=True)
-    for name in ("start", "stop", "restart", "logs", "status", "doctor", "probe"):
+    for name in ("start", "stop", "restart", "logs", "status", "probe"):
         sub.add_parser(name)
+    doctor = sub.add_parser("doctor")
+    doctor.add_argument("--yes", action="store_true")
     apply_parser = sub.add_parser("apply-ai-config")
     apply_parser.add_argument("--yes", action="store_true")
     restart = apply_parser.add_mutually_exclusive_group()
