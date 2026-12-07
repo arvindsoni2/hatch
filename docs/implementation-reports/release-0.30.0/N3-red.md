@@ -69,9 +69,13 @@ These steps ran in the worktree and were reverted before committing:
 
 If the pinned codemod (`@next/codemod@<installed next version> middleware-to-proxy`) produces anything other than this, keep the interface above, and record the codemod's output in the evidence.
 
+## Owner approval
+
+On 7 December 2026 the owner approved the assumed interfaces below, and added the `SECURITY_SURFACE.md` fix to N3's files.
+
 ## Mismatches for the owner
 
-- `docs/architecture/SECURITY_SURFACE.md` line 299 still names `frontend/src/middleware.ts:middleware`. It says the matcher is `/api/:path*`, but it has been `/:path*` since H2. N3's file list does not include docs. Suggestion: add that one line to N3's files, so the doc names `frontend/src/proxy.ts:proxy` with matcher `/:path*`.
+- `docs/architecture/SECURITY_SURFACE.md` line 299 still names `frontend/src/middleware.ts:middleware`. It says the matcher is `/api/:path*`, but it has been `/:path*` since H2. Owner decision: N3 also edits that line, so it names `frontend/src/proxy.ts:proxy` with matcher `/:path*`.
 
 ## Not covered by these tests
 
