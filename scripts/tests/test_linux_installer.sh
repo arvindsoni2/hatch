@@ -472,6 +472,60 @@ test_log_redaction_contract() {
   [[ "$redacted" != *abc123* ]] || fail "bearer token was not redacted"
 }
 
+test_human_failure_prints_error() {
+  load_modules
+  reset_installer_options
+  local stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr
+  LOG_PATH=$TEST_TMP/install.log
+  set_failure 11 docker podman.ownership_required "Synthetic human failure."
+  emit_final_result >"$stdout" 2>"$stderr"
+  assert_eq "" "$(<"$stdout")" "human failure must not write JSON to stdout"
+  assert_contains "$(<"$stderr")" "[hatch] ERROR: Synthetic human failure." "human failure prints its reason"
+  assert_contains "$(<"$stderr")" "[hatch] Log: $LOG_PATH" "human failure prints the log path"
+}
+
+test_json_failure_prints_only_json() {
+  load_modules
+  reset_installer_options
+  local stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr
+  JSON_MODE=true
+  set_failure 11 docker podman.ownership_required "Synthetic JSON failure."
+  emit_final_result >"$stdout" 2>"$stderr"
+  assert_eq "" "$(<"$stderr")" "JSON failure must not print a human error line"
+  python - "$stdout" <<'PY' || fail "JSON failure result is invalid"
+import json, pathlib, sys
+value = json.loads(pathlib.Path(sys.argv[1]).read_text())
+assert value["status"] == "failure"
+assert value["exit_code"] == 11
+assert value["error"]["message"] == "Synthetic JSON failure."
+PY
+}
+
+test_human_check_only_resume_failure_prints_error() {
+  local home=$TEST_TMP/home stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr status
+  mkdir -p "$home"
+  set +e
+  HOME="$home" HATCH_HOME="$home/.hatch" EUID_OVERRIDE=1000 \
+    bash "$ROOT/install.sh" --check-only --resume >"$stdout" 2>"$stderr"
+  status=$?
+  set -e
+  assert_eq 2 "$status" "conflicting operation exit"
+  assert_eq "" "$(<"$stdout")" "human mode must not write JSON to stdout"
+  assert_contains "$(<"$stderr")" "[hatch] ERROR: Invalid installer argument combination." \
+    "human usage failure prints its reason"
+  assert_file_absent "$home/.hatch" "check-only conflict must not create Hatch home"
+}
+
+test_redaction_is_line_buffered() {
+  load_modules
+  local first
+  first=$(timeout 1 bash -c '
+    source "$1/scripts/installer/common.sh"
+    { printf "first line\n"; sleep 3; printf "second\n"; } | redact_installer_log
+  ' _ "$ROOT" | head -n 1) || true
+  assert_eq "first line" "$first" "redaction should flush each line"
+}
+
 test_phase_order_requires_wrapper_before_probe() {
   load_modules
   local phases
@@ -594,6 +648,10 @@ run_test "resume payload failures propagate" test_resume_payload_generation_fail
 run_test "Docker group failures propagate" test_docker_group_failure_propagates_without_success_flag
 run_test "resume artifacts validate content" test_resume_artifacts_validate_content_not_just_presence
 run_test "installer logs redact secrets" test_log_redaction_contract
+run_test "human failure prints its reason" test_human_failure_prints_error
+run_test "JSON failure prints only JSON" test_json_failure_prints_only_json
+run_test "human check-only resume failure prints its reason" test_human_check_only_resume_failure_prints_error
+run_test "installer log redaction is line buffered" test_redaction_is_line_buffered
 run_test "phase order puts wrapper before probe" test_phase_order_requires_wrapper_before_probe
 run_test "non-interactive Local remains pending without download" test_noninteractive_local_integration_is_pending_without_download
 
