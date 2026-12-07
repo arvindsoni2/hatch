@@ -169,6 +169,19 @@ test_reset_refuses_ambiguous_containers() {
   assert_not_contains "$(<"$log")" "python3" "ambiguous containers must not use host Python"
 }
 
+test_reset_ignores_similar_container_names() {
+  local log=$TMP/similar.log status
+  make_stubs "$TMP/bin"
+  set +e
+  PATH="$TMP/bin:/usr/bin:/bin" HATCH_TEST_CONTAINERS=$'hatch-frontend-1\nold-hatch-backend-1' HATCH_TEST_LOG="$log" \
+    bash "$ROOT/scripts/reset-app-lock.sh" --yes >/dev/null 2>&1
+  status=$?
+  set -e
+  assert_eq 0 "$status" "similar names should not match a backend container"
+  assert_contains "$(<"$log")" "python3" "similar names should use host path"
+  assert_not_contains "$(<"$log")" "docker exec" "similar names must not run docker exec"
+}
+
 run_test() {
   local name=$1
   shift
@@ -181,6 +194,7 @@ run_test "reset targets easy-install container name" test_reset_targets_easy_ins
 run_test "reset targets dev container name" test_reset_targets_dev_container_name
 run_test "reset uses host path when no container" test_reset_uses_host_path_when_no_container
 run_test "reset refuses ambiguous containers" test_reset_refuses_ambiguous_containers
+run_test "reset ignores similar container names" test_reset_ignores_similar_container_names
 run_test "docker path honours --yes" test_docker_path_honours_yes_without_prompt
 run_test "docker path prompts without --yes" test_docker_path_prompts_without_yes
 run_test "host path forwards --yes" test_host_path_forwards_yes

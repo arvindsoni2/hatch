@@ -186,6 +186,24 @@ def test_foreign_owned_paths_lists_only_top_most_directory(
     assert hatch_cli.foreign_owned_paths() == [foreign]
 
 
+def test_foreign_owned_paths_lists_foreign_base_directory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configure_doctor(tmp_path, monkeypatch, "docker")
+    base = hatch_cli.ROOT / "data"
+    nested = base / "generated"
+    nested.mkdir()
+    (nested / "file.txt").write_text("synthetic", encoding="utf-8")
+    monkeypatch.setattr(
+        hatch_cli,
+        "_is_foreign_owned",
+        lambda path, _uid: path == base or path.is_relative_to(base),
+    )
+
+    assert hatch_cli.foreign_owned_paths() == [base]
+
+
 def test_doctor_reports_failed_ownership_repair(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
