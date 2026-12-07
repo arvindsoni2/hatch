@@ -87,15 +87,22 @@ describe("Watched companies page", () => {
     fireEvent.click(screen.getByRole("button", { name: /Run scan for Example Cloud/i }));
     expect(await screen.findByText(/Scan completed: 1 new, 1 duplicate/i)).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: /Pause Example Cloud/i }));
+    const pauseButton = screen.getByRole("button", { name: /Pause Example Cloud/i });
+    await waitFor(() => expect(pauseButton).toBeEnabled());
+    fireEvent.click(pauseButton);
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
         "/api/watchlist/companies/watch-1",
         expect.objectContaining({ method: "PATCH" }),
       );
     });
+    expect(
+      await screen.findByRole("button", { name: /Resume Example Cloud/i }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Delete Example Cloud/i }));
+    const deleteButton = screen.getByRole("button", { name: /Delete Example Cloud/i });
+    await waitFor(() => expect(deleteButton).toBeEnabled());
+    fireEvent.click(deleteButton);
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
         "/api/watchlist/companies/watch-1",
