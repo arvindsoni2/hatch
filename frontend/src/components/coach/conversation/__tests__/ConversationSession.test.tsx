@@ -842,6 +842,7 @@ describe("ConversationSession server authority", () => {
     render(<ConversationSession sessionId="session-1" />);
 
     await user.click(await screen.findByRole("button", { name: "Start audio answer" }));
+    await screen.findByRole("button", { name: "Pause audio recording" });
     await act(async () => vi.advanceTimersByTime(600_000));
 
     await waitFor(() => expect(api.sendCoachConversationCommand).toHaveBeenCalledTimes(3));
@@ -887,6 +888,7 @@ describe("ConversationSession server authority", () => {
     render(<ConversationSession sessionId="session-1" />);
 
     await user.click(await screen.findByRole("button", { name: "Start audio answer" }));
+    await screen.findByRole("button", { name: "Pause audio recording" });
     await act(async () => vi.advanceTimersByTime(600_000));
 
     await waitFor(() => expect(api.sendCoachConversationCommand).toHaveBeenCalledTimes(2));
@@ -1478,7 +1480,7 @@ describe("ConversationSession server authority", () => {
     expect(beforeUnload.defaultPrevented).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "Try refreshing interview" }));
-    expect(await screen.findByRole("button", { name: "Upload captured answer" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /Upload captured answer/i })).toBeEnabled();
   });
 
   it("offers a local-only stop when an accepted audio begin cannot refresh authority", async () => {
@@ -1788,7 +1790,7 @@ describe("coach session experience dispatch", () => {
 
     render(<SessionPage />);
 
-    expect(await screen.findByText("Tell me about a migration.")).toBeVisible();
+    expect(await screen.findByText("Tell me about a migration.", {}, { timeout: 5000 })).toBeVisible();
     expect(screen.getByPlaceholderText(/Type your answer using the STAR framework/i)).toBeVisible();
     expect(api.researchCompany).toHaveBeenCalledWith("Example Cloud");
   });

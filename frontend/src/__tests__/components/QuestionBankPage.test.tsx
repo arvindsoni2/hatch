@@ -93,8 +93,11 @@ describe("Question Bank page", () => {
         expect.objectContaining({ method: "PATCH" }),
       );
     });
+    expect(await screen.findByText("Question Bank entry saved.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Delete Complex migration answer/i }));
+    const deleteButton = screen.getByRole("button", { name: /Delete Complex migration answer/i });
+    await waitFor(() => expect(deleteButton).toBeEnabled());
+    fireEvent.click(deleteButton);
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
         "/api/question-bank/qb-1",
