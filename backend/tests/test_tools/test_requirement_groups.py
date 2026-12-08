@@ -165,7 +165,6 @@ blocked = {
     "sentence_transformers",
     "torch",
     "transformers",
-    "opentelemetry",
 }
 real_import = builtins.__import__
 

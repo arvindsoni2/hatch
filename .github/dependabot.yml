@@ -48,6 +48,10 @@ updates:
   - dependency-name: '*'
     update-types:
     - version-update:semver-major
+  - dependency-name: sqlalchemy
+    versions: [">=2.1"]
+  - dependency-name: sentence-transformers
+    versions: [">=6"]
 - package-ecosystem: docker
   directory: /backend
   schedule:

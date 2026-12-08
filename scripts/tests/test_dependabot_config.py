@@ -37,15 +37,20 @@ def test_dependabot_config_groups_weekly_updates_and_ignores_llama() -> None:
     def ignores(item: dict[str, object]) -> dict[str, set[str]]:
         return {
             ignore["dependency-name"]: set(ignore.get("update-types", []))
+            | set(ignore.get("versions", []))
             for ignore in item.get("ignore", [])
         }
 
     for item in config["updates"]:
         assert "version-update:semver-major" in ignores(item)["*"]
 
+    backend_pip = entry("pip", "/backend")
     backend_docker = entry("docker", "/backend")
     frontend_docker = entry("docker", "/frontend")
     frontend_npm = entry("npm", "/frontend")
+
+    assert ">=2.1" in ignores(backend_pip)["sqlalchemy"]
+    assert ">=6" in ignores(backend_pip)["sentence-transformers"]
 
     assert "version-update:semver-minor" in ignores(backend_docker)["python"]
     for docker_entry in (backend_docker, frontend_docker):
