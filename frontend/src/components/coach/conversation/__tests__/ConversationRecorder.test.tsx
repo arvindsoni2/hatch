@@ -173,6 +173,7 @@ async function startRecording(
       allowedCommands={["finish_answer", "keep_speaking", "pause", "cancel_attempt"]}
     />,
   );
+  await screen.findByRole("button", { name: "Pause audio recording" });
   return user;
 }
 
@@ -338,7 +339,7 @@ describe("ConversationRecorder browser capture", () => {
 
     await user.click(screen.getByRole("button", { name: "Keep speaking and continue recording" }));
     expect(recorderProps.onKeepSpeaking).toHaveBeenCalledWith("attempt-1");
-    expect(screen.queryByText("Are you finished?")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Are you finished?")).not.toBeInTheDocument());
     expect(FakeMediaRecorder.latest?.state).toBe("recording");
   });
 
@@ -873,7 +874,7 @@ describe("ConversationRecorder browser capture", () => {
     expect(recorder?.resume).toHaveBeenCalledOnce();
     expect(recorder?.state).toBe("recording");
 
-    await user.click(screen.getByRole("button", { name: "Pause audio recording" }));
+    await user.click(await screen.findByRole("button", { name: "Pause audio recording" }));
     view.rerender(
       <ConversationRecorder
         {...recorderProps}
@@ -965,7 +966,7 @@ describe("ConversationRecorder browser capture", () => {
     act(() => window.dispatchEvent(new Event("focus")));
 
     await waitFor(() => expect(FakeMediaRecorder.latest?.stop).toHaveBeenCalledOnce());
-    expect(screen.getByText(/recording stopped at the ten-minute limit/i)).toBeVisible();
+    expect(await screen.findByText(/recording stopped at the ten-minute limit/i)).toBeVisible();
   });
 
   it("excludes paused time from the monotonic hard limit and schedules only the active remainder", async () => {
@@ -1045,7 +1046,7 @@ describe("ConversationRecorder browser capture", () => {
     analyserDb = -55;
     act(() => vi.advanceTimersByTime(9000));
     await user.click(screen.getByRole("button", { name: "Keep speaking and continue recording" }));
-    expect(screen.getByRole("button", { name: "Finish audio answer while recording" })).toHaveFocus();
+    expect(await screen.findByRole("button", { name: "Finish audio answer while recording" })).toHaveFocus();
   });
 
   it("blocks unload only while local capture is unsent and cleans every browser resource on cancel", async () => {
@@ -1061,6 +1062,9 @@ describe("ConversationRecorder browser capture", () => {
 
     await user.click(screen.getByRole("button", { name: "Cancel audio answer and discard recording" }));
     expect(recorderProps.onCancel).toHaveBeenCalledWith("attempt-1");
+    await waitFor(() => expect(
+      screen.queryByRole("button", { name: /Cancel audio answer/i }),
+    ).not.toBeInTheDocument());
     expect(stream.track.stop).toHaveBeenCalledOnce();
     expect(latestAudioContext?.source.disconnect).toHaveBeenCalledOnce();
     expect(latestAudioContext?.analyser.disconnect).toHaveBeenCalledOnce();
