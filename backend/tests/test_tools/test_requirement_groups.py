@@ -165,11 +165,14 @@ blocked = {
     "sentence_transformers",
     "torch",
     "transformers",
+    "opentelemetry.sdk",
+    "opentelemetry.exporter",
+    "opentelemetry.instrumentation",
 }
 real_import = builtins.__import__
 
 def guarded_import(name, globals=None, locals=None, fromlist=(), level=0):
-    if name.split(".", 1)[0] in blocked:
+    if any(name == entry or name.startswith(f"{entry}.") for entry in blocked):
         raise ImportError(f"blocked optional dependency: {name}")
     return real_import(name, globals, locals, fromlist, level)
 

@@ -120,6 +120,62 @@ API response shape or status code changed.
      packages (`torch`, `transformers`, `sentence_transformers`, `faster_whisper`,
      `playwright`) are still blocked and the test still passes.
 
+## Repair cycle 1
+
+Review finding (Medium): the first repair removed `"opentelemetry"` from the blocked
+set, which unblocked the whole namespace. FastAPI 0.165 requires only
+`opentelemetry-api`; the SDK, exporters and instrumentation remain optional under
+`requirements-observability.txt` and must stay blocked.
+
+Test-only fix in `test_optional_dependency_modules_import_without_optional_packages`:
+
+- Blocked entries are the existing top-level names plus `"opentelemetry.sdk"`,
+  `"opentelemetry.exporter"` and `"opentelemetry.instrumentation"`.
+- `guarded_import` blocks when `name == entry` or `name.startswith(entry + ".")`.
+  Top-level entries still block their submodules (`torch` blocks `torch.nn`), while
+  `opentelemetry` itself stays importable for FastAPI's required `opentelemetry-api`.
+- The imported module list is unchanged.
+
+The targeted test passes: `1 passed in 5.47s`. The full `tests/test_tools` directory
+passes: `106 passed, 4 warnings in 29.59s`.
+
+Mutation proof: added a top-level `import opentelemetry.sdk.trace` to
+`backend/app/observability/runtime.py` and ran the targeted test. It failed:
+
+```
+FAILED tests/test_tools/test_requirement_groups.py::test_optional_dependency_modules_import_without_optional_packages
+
+E       File "/tmp/opencode/hatch-d3-cycle1/backend/app/observability/runtime.py", line 8, in <module>
+E         import opentelemetry.sdk.trace
+E       File "<string>", line 19, in guarded_import
+E   ImportError: blocked optional dependency: opentelemetry.sdk.trace
+
+1 failed in 1.29s
+```
+
+The mutation was reverted with `git checkout -- backend/app/observability/runtime.py`.
+`git status --short` then showed only:
+
+```
+ M backend/tests/test_tools/test_requirement_groups.py
+```
+
+After the evidence edit the only entries are that test file and this evidence file. No
+application change remains.
+
+The mutation proof installed `requirements-observability.txt` in the test environment so
+the parent process could import the SDK and the subprocess guard was the failing
+boundary. Without the SDK installed, the same mutation fails earlier at pytest
+collection with `ModuleNotFoundError: No module named 'opentelemetry.sdk'`; the normal
+test environment stays minimal and the test still passes without the profile.
+
+Repair-cycle checks:
+
+- `ruff check app/ tests/` -> `All checks passed!`
+- `python -m pytest -q --no-cov tests/test_tools` -> `106 passed, 4 warnings in 29.59s`
+- `python scripts/check_docs.py` -> `Documentation validation passed.`
+- `git diff --check` -> clean (exit 0)
+
 ## Dependabot holds
 
 `.github/dependabot.yml`, pip `/backend`, now contains:
