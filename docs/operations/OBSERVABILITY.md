@@ -47,8 +47,9 @@ Hatch does not export prompt or response text, CV content, job-description
 content, personal fields, authorization data, secrets, or raw filesystem
 paths. Attribute values pass through a bounded Hatch-owned allowlist before
 they reach OpenTelemetry. HTTP instrumentation does not capture headers or
-bodies. Log correlation injects trace and span IDs but does not enable
-OpenTelemetry log export.
+bodies, and request spans and the access log keep the method, path, route
+and status but not the URL query string. Log correlation injects trace and
+span IDs but does not enable OpenTelemetry log export.
 
 Coach applies the same boundary to interview data. Question text, model-answer
 text, transcripts, word timestamps, rubric evidence, strengths and
