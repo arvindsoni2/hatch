@@ -484,6 +484,17 @@ test_human_failure_prints_error() {
   assert_contains "$(<"$stderr")" "[hatch] Log: $LOG_PATH" "human failure prints the log path"
 }
 
+test_human_success_prints_nothing() {
+  load_modules
+  reset_installer_options
+  local stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr
+  JSON_MODE=false
+  RESULT_STATUS=success
+  emit_final_result >"$stdout" 2>"$stderr"
+  assert_eq "" "$(<"$stdout")" "human success must not write stdout"
+  assert_eq "" "$(<"$stderr")" "human success must not write stderr"
+}
+
 test_json_failure_prints_only_json() {
   load_modules
   reset_installer_options
@@ -524,6 +535,59 @@ test_redaction_is_line_buffered() {
     { printf "first line\n"; sleep 3; printf "second\n"; } | redact_installer_log
   ' _ "$ROOT" | head -n 1) || true
   assert_eq "first line" "$first" "redaction should flush each line"
+}
+
+test_prompt_prints_after_earlier_messages() {
+  load_modules
+  local log=$TEST_TMP/install.log
+  python3 - "$ROOT" "$log" <<'PY' || fail "prompt printed before earlier stderr messages"
+import os, pty, select, sys, time
+
+root, log_path = sys.argv[1], sys.argv[2]
+child = r'''
+set -euo pipefail
+ROOT=$1
+source "$ROOT/scripts/installer/common.sh"
+eval "$(sed -n '/^prompt_line()/,/^}/p' "$ROOT/install.sh")"
+eval "$(sed -n '/^prompt_yes()/,/^}/p' "$ROOT/install.sh")"
+LOG_PATH=$2
+NON_INTERACTIVE=false
+exec 3>&2
+exec 2> >(redact_installer_log | tee -a "$LOG_PATH" >&3)
+printf 'synthetic line one\n' >&2
+printf 'synthetic line two\n' >&2
+printf 'synthetic line three\n' >&2
+prompt_yes 'Synthetic question?' || true
+sleep 0.5
+'''
+pid, master = pty.fork()
+if pid == 0:
+    os.execvp("bash", ["bash", "-c", child, "_", root, log_path])
+output = b""
+deadline = time.time() + 15
+sent = False
+while time.time() < deadline:
+    ready, _, _ = select.select([master], [], [], 0.1)
+    if not ready:
+        continue
+    try:
+        chunk = os.read(master, 4096)
+    except OSError:
+        break
+    if not chunk:
+        break
+    output += chunk
+    if not sent and b"[y/N]" in output:
+        os.write(master, b"n\n")
+        sent = True
+os.close(master)
+os.waitpid(pid, 0)
+text = output.decode("utf-8", "replace")
+assert "[y/N]" in text, f"prompt missing from terminal output: {text!r}"
+marker = text.index("[y/N]")
+for line in ("synthetic line one", "synthetic line two", "synthetic line three"):
+    assert text.index(line) < marker, f"{line!r} printed after the prompt:\n{text}"
+PY
 }
 
 test_phase_order_requires_wrapper_before_probe() {
@@ -649,9 +713,11 @@ run_test "Docker group failures propagate" test_docker_group_failure_propagates_
 run_test "resume artifacts validate content" test_resume_artifacts_validate_content_not_just_presence
 run_test "installer logs redact secrets" test_log_redaction_contract
 run_test "human failure prints its reason" test_human_failure_prints_error
+run_test "human success prints nothing" test_human_success_prints_nothing
 run_test "JSON failure prints only JSON" test_json_failure_prints_only_json
 run_test "human check-only resume failure prints its reason" test_human_check_only_resume_failure_prints_error
 run_test "installer log redaction is line buffered" test_redaction_is_line_buffered
+run_test "prompt prints after earlier messages" test_prompt_prints_after_earlier_messages
 run_test "phase order puts wrapper before probe" test_phase_order_requires_wrapper_before_probe
 run_test "non-interactive Local remains pending without download" test_noninteractive_local_integration_is_pending_without_download
 

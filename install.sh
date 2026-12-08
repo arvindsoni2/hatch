@@ -152,7 +152,11 @@ prompt_line() {
   if [ "$NON_INTERACTIVE" = true ] || [ ! -r /dev/tty ] || [ ! -w /dev/tty ]; then
     return "$EXIT_USAGE"
   fi
-  printf '%s' "$prompt" >/dev/tty
+  if [ -t 3 ]; then
+    printf '%s\n' "$prompt" >&2
+  else
+    printf '%s' "$prompt" >/dev/tty
+  fi
   IFS= read -r answer </dev/tty
   printf '%s' "$answer"
 }

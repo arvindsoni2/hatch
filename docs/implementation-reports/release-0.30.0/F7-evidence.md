@@ -99,3 +99,90 @@ Documentation validation passed.
 $ git diff --check
 exit 0
 ```
+
+## Repair cycle 1
+
+Review findings after the first green run:
+
+- Medium: prompts still printed before the messages that belong to them. `prompt_line` wrote the question straight to `/dev/tty`, while earlier `say`/`printf` output went through `redact_installer_log | tee`, which lags by a few milliseconds even with `sed` line buffering.
+- Low: no test asserted that human-mode success prints nothing.
+
+### Fix
+
+In `install.sh`, `prompt_line` now checks whether fd 3 is a terminal. That is true only after `exec 3>&2; exec 2> >(redact_installer_log | tee -a "$LOG_PATH" >&3)`, which is when the log pipeline is active. In that case the prompt is written to stderr, ending in a newline, so it travels the same ordered pipeline and reaches the log:
+
+```bash
+if [ -t 3 ]; then
+  printf '%s\n' "$prompt" >&2
+else
+  printf '%s' "$prompt" >/dev/tty
+fi
+```
+
+Before the pipeline the fallback still writes to `/dev/tty`. The answer is still read from `/dev/tty`. The `NON_INTERACTIVE` and `/dev/tty` checks are unchanged. A prompt contains no secrets, so including it in the log is acceptable. No installer module changed, so `MODULE_CHECKSUMS` is unchanged.
+
+### RED run before the fix
+
+New pty test sources the modules, extracts the real `prompt_line`/`prompt_yes` from `install.sh`, installs the same stderr pipeline, writes three synthetic lines, then calls `prompt_yes 'Synthetic question?'`. It sends `n` when `[y/N]` appears and checks the line order.
+
+```text
+$ bash scripts/tests/test_linux_installer.sh
+...
+ok 28 - installer log redaction is line buffered
+  File "<stdin>", line 46, in <module>
+AssertionError: 'synthetic line one' printed after the prompt:
+Synthetic question? [y/N] n
+synthetic line one
+synthetic line two
+synthetic line three
+
+not ok - prompt printed before earlier stderr messages
+exit 1
+```
+
+The "human success prints nothing" test was added at the same time and already passed.
+
+### GREEN runs after the fix
+
+Same pty harness, fixed code:
+
+```text
+synthetic line one
+synthetic line two
+synthetic line three
+Synthetic question? [y/N]
+n
+```
+
+```text
+$ bash scripts/tests/test_linux_installer.sh
+...
+ok 25 - human success prints nothing
+...
+ok 29 - prompt prints after earlier messages
+...
+1..31
+exit 0
+
+$ bash scripts/tests/test_podman_installer.sh
+5 passed, 0 failed
+exit 0
+
+$ python -m pytest -q scripts/tests
+139 passed in 3.48s
+exit 0
+
+$ PATH="/home/asoni/.venvs/hatch-p312/bin:$PATH" make audit-scripts
+exit 0
+
+$ shellcheck -S warning install.sh scripts/installer/*.sh scripts/tests/*.sh
+exit 0
+
+$ python scripts/check_docs.py
+Documentation validation passed.
+
+$ git diff --check
+exit 0
+```
+
+Cycle 1 files: `install.sh`, `scripts/tests/test_linux_installer.sh`, this report.
