@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   QuestionBankClient,
   type QuestionBankItem,
@@ -41,6 +41,11 @@ function response(body: unknown, status = 200): Response {
 describe("Question Bank page", () => {
   beforeEach(() => {
     vi.mocked(global.fetch).mockReset();
+    window.history.pushState({}, "", "/prep/question-bank");
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, "", "/");
   });
 
   it("creates and filters reusable answers without requiring AI", async () => {
@@ -74,8 +79,15 @@ describe("Question Bank page", () => {
     });
   });
 
-  it("edits and deletes existing entries", async () => {
-    vi.mocked(global.fetch)
+  it("opens the matching entry for an item deep link", async () => {
+    window.history.pushState({}, "", "/prep/question-bank?item=qb-1");
+    render(<QuestionBankClient initialItems={[item]} initialTotal={1} />);
+
+    expect(await screen.findByDisplayValue("Complex migration answer")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Save entry/i })).toBeVisible();
+  });
+
+  it("edits and deletes existing entries", async () => {    vi.mocked(global.fetch)
       .mockResolvedValueOnce(response({ ...item, confidence: "final" }))
       .mockResolvedValueOnce(response({ items: [{ ...item, confidence: "final" }], total: 1, skip: 0, limit: 50 }))
       .mockResolvedValueOnce(response({}, 204))

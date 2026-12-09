@@ -89,35 +89,38 @@ export default function JobsPage() {
       .finally(() => setThresholdLoaded(true));
   }, []);
 
-  const loadJobs = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchJobs(
-        {
-          search: filters.search || undefined,
-          legal_fields: filters.ir35_status ? { ir35_status: filters.ir35_status } : undefined,
-          source: filters.source || undefined,
-          min_rate: filters.min_rate ? parseFloat(filters.min_rate) : undefined,
-          hide_ghosts: showArchived ? false : filters.hide_ghosts,
-          min_match_score: showAll || showArchived ? undefined : threshold,
-          sort_by: sortBy,
-        },
-        page,
-        PAGE_SIZE,
-      );
-      setJobs(res.items);
-      setTotal(res.total);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load jobs");
-    } finally {
-      setLoading(false);
-    }
+  const loadJobs = useCallback(() => {
+    return fetchJobs(
+      {
+        search: filters.search || undefined,
+        legal_fields: filters.ir35_status ? { ir35_status: filters.ir35_status } : undefined,
+        source: filters.source || undefined,
+        min_rate: filters.min_rate ? parseFloat(filters.min_rate) : undefined,
+        hide_ghosts: showArchived ? false : filters.hide_ghosts,
+        min_match_score: showAll || showArchived ? undefined : threshold,
+        sort_by: sortBy,
+      },
+      page,
+      PAGE_SIZE,
+    )
+      .then((res) => {
+        setError(null);
+        setJobs(res.items);
+        setTotal(res.total);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "Failed to load jobs");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [filters, page, threshold, showAll, showArchived, sortBy]);
 
   function handleSortChange(value: "newest" | "fit" | "opportunity" | "rate") {
     setSortBy(value);
     setPage(0);
+    setLoading(true);
+    setError(null);
     const url = new URL(window.location.href);
     if (value === "newest") url.searchParams.delete("sort");
     else url.searchParams.set("sort", value);
@@ -138,6 +141,7 @@ export default function JobsPage() {
   function handleFilterChange(newFilters: FilterValues) {
     setFilters(newFilters);
     setPage(0);
+    setLoading(true);
     const url = new URL(window.location.href);
     if (newFilters.search.trim()) url.searchParams.set("search", newFilters.search.trim());
     else url.searchParams.delete("search");
@@ -151,6 +155,7 @@ export default function JobsPage() {
     } else {
       setScraperError(null);
     }
+    setLoading(true);
     void loadJobs();
   }
 
@@ -160,6 +165,7 @@ export default function JobsPage() {
     try {
       const result = await rescoreUnscored();
       setRescoreResult(result);
+      setLoading(true);
       void loadJobs();
     } catch {
       // non-critical
@@ -173,6 +179,7 @@ export default function JobsPage() {
     try {
       const result = await runArchive();
       setArchiveResult(result);
+      setLoading(true);
       void loadJobs();
     } catch {
       // silently ignore archive errors — non-critical
@@ -207,7 +214,7 @@ export default function JobsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => { setShowArchived((v) => !v); setPage(0); }}
+            onClick={() => { setLoading(true); setShowArchived((v) => !v); setPage(0); }}
             className="flex items-center gap-2 min-h-[44px]"
           >
             <Archive className="h-4 w-4" />
@@ -217,7 +224,7 @@ export default function JobsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => { setShowAll((v) => !v); setPage(0); }}
+              onClick={() => { setLoading(true); setShowAll((v) => !v); setPage(0); }}
               className="flex items-center gap-2"
             >
               <Eye className="h-4 w-4" />
@@ -342,7 +349,7 @@ export default function JobsPage() {
             Try again, or open Diagnostics if the backend or scraper keeps failing.
           </p>
           <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
-            <Button onClick={() => void loadJobs()} variant="outline" size="sm">
+            <Button onClick={() => { setLoading(true); void loadJobs(); }} variant="outline" size="sm">
               Retry
             </Button>
             <a
@@ -356,7 +363,7 @@ export default function JobsPage() {
       ) : jobs.length === 0 ? (
         (() => {
           if (showArchived) return <EmptyState cause="generic" />;
-          if (showAll) return <EmptyState cause="no-results" onAction={() => setShowAll(false)} />;
+          if (showAll) return <EmptyState cause="no-results" onAction={() => { setLoading(true); setShowAll(false); }} />;
           if ((insights?.total_jobs_in_db ?? 0) === 0) {
             return (
               <EmptyState
@@ -366,8 +373,8 @@ export default function JobsPage() {
               />
             );
           }
-          if ((insights?.total_scored ?? 0) === 0) return <EmptyState cause="scraped-unscored" onAction={() => void loadJobs()} />;
-          return <EmptyState cause="no-results" onAction={() => setShowAll(true)} />;
+          if ((insights?.total_scored ?? 0) === 0) return <EmptyState cause="scraped-unscored" onAction={() => { setLoading(true); void loadJobs(); }} />;
+          return <EmptyState cause="no-results" onAction={() => { setLoading(true); setShowAll(true); }} />;
         })()
       ) : (
         <>
@@ -386,7 +393,7 @@ export default function JobsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  onClick={() => { setLoading(true); setPage((p) => Math.max(0, p - 1)); }}
                   disabled={page === 0}
                 >
                   <ChevronLeft className="h-4 w-4" /> Previous
@@ -397,7 +404,7 @@ export default function JobsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  onClick={() => { setLoading(true); setPage((p) => Math.min(totalPages - 1, p + 1)); }}
                   disabled={page >= totalPages - 1}
                 >
                   Next <ChevronRight className="h-4 w-4" />

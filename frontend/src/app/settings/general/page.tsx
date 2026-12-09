@@ -1,18 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore, useState } from "react";
 
 import { SectionCard } from "@/components/ui/section-card";
 import { SettingsShell } from "@/components/settings/SettingsShell";
 import { fetchDisplayTimeZone } from "@/lib/coachReadinessApi";
 import { browserTimeZone } from "@/lib/formatInterviewTime";
 
+// The browser zone is only known after hydration; the server renders UTC.
+function subscribeToTimeZone(): () => void {
+  return () => {};
+}
+
+function getBrowserTimeZone(): string {
+  return browserTimeZone();
+}
+
+function getServerTimeZone(): string {
+  return "UTC";
+}
+
 export default function GeneralSettingsPage() {
   const [configured, setConfigured] = useState<string | null>(null);
-  const [browserZone, setBrowserZone] = useState("UTC");
+  const browserZone = useSyncExternalStore(
+    subscribeToTimeZone,
+    getBrowserTimeZone,
+    getServerTimeZone,
+  );
 
   useEffect(() => {
-    setBrowserZone(browserTimeZone());
     void fetchDisplayTimeZone()
       .then(setConfigured)
       .catch(() => setConfigured(null));

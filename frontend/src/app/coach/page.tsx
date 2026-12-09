@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { listSessions, getCoachCapabilities, getSession, getConversationalReport,
@@ -28,6 +28,19 @@ const STATUS_LABELS: Record<string, string> = {
   abandoned: "Failed",
 };
 
+// Read ?launch=1 after hydration: the server renders an empty search.
+function subscribeToLocation(): () => void {
+  return () => {};
+}
+
+function getLocationSearch(): string {
+  return window.location.search;
+}
+
+function getServerLocationSearch(): string {
+  return "";
+}
+
 export default function CoachPage() {
   const router = useRouter();
   const [sessions, setSessions] = useState<SessionListItem[]>([]);
@@ -46,16 +59,24 @@ export default function CoachPage() {
     && session.status === "completed" && session.conversation_state === "completed");
   const selectedIsVisible = eligible.some((session) => session.id === progressSessionId);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("launch") !== "1") return;
-    const difficulty = params.get("difficulty");
-    setLauncherInitial({
-      role: params.get("role") ?? "",
-      difficulty: difficulty === "easy" || difficulty === "hard" ? difficulty : "medium",
-    });
-    setShowLauncher(true);
-  }, []);
+  const search = useSyncExternalStore(
+    subscribeToLocation,
+    getLocationSearch,
+    getServerLocationSearch,
+  );
+  const [appliedSearch, setAppliedSearch] = useState("");
+  if (search !== appliedSearch) {
+    setAppliedSearch(search);
+    const params = new URLSearchParams(search);
+    if (params.get("launch") === "1") {
+      const difficulty = params.get("difficulty");
+      setLauncherInitial({
+        role: params.get("role") ?? "",
+        difficulty: difficulty === "easy" || difficulty === "hard" ? difficulty : "medium",
+      });
+      setShowLauncher(true);
+    }
+  }
 
   const fetchSessions = () =>
     listSessions(20)
@@ -75,14 +96,17 @@ export default function CoachPage() {
     return () => { ignore = true; };
   }, []);
 
+  const progressKey = `${progressSessionId}|${selectedIsVisible}|${comparison}|${progressRetry}`;
+  const [appliedProgressKey, setAppliedProgressKey] = useState(progressKey);
+  if (progressKey !== appliedProgressKey) {
+    setAppliedProgressKey(progressKey);
+    setProgress(null);
+    setProgressStatus(progressSessionId && selectedIsVisible ? "loading" : "idle");
+  }
+
   useEffect(() => {
     let ignore = false;
-    setProgress(null);
-    if (!progressSessionId || !selectedIsVisible) {
-      setProgressStatus("idle");
-      return () => { ignore = true; };
-    }
-    setProgressStatus("loading");
+    if (!progressSessionId || !selectedIsVisible) return () => { ignore = true; };
     async function loadProgress() {
       try {
         const [session, report] = await Promise.all([

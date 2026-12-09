@@ -330,15 +330,17 @@ export default function ResumePage() {
   const [flowStep, setFlowStep] = useState<FlowStep>("select");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const currentStatus = await fetchResumeStatus();
-      setStatus(currentStatus);
-    } catch {
-      setStatus(null);
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    return fetchResumeStatus()
+      .then((currentStatus) => {
+        setStatus(currentStatus);
+      })
+      .catch(() => {
+        setStatus(null);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => { void load(); }, [load]);

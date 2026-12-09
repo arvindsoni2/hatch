@@ -18,18 +18,19 @@ export default function SessionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
 
-  const loadSession = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    setError(null);
-    try {
-      setSession(await getSession(id));
-    } catch (caught) {
-      setSession(null);
-      setError(caught);
-    } finally {
-      setLoading(false);
-    }
+  const loadSession = useCallback(() => {
+    if (!id) return Promise.resolve();
+    return getSession(id)
+      .then((loaded) => {
+        setSession(loaded);
+      })
+      .catch((caught) => {
+        setSession(null);
+        setError(caught);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [id]);
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export default function SessionPage() {
         <p className="text-slate-400">We could not load this interview. Try again.</p>
         <button
           type="button"
-          onClick={() => void loadSession()}
+          onClick={() => { setLoading(true); setError(null); void loadSession(); }}
           className="hatch-interactive rounded-[var(--radius-control)] border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
           Try loading interview again
