@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from functools import wraps
 from collections.abc import Mapping
 from typing import Any, Literal
+from urllib.parse import urlsplit, urlunsplit
 
 from .attributes import (
     COACH_GATE_CODE,
@@ -617,6 +618,28 @@ def _load_fastapi_instrumentor() -> Any:
     return FastAPIInstrumentor
 
 
+def strip_query_from_server_span(span: Any, scope: Any) -> None:
+    """Keep the URL query string and fragment out of a FastAPI server span."""
+    del scope  # Only the span is needed; the hook signature carries the scope.
+    try:
+        if span is None or not span.is_recording():
+            return
+        attributes = span.attributes or {}
+        for key in ("http.url", "http.target"):
+            value = attributes.get(key)
+            if not isinstance(value, str) or ("?" not in value and "#" not in value):
+                continue
+            parts = urlsplit(value)
+            span.set_attribute(
+                key,
+                urlunsplit((parts.scheme, parts.netloc, parts.path, "", "")),
+            )
+        if "url.query" in attributes:
+            span.set_attribute("url.query", "")
+    except Exception:
+        logger.debug("Could not strip the query string from the server span.")
+
+
 def instrument_fastapi_app(app: Any, telemetry: TelemetryRuntime) -> bool:
     """Instrument one FastAPI app without capturing request data or headers."""
     if telemetry.status != "active":
@@ -628,6 +651,7 @@ def instrument_fastapi_app(app: Any, telemetry: TelemetryRuntime) -> bool:
             tracer_provider=telemetry.tracer_provider,
             meter_provider=telemetry.meter_provider,
             exclude_spans=["receive", "send"],
+            server_request_hook=strip_query_from_server_span,
         )
         configure_log_correlation(enabled=True)
     except Exception:

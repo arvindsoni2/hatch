@@ -66,6 +66,7 @@ from .observability import (
     instrument_fastapi_app,
     shutdown_telemetry,
 )
+from .observability.logging import install_access_log_query_filter
 
 # ──────────────────────── Logging Setup ────────────────────────
 
@@ -779,6 +780,7 @@ def create_app() -> FastAPI:
     Returns:
         Configured FastAPI instance.
     """
+    install_access_log_query_filter()
     telemetry = initialize_telemetry(settings)
     _debug = settings.LOG_LEVEL.upper() == "DEBUG"
     app = FastAPI(
