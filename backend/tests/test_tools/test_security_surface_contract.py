@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from starlette.routing import Mount, WebSocketRoute
 
 from app.main import app
@@ -15,15 +15,16 @@ METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "WS", "MO
 
 def _app_routes() -> set[tuple[str, str]]:
     rows: set[tuple[str, str]] = set()
-    for route in app.routes:
-        methods = getattr(route, "methods", None)
+    for context in iter_route_contexts(app.routes):
+        route = context.original_route
+        methods = context.methods
         if isinstance(route, APIRoute) or methods:
             for method in methods or ():
-                rows.add((method, route.path))
+                rows.add((method, context.path))
         elif isinstance(route, WebSocketRoute):
-            rows.add(("WS", route.path))
+            rows.add(("WS", context.path))
         elif isinstance(route, Mount):
-            rows.add(("MOUNT", route.path))
+            rows.add(("MOUNT", context.path))
     return rows
 
 
