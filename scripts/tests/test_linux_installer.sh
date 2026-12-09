@@ -472,6 +472,124 @@ test_log_redaction_contract() {
   [[ "$redacted" != *abc123* ]] || fail "bearer token was not redacted"
 }
 
+test_human_failure_prints_error() {
+  load_modules
+  reset_installer_options
+  local stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr
+  LOG_PATH=$TEST_TMP/install.log
+  set_failure 11 docker podman.ownership_required "Synthetic human failure."
+  emit_final_result >"$stdout" 2>"$stderr"
+  assert_eq "" "$(<"$stdout")" "human failure must not write JSON to stdout"
+  assert_contains "$(<"$stderr")" "[hatch] ERROR: Synthetic human failure." "human failure prints its reason"
+  assert_contains "$(<"$stderr")" "[hatch] Log: $LOG_PATH" "human failure prints the log path"
+}
+
+test_human_success_prints_nothing() {
+  load_modules
+  reset_installer_options
+  local stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr
+  JSON_MODE=false
+  RESULT_STATUS=success
+  emit_final_result >"$stdout" 2>"$stderr"
+  assert_eq "" "$(<"$stdout")" "human success must not write stdout"
+  assert_eq "" "$(<"$stderr")" "human success must not write stderr"
+}
+
+test_json_failure_prints_only_json() {
+  load_modules
+  reset_installer_options
+  local stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr
+  JSON_MODE=true
+  set_failure 11 docker podman.ownership_required "Synthetic JSON failure."
+  emit_final_result >"$stdout" 2>"$stderr"
+  assert_eq "" "$(<"$stderr")" "JSON failure must not print a human error line"
+  python - "$stdout" <<'PY' || fail "JSON failure result is invalid"
+import json, pathlib, sys
+value = json.loads(pathlib.Path(sys.argv[1]).read_text())
+assert value["status"] == "failure"
+assert value["exit_code"] == 11
+assert value["error"]["message"] == "Synthetic JSON failure."
+PY
+}
+
+test_human_check_only_resume_failure_prints_error() {
+  local home=$TEST_TMP/home stdout=$TEST_TMP/stdout stderr=$TEST_TMP/stderr status
+  mkdir -p "$home"
+  set +e
+  HOME="$home" HATCH_HOME="$home/.hatch" EUID_OVERRIDE=1000 \
+    bash "$ROOT/install.sh" --check-only --resume >"$stdout" 2>"$stderr"
+  status=$?
+  set -e
+  assert_eq 2 "$status" "conflicting operation exit"
+  assert_eq "" "$(<"$stdout")" "human mode must not write JSON to stdout"
+  assert_contains "$(<"$stderr")" "[hatch] ERROR: Invalid installer argument combination." \
+    "human usage failure prints its reason"
+  assert_file_absent "$home/.hatch" "check-only conflict must not create Hatch home"
+}
+
+test_redaction_is_line_buffered() {
+  load_modules
+  local first
+  first=$(timeout 1 bash -c '
+    source "$1/scripts/installer/common.sh"
+    { printf "first line\n"; sleep 3; printf "second\n"; } | redact_installer_log
+  ' _ "$ROOT" | head -n 1) || true
+  assert_eq "first line" "$first" "redaction should flush each line"
+}
+
+test_prompt_prints_after_earlier_messages() {
+  load_modules
+  local log=$TEST_TMP/install.log
+  python3 - "$ROOT" "$log" <<'PY' || fail "prompt printed before earlier stderr messages"
+import os, pty, select, sys, time
+
+root, log_path = sys.argv[1], sys.argv[2]
+child = r'''
+set -euo pipefail
+ROOT=$1
+source "$ROOT/scripts/installer/common.sh"
+eval "$(sed -n '/^prompt_line()/,/^}/p' "$ROOT/install.sh")"
+eval "$(sed -n '/^prompt_yes()/,/^}/p' "$ROOT/install.sh")"
+LOG_PATH=$2
+NON_INTERACTIVE=false
+exec 3>&2
+exec 2> >(redact_installer_log | tee -a "$LOG_PATH" >&3)
+printf 'synthetic line one\n' >&2
+printf 'synthetic line two\n' >&2
+printf 'synthetic line three\n' >&2
+prompt_yes 'Synthetic question?' || true
+sleep 0.5
+'''
+pid, master = pty.fork()
+if pid == 0:
+    os.execvp("bash", ["bash", "-c", child, "_", root, log_path])
+output = b""
+deadline = time.time() + 15
+sent = False
+while time.time() < deadline:
+    ready, _, _ = select.select([master], [], [], 0.1)
+    if not ready:
+        continue
+    try:
+        chunk = os.read(master, 4096)
+    except OSError:
+        break
+    if not chunk:
+        break
+    output += chunk
+    if not sent and b"[y/N]" in output:
+        os.write(master, b"n\n")
+        sent = True
+os.close(master)
+os.waitpid(pid, 0)
+text = output.decode("utf-8", "replace")
+assert "[y/N]" in text, f"prompt missing from terminal output: {text!r}"
+marker = text.index("[y/N]")
+for line in ("synthetic line one", "synthetic line two", "synthetic line three"):
+    assert text.index(line) < marker, f"{line!r} printed after the prompt:\n{text}"
+PY
+}
+
 test_phase_order_requires_wrapper_before_probe() {
   load_modules
   local phases
@@ -594,6 +712,12 @@ run_test "resume payload failures propagate" test_resume_payload_generation_fail
 run_test "Docker group failures propagate" test_docker_group_failure_propagates_without_success_flag
 run_test "resume artifacts validate content" test_resume_artifacts_validate_content_not_just_presence
 run_test "installer logs redact secrets" test_log_redaction_contract
+run_test "human failure prints its reason" test_human_failure_prints_error
+run_test "human success prints nothing" test_human_success_prints_nothing
+run_test "JSON failure prints only JSON" test_json_failure_prints_only_json
+run_test "human check-only resume failure prints its reason" test_human_check_only_resume_failure_prints_error
+run_test "installer log redaction is line buffered" test_redaction_is_line_buffered
+run_test "prompt prints after earlier messages" test_prompt_prints_after_earlier_messages
 run_test "phase order puts wrapper before probe" test_phase_order_requires_wrapper_before_probe
 run_test "non-interactive Local remains pending without download" test_noninteractive_local_integration_is_pending_without_download
 

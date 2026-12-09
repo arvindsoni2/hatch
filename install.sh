@@ -33,7 +33,7 @@ INSTALLER_LIB_BASE_URL=${HATCH_INSTALLER_LIB_BASE_URL:-$INSTALLER_BASE_URL/scrip
 
 # BEGIN INSTALLER MODULE CHECKSUMS
 MODULE_CHECKSUMS="
-common.sh=100804243e8966129d3e5dd6af6f0b6c0779551e08145665837d074f55ed71d1
+common.sh=c0cee6a94d731d7029def4d2b8fa2a62f2685174fc5238f9c12b2151e7f12001
 platform.sh=9588dc3888f22ec7085dffbcc7ee29eb957dd8ca8c27dfb7485f65bd7a5b1be1
 docker.sh=39fdc7914ddb84701d40d5444283a897a6894ebd2e967e1d13b88935c2d36bce
 preflight.sh=1b1d7fa9bd3b06cb3f287fc8856f4f5f4642db85a118f11a547da14ae89224a8
@@ -152,7 +152,11 @@ prompt_line() {
   if [ "$NON_INTERACTIVE" = true ] || [ ! -r /dev/tty ] || [ ! -w /dev/tty ]; then
     return "$EXIT_USAGE"
   fi
-  printf '%s' "$prompt" >/dev/tty
+  if [ -t 3 ]; then
+    printf '%s\n' "$prompt" >&2
+  else
+    printf '%s' "$prompt" >/dev/tty
+  fi
   IFS= read -r answer </dev/tty
   printf '%s' "$answer"
 }

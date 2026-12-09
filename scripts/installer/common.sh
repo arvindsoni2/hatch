@@ -139,10 +139,24 @@ validate_installer_args() {
   fi
 }
 
+if printf '' | sed -u -E '' >/dev/null 2>&1; then
+  REDACT_SED_FLAG=-u
+elif printf '' | sed -l -E '' >/dev/null 2>&1; then
+  REDACT_SED_FLAG=-l
+else
+  REDACT_SED_FLAG=
+fi
+
 redact_installer_log() {
-  sed -E \
-    -e 's/((API_KEY|TOKEN|PASSWORD|SECRET)[A-Za-z0-9_]*=)[^[:space:]]+/\1[REDACTED]/Ig' \
-    -e 's/(Authorization:[[:space:]]*Bearer[[:space:]]+)[^[:space:]]+/\1[REDACTED]/Ig'
+  if [ -n "$REDACT_SED_FLAG" ]; then
+    sed "$REDACT_SED_FLAG" -E \
+      -e 's/((API_KEY|TOKEN|PASSWORD|SECRET)[A-Za-z0-9_]*=)[^[:space:]]+/\1[REDACTED]/Ig' \
+      -e 's/(Authorization:[[:space:]]*Bearer[[:space:]]+)[^[:space:]]+/\1[REDACTED]/Ig'
+  else
+    sed -E \
+      -e 's/((API_KEY|TOKEN|PASSWORD|SECRET)[A-Za-z0-9_]*=)[^[:space:]]+/\1[REDACTED]/Ig' \
+      -e 's/(Authorization:[[:space:]]*Bearer[[:space:]]+)[^[:space:]]+/\1[REDACTED]/Ig'
+  fi
 }
 
 json_python_available() {
@@ -272,6 +286,11 @@ emit_final_result() {
   RESULT_EMITTED=true
   if [ "$JSON_MODE" = true ]; then
     emit_result_json
+  elif [ "$RESULT_STATUS" = failure ]; then
+    printf '[hatch] ERROR: %s\n' "$ERROR_MESSAGE" >&2
+    if [ -n "$LOG_PATH" ]; then
+      printf '[hatch] Log: %s\n' "$LOG_PATH" >&2
+    fi
   fi
 }
 
