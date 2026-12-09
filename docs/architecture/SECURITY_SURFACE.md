@@ -296,7 +296,7 @@ The table is generated from the FastAPI app with `backend/scripts/security_surfa
 
 | Location | Surface | Intended control |
 |---|---|---|
-| `frontend/src/middleware.ts:middleware` | Adds `Authorization: Bearer $HATCH_AUTH_TOKEN` to `/api/*` requests, except `OPTIONS` and `/api/health`; matcher is `/api/:path*`. | H2 trusted-host and origin checks; the token remains host-configured. |
+| `frontend/src/proxy.ts:proxy` | Adds `Authorization: Bearer $HATCH_AUTH_TOKEN` to `/api/*` requests, except `OPTIONS` and `/api/health`; matcher is `/:path*`. | H2 trusted-host and origin checks; the token remains host-configured. |
 | `frontend/next.config.js:rewrites` | Proxies `/api/:path*` to `${API_URL}/api/:path*` (default `http://backend:8000`). | H2 trusted-host and origin checks on the proxy and API. |
 | `frontend/next.config.js:redirects` | Redirects legacy `/applications` to `/tracker` from `product-routes.json`. | Route mapping only; no security-relevant effect. |
 | `frontend/next.config.js:headers` | Adds security headers and a report-only Content-Security-Policy to every route. | H5 enforced policy with a nonce or hash for the theme script. |

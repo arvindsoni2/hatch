@@ -183,9 +183,9 @@ describe("CSP middleware", () => {
     vi.stubEnv("HATCH_TRUSTED_HOSTS", "localhost,127.0.0.1,[::1],backend,frontend");
     vi.stubEnv("HATCH_AUTH_TOKEN", "");
     vi.stubEnv("HATCH_README_PREVIEW", "");
-    const { middleware } = await import("@/middleware");
+    const { proxy } = await import("@/proxy");
 
-    const response = middleware(
+    const response = proxy(
       new NextRequest("http://localhost:3000/readme-preview/onboarding"),
     );
 
@@ -195,9 +195,9 @@ describe("CSP middleware", () => {
   it("enforces a nonce policy without inline scripts or the CDN", async () => {
     vi.stubEnv("HATCH_TRUSTED_HOSTS", "localhost,127.0.0.1,[::1],backend,frontend");
     vi.stubEnv("HATCH_AUTH_TOKEN", "");
-    const { middleware } = await import("@/middleware");
+    const { proxy } = await import("@/proxy");
 
-    const response = middleware(new NextRequest("http://localhost:3000/today"));
+    const response = proxy(new NextRequest("http://localhost:3000/today"));
     const csp = response.headers.get("content-security-policy") ?? "";
     const scriptSrc = csp
       .split(";")

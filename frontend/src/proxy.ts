@@ -31,7 +31,7 @@ function trustedHosts(): Set<string> {
   );
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? request.nextUrl.host;
   if (!trustedHosts().has(normalizeHost(host))) {
     return NextResponse.json(
