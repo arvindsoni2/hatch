@@ -126,7 +126,7 @@ httpcore2==2.18.0
     # via httpx2
 httptools==0.9.0
     # via uvicorn
-httpx==0.28.1
+httpx==0.29.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -250,7 +250,7 @@ markupsafe==3.0.4
     #   mako
 mdurl==0.1.2
     # via markdown-it-py
-mpmath==1.3.0
+mpmath==1.4.1
     # via sympy
 narwhals==2.30.0
     # via scikit-learn
@@ -270,7 +270,7 @@ onnxruntime==1.32.0
     # via faster-whisper
 openai==3.65.0
     # via langchain-openai
-opentelemetry-api==1.45.2
+opentelemetry-api==1.46.1
     # via
     #   -r requirements-observability.txt
     #   anthropic
@@ -282,40 +282,40 @@ opentelemetry-api==1.45.2
     #   opentelemetry-instrumentation-logging
     #   opentelemetry-sdk
     #   opentelemetry-semantic-conventions
-opentelemetry-exporter-otlp-common==0.66b2
+opentelemetry-exporter-otlp-common==0.67b1
     # via opentelemetry-exporter-otlp-proto-grpc
-opentelemetry-exporter-otlp-proto-common==1.45.2
+opentelemetry-exporter-otlp-proto-common==1.46.1
     # via opentelemetry-exporter-otlp-proto-grpc
-opentelemetry-exporter-otlp-proto-grpc==1.45.2
+opentelemetry-exporter-otlp-proto-grpc==1.46.1
     # via -r requirements-observability.txt
-opentelemetry-instrumentation==0.66b2
+opentelemetry-instrumentation==0.67b1
     # via
     #   opentelemetry-instrumentation-asgi
     #   opentelemetry-instrumentation-fastapi
     #   opentelemetry-instrumentation-logging
-opentelemetry-instrumentation-asgi==0.66b2
+opentelemetry-instrumentation-asgi==0.67b1
     # via opentelemetry-instrumentation-fastapi
-opentelemetry-instrumentation-fastapi==0.66b2
+opentelemetry-instrumentation-fastapi==0.67b1
     # via -r requirements-observability.txt
-opentelemetry-instrumentation-logging==0.66b2
+opentelemetry-instrumentation-logging==0.67b1
     # via -r requirements-observability.txt
-opentelemetry-proto==1.45.2
+opentelemetry-proto==1.46.1
     # via
     #   opentelemetry-exporter-otlp-proto-common
     #   opentelemetry-exporter-otlp-proto-grpc
-opentelemetry-sdk==1.45.2
+opentelemetry-sdk==1.46.1
     # via
     #   -r requirements-observability.txt
     #   opentelemetry-exporter-otlp-common
     #   opentelemetry-exporter-otlp-proto-grpc
-opentelemetry-semantic-conventions==0.66b2
+opentelemetry-semantic-conventions==0.67b1
     # via
     #   opentelemetry-instrumentation
     #   opentelemetry-instrumentation-asgi
     #   opentelemetry-instrumentation-fastapi
     #   opentelemetry-instrumentation-logging
     #   opentelemetry-sdk
-opentelemetry-util-http==0.66b2
+opentelemetry-util-http==0.67b1
     # via
     #   opentelemetry-instrumentation-asgi
     #   opentelemetry-instrumentation-fastapi
@@ -334,7 +334,7 @@ packaging==26.4
     #   opentelemetry-instrumentation
     #   pytest
     #   transformers
-playwright==1.65.2
+playwright==1.65.3
     # via
     #   -r requirements-browser.txt
     #   -r requirements.txt
@@ -372,7 +372,7 @@ pydantic==2.14.4
     #   typer
 pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -391,7 +391,7 @@ pytest==9.2.0
     #   pytest-httpx
 pytest-asyncio==1.5.0
 pytest-cov==7.1.0
-pytest-httpx==0.36.0
+pytest-httpx==0.36.2
 python-dateutil==4.0.0
     # via icalendar
 python-docx==1.2.0
@@ -417,7 +417,7 @@ pyyaml==6.0.4
     #   langchain-core
     #   transformers
     #   uvicorn
-rapidfuzz==3.14.6
+rapidfuzz==3.14.7
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -461,7 +461,7 @@ sniffio==1.3.1
     #   openai
 soupsieve==4.1.4
     # via beautifulsoup4
-sqlalchemy==2.0.58
+sqlalchemy==2.0.59
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -472,7 +472,7 @@ starlette==1.10.0
     # via fastapi
 sympy==1.14.0
     # via torch
-tenacity==9.1.4
+tenacity==9.2.1
     # via
     #   google-genai
     #   langchain-core
@@ -480,7 +480,7 @@ threadpoolctl==3.8.0
     # via scikit-learn
 tiktoken==0.14.0
     # via langchain-openai
-tokenizers==0.22.2
+tokenizers==0.23.3
     # via
     #   -r requirements-perception.txt
     #   faster-whisper
@@ -496,7 +496,7 @@ tqdm==4.70.1
     #   huggingface-hub
     #   sentence-transformers
     #   transformers
-transformers==5.15.1
+transformers==5.26.0
     # via
     #   -r requirements-local-ai.txt
     #   -r requirements-perception.txt
@@ -551,11 +551,11 @@ tzlocal==5.4.5
     # via apscheduler
 urllib3==2.8.0
     # via requests
-uuid-utils==0.19.0
+uuid-utils==0.20.0
     # via
     #   langchain-core
     #   langsmith
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -575,5 +575,5 @@ xxhash==4.1.0
     # via
     #   langgraph
     #   langsmith
-zstandard==0.25.0
+zstandard==0.26.0
     # via langsmith
