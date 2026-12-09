@@ -6,9 +6,7 @@ export default defineConfig([
   // Temporary: 0.30.0 L1 fixes these and restores error.
   {
     rules: {
-      "react-hooks/refs": "warn",
       "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/purity": "warn",
     },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),

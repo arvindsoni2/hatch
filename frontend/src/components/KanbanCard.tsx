@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Building2, MapPin, Banknote, Sparkles, Clock, CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "./ui/badge";
@@ -40,8 +41,9 @@ const PRIORITY_LABELS: Record<Priority, string> = {
 };
 
 export function KanbanCard({ application, isDragging = false, isOverdue = false, onClick }: KanbanCardProps) {
+  const [now] = useState(() => Date.now());
   const daysInStatus = Math.floor(
-    (Date.now() - new Date(application.updated_at).getTime()) / (1000 * 60 * 60 * 24),
+    (now - new Date(application.updated_at).getTime()) / (1000 * 60 * 60 * 24),
   );
 
   const title = application.job_title ?? application.agency_name ?? "Untitled Application";

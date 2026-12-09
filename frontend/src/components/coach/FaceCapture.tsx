@@ -86,7 +86,11 @@ export function FaceCapture({ active, onSummaryReady }: FaceCaptureProps) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const landmarkerRef = useRef<FaceLandmarker | null>(null);
   const activeRef = useRef(active);
-  activeRef.current = active;
+
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+
 
   const stopStream = useCallback(() => {
     if (intervalRef.current) {
