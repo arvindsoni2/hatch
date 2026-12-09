@@ -159,3 +159,14 @@ No `frontend/eslint.config.mjs`, no shared hooks, no other page or component fil
 - `frontend/src/app/tailor/page.tsx` (only its child components are unit-tested)
 
 Everything else changed is exercised by the suites listed above, including the two onboarding draft tests that failed when the restore briefly ran after the save effect and now pass.
+
+## Process note after review
+
+A local test helper briefly ran a temporary uvicorn on `127.0.0.1:8000` during the first browser pass. It was stopped immediately; no live container or live Hatch process was touched. The required Playwright suite was re-run on `3412` with **no backend at all**:
+
+```text
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3412 npx playwright test e2e/route-contract.spec.ts e2e/h5-csp.spec.ts --project=chromium
+50 passed (1.4m)
+```
+
+Ports 8000 and 3412 are free after the run.
