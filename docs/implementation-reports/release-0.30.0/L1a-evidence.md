@@ -92,3 +92,30 @@ exit 0
 ```
 
 Remaining warnings are the 44 `set-state-in-effect` sites for L1b/L1c, the existing `AnswerTimer` exhaustive-deps warning, and the existing location-assign warning.
+
+## Repair cycle 1
+
+Medium review finding: passive effects can run after paint, so a resolved promise could read the previous authority refs. `useLayoutEffect` runs synchronously after commit, before any later task (including a resolved promise continuation) can observe the refs. The three authority/onHardStop effects in `ConversationRecorder` and the `activeRef` effect in `FaceCapture` now use `useLayoutEffect` with unchanged bodies, dependencies and order.
+
+```text
+$ npm run lint
+46 problems (0 errors, 46 warnings)  # 0 refs, 0 purity
+
+$ npm run type-check
+exit 0
+
+$ npx vitest run
+Test Files  125 passed (125)
+     Tests  783 passed (783)
+
+$ npm run build
+✓ Compiled successfully
+
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3417 npx playwright test e2e/h5-camera.spec.ts e2e/h5-csp.spec.ts --project=chromium
+50 passed (1.4m)
+
+$ git diff --check
+exit 0
+```
+
+Production build served on spare frontend port `3417`; no backend or forbidden port was used. The browser tests mock their APIs.

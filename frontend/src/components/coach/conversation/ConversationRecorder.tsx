@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type {
@@ -179,11 +179,11 @@ export function ConversationRecorder({
     && (serverState === "listening" || serverState === "paused")
     && (captureAttemptId === null || captureAttemptId === attemptId);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onHardStopRef.current = onHardStop;
   }, [onHardStop]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (authorityTupleRef.current === null) authorityTupleRef.current = authorityTuple;
     else if (authorityTupleRef.current !== authorityTuple) {
       authorityTupleRef.current = authorityTuple;
@@ -192,7 +192,7 @@ export function ConversationRecorder({
     authorityAvailableRef.current = authorityAvailable;
   }, [authorityAvailable, authorityTuple]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     freshMatchingOwnershipRef.current = freshMatchingOwnership;
   }, [freshMatchingOwnership]);
 
