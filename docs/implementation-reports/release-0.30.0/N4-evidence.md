@@ -1,0 +1,237 @@
+# N4 evidence — 0.30.0 verification pass
+
+Task: 0.30.0 N4 (spec §5 N4; success criteria §1 items 1–4). Branch `release-030/n4-verification`; worktree `/home/asoni/hatch-review/n4`; Node `v24.19.0`.
+
+- Base: `3aefaf3eebbc3af96d70b1ab701e1cd0de25fd15` (`origin/main`, 10 December 2026; includes L1c #158 and D1 #159).
+- The local-only spec `docs/implementation-specs/active/2026-12-04-release-0.30.0.md` was read from the main checkout only; it is not present in, staged by, or edited in this worktree.
+- **No product change was made. N4 does not pass: 30 Playwright tests fail.** The failures are stale test data/assertions and fixture gaps, not an observed Next.js 16 behaviour change. Fixes need owner agreement and their own commit/evidence, per §5 N4.
+
+## Frontend gates
+
+```text
+$ cd frontend && npm ci
+added 596 packages, and audited 597 packages in 20s
+found 0 vulnerabilities
+```
+
+```text
+$ npm run lint
+✖ 2 problems (0 errors, 2 warnings)
+  react-hooks/exhaustive-deps  src/components/coach/AnswerTimer.tsx:30
+  @next/next/no-location-assign-relative-destination  src/components/jobs/JobUrlImportModal.tsx:48
+exit 0
+```
+
+The two expected pre-existing warnings, no errors.
+
+```text
+$ npm run type-check
+exit 0
+
+$ npx vitest run
+Test Files  128 passed (128)
+     Tests  788 passed (788)
+exit 0
+```
+
+The known flaky `ConversationSession "preserves the legacy page"` passed on the first run.
+
+```text
+$ npm run build
+✓ Compiled successfully in 9.9s
+  Finished TypeScript in 16.1s
+✓ Generating static pages using 7 workers (28/28)
+exit 0
+
+$ npm audit
+found 0 vulnerabilities
+exit 0
+```
+
+## Test servers
+
+- Backend: `127.0.0.1:8415`, `DATABASE_URL=sqlite+aiosqlite:////home/asoni/hatch-review/n4-tmp/jobpilot.db`, `HATCH_HOME=/home/asoni/hatch-review/n4-tmp/hatch-home`, `HATCH_APP_LOCK_ENABLED=false`, `HATCH_COACH_CONVERSATIONAL_ENABLED=true` for the second full run. Fresh temp DB; no live container or live Hatch process was touched.
+- Frontend: production build with `API_URL=http://127.0.0.1:8415`, `npx next start -p 3421` with the same `API_URL` (the server-side `server-api.ts` also reads `API_URL` at runtime).
+- Ports 3000, 8000, 8080, 8081, 8082 and 8090 were never used. Both test servers are stopped; `8415` and `3421` are free.
+
+## Full Playwright set (except `e2e/api-flows.spec.ts`)
+
+Not run: `e2e/readme-screenshots.spec.ts`. It requires `HATCH_README_PREVIEW=1`, rewrites the committed `docs/visual-evidence/readme/*.png` baseline, and is the generator for the README images rather than an app check; the production `/readme-preview/*` route must 404 (checked below). `e2e/protected-route-matrix.spec.ts` contains 5 `test.describe.skip` tests already in the repo.
+
+Run 1 (default backend, conversational disabled):
+
+```text
+26 failed
+5 skipped
+131 passed (6.7m)
+```
+
+Run 2 (backend `HATCH_COACH_CONVERSATIONAL_ENABLED=true`, the environment the conversational specs need):
+
+```text
+30 failed
+5 skipped
+127 passed (9.6m)
+```
+
+The only difference is 4 `h5-csp` `/prep` cases that fail when the mock-fixture crash happens to log inside the test window (see finding 1e); the failure is timing-dependent.
+
+### Failures by file (run 2)
+
+| Spec | Failed |
+|---|---:|
+| `coach-conversation-capture.spec.ts` | 11 |
+| `coach-conversation-integrated.spec.ts` | 6 |
+| `v4-smoke.spec.ts` | 4 |
+| `h5-csp.spec.ts` (`/prep`, 4 theme/width cases) | 4 |
+| `dashboard.spec.ts` | 2 |
+| `approvals.spec.ts` | 1 |
+| `protected-route-matrix.spec.ts` | 1 |
+| `ui-foundation.spec.ts` | 1 |
+
+### Findings and narrowest fixes (no fix applied)
+
+1. **Coach conversation capture (11): stale live-view mock.**
+   `live()` in `frontend/e2e/coach-conversation-capture.spec.ts` omits required `ConversationLiveView` fields. The page renders its route error boundary ("Interview Coach could not load") because `AttemptHistory` reads `attempts.length` with `attempt_history` undefined. Adding `answer_review: null` and `attempt_history: []` to `live()` removes the crash; the transport-retry case then fails on a stale strict-mode assertion ("Synthetic audio transcript remains visible." now matches two transcript views).
+   Narrowest fix: update the e2e `live()` fixture (and that assertion) to the current `coach_live_view_v1` contract — test-only, needs owner approval. `answer_review` has been a required field since `0ed9075` (13 August 2026); this spec was last changed before it (`8bcfcea`, 9 August 2026), so the failure predates 0.30.0.
+
+2. **Coach conversation integrated (6): stale/environment-bound scenarios.**
+   Scenario A times out and its own diagnostic request reports `apiRequestContext.get: Target page, context or browser has been closed`; Scenario B backend waits for `awaiting_next_action:deleted` but gets `recoverable_error:temporary`; Scenario B browser cannot find "Start audio answer"; Scenario C lacks a source. These scenarios drive a real backend session and need the documented conversational test setup/seed; they are not fixture-only.
+   Narrowest fix: establish the documented conversational E2E environment, re-run, then update the stale expectations. No product change proposed from N4.
+
+3. **v4-smoke (4) and dashboard (2): stale copy/labels.**
+   - greeting regex `/Good (morning|afternoon|evening)/` does not allow the current "Good night" state (run at ~21:30);
+   - sidebar link "Stream" is now "Pipeline"; "Tracker" is now "Applications";
+   - "Agents active" no longer exists in the Today screen (the card is "Your agents");
+   - `/settings` redirects to `/settings/profile` and no longer renders the text "Settings" asserted by the smoke test.
+   Narrowest fix: update the smoke assertions to the current copy (test-only) or restore product copy (owner decision).
+
+4. **approvals (1): stale empty-state copy.**
+   The spec expects "You're all caught up"; the page renders "No pending approvals".
+   Narrowest fix: update the selector.
+
+5. **protected-route-matrix (1): stale H1.**
+   `/settings/ai` expects H1 "AI Provider"; the page H1 is "AI & Capabilities".
+   Narrowest fix: update the route matrix entry.
+
+6. **ui-foundation (1): two H1s on `/today`.**
+   `h1` elements are "Today" (sidebar) and "Good night, there." (route content); the spec requires exactly one route-owned H1.
+   Narrowest fix: decide whether the sidebar label should be an H1 (product/accessibility change) and then update the spec; not a Next.js 16 regression.
+
+7. **`h5-csp` `/prep` (4): fixture gap crash.**
+   `mockProtectedRouteApis` returns `{}` for an endpoint `/prep` needs, the page crashes with `Cannot read properties of undefined (reading 'map')`, and React logs it as a console error. It is intermittent because it races the CSP-error assertion.
+
+8. **`mockProtectedRouteApis` fixture gaps (4 routes).**
+   Under the mock, `/prep`, `/settings/system`, `/coach/readiness` and `/coach/stories` render the route error boundary:
+   - `/prep`: `Cannot read properties of undefined (reading 'map')`
+   - `/settings/system`: `Cannot read properties of undefined (reading 'core_backend')`
+   - `/coach/readiness` and `/coach/stories`: coach error boundary (readiness/stories payloads `{}`).
+   With the real backend these four routes render correctly (real-backend screenshots below), so this is a test fixture gap, not a product defect.
+   Narrowest fix: extend `frontend/e2e/fixtures.ts` with the missing readiness/plan/coverage, system-capabilities and prep payloads — test-only.
+
+## Visual matrix
+
+Screenshots (uncommitted, outside the repo): `/home/asoni/hatch-review/n4-screenshots/`
+- `dark-1440/`, `dark-390/`, `light-1440/`, `light-390/`: 21 routes × 2 themes × 2 widths = 84 PNGs.
+- `real-backend/`: `/prep`, `/settings/system`, `/coach/readiness` (dark 1440 + light 1440 + dark 390), `/coach/stories` (dark 1440), where the mock fixture cannot render.
+
+Routes: `/today`, `/stream`, `/tracker`, `/tailor`, `/coach`, `/jobs`, `/prep`, `/calendar`, `/agents`, `/approvals`, `/analytics`, `/settings/profile`, `/settings/preferences`, `/settings/ai`, `/settings/resume`, `/settings/security`, `/settings/system`, `/coach/readiness`, `/coach/stories`, `/onboarding`, `/settings/privacy/remembers`.
+
+- **CSP violations: 0 in all 84 mock-theme/width captures** (`securitypolicyviolation` listener), including `/prep` despite its fixture crash.
+- **Keyboard focus:** every focus that landed on a nav link or a main interactive control showed a visible outline/ring. Nav focus visible on all rendered routes; the only routes without a reachable nav were the 4 error-boundary routes above and `/onboarding` (no app shell by design). Primary-control focus visible on every rendered route.
+
+### README comparison (visible differences)
+
+README images are `docs/visual-evidence/readme/*.png`, generated from the `/readme-preview/*` screens and demo fixtures, so data differences are expected; structural/state differences are listed:
+
+| Route, theme, width | README image | Difference |
+|---|---|---|
+| `/today` dark 1440 (same at other combos) | `today-ready.png` | Current shows the right-hand "Agent activity · latest runs" rail; README has no right rail. Current also shows the "Finish setting up Hatch AI" banner (absent in README) and the empty "You are caught up for now" state instead of demo roles. Greeting is "Good night, there." (no name) vs "Good morning, Mira.". |
+| `/tailor` dark 1440 | `cv-studio.png` | Structurally different: current `/tailor` is the four-step CV Studio builder (profile summary, Add job, Review evidence tabs, Choose CV/design controls); the README image is the "Evidence-led tailoring" two-card screen rendered by `/readme-preview/cv-studio`, not the `/tailor` route. |
+| `/onboarding` dark 1440 | `onboarding.png` | Current shows the success screen "Your search is hatching" (no app shell); README shows the step-2 "Tell Hatch where to focus" screen inside the shell. State/step difference. |
+| `/stream`, `/tracker`, `/prep`, `/coach/readiness`, `/settings/ai`, `/settings/privacy/remembers` dark 1440 | `pipeline`, `applications`, `interview-prep`, `readiness-dark`, `ai-capabilities`, `what-hatch-remembers` | Same layout, navigation, typography and controls; differences are data only (empty rows vs demo roles, counts/dates, notification badge, AI/model selections). |
+| `/coach/readiness` light 1440 | `readiness-light.png` | Same structure and light theme; data only. |
+| `/coach/readiness` dark 390 | `readiness-phone-dark.png` | Same structure, mobile bottom nav present; full-page capture shows the fixed nav at the scroll position; data only. |
+| `/prep`, `/coach/readiness` mock captures | README images | Mock captures are error boundaries (fixture gap); real-backend captures match the README structure with data differences. |
+
+No other structural differences were visible. Light-theme and 390 px README counterparts exist only for readiness.
+
+## Security (H2/H5 parity)
+
+Frontend on `3421` (production build), test backend on `8415`.
+
+```text
+nonce request 1: nonce-bf0d3943256d4ff0848ea46d094adfee
+nonce request 2: nonce-cbef1012a48b47b89247e99c0d1b3620   # fresh per request
+/today script tags: 17, without nonce: 0
+Host: evil.example -> 400 {"error":{"code":"untrusted_host"}}
+Host: 127.0.0.1:3421 -> 200
+/readme-preview/x -> 404
+```
+
+Bearer injection (frontend and backend both `HATCH_AUTH_TOKEN=n4-test-token`, backend `ALLOWED_ORIGINS=http://127.0.0.1:3421`):
+
+```text
+direct backend GET /api/v2/profile/status, no token -> 401 {"detail":"Unauthorized"}
+direct backend GET /api/v2/profile/status, Bearer -> 200
+through frontend GET /api/v2/profile/status -> 200 {"exists":false,...}   # proxy injected the bearer
+GET /api/health via frontend -> 200                                       # exempt, no token needed
+OPTIONS /api/v2/profile/status via frontend -> 200                         # preflight passes without bearer
+```
+
+The backend access log recorded the proxied GETs. One earlier OPTIONS attempt returned `400 Disallowed CORS origin` because the test origin was not allowlisted; with `ALLOWED_ORIGINS` set to the test origin the preflight returned 200.
+
+## Docker and Compose
+
+```text
+$ docker build --load -t hatch-frontend-n4:test frontend
+exit 0
+#18 exporting to docker image format / DONE
+hatch-frontend-n4:test 254MB
+```
+
+(`docker build` without `--load` also completed; the buildx `docker-container` driver kept the result only in cache, so the build was repeated with `--load`.)
+
+```text
+$ docker compose -f docker-compose.yml config --quiet        # after copying .env.example to a temporary .env
+exit 0
+$ docker compose -f docker-compose.easy.yml config --quiet
+exit 0
+```
+
+`docker-compose.yml` declares `env_file: .env`; a temporary `.env` was copied from the tracked `.env.example` for the config check only, never read, and removed afterwards. No container was started or stopped.
+
+```text
+$ bash scripts/tests/test_docker_runtime.sh
+ok 1 - missing docker
+ok 2 - podman docker shim
+ok 3 - missing compose
+ok 4 - stopped daemon
+ok 5 - scripts reuse the shared check
+1..5
+exit 0
+```
+
+## Documentation and hygiene
+
+```text
+$ python scripts/check_docs.py
+Documentation validation passed.
+$ python scripts/check_readme_contract.py
+README contract passed.
+$ git diff --check
+exit 0
+```
+
+## Verdict
+
+- Success criterion 1 (every Vitest, Playwright and backend test passes) **is not met**: 30 Playwright failures, all triaged above as stale data/assertions or fixture gaps. No Next.js 16 regression was identified in them.
+- Success criterion 3: both themes, 1440/390 and keyboard focus work on every route that renders; CSP violations are 0 everywhere. Four routes cannot be screenshot-verified through `mockProtectedRouteApis` until its mocks are extended.
+- Success criteria 2 and 4 (audit, CSP nonce, trusted host, preview 404, bearer injection) pass.
+- Per §5 N4, no fix was applied in this task. The proposed test/fixture fixes above are test-only; the `/today` H1 and `v4-smoke` copy changes are owner decisions.
+
+## Files changed
+
+- `docs/implementation-reports/release-0.30.0/N4-evidence.md` — this report only.
+
+Not committed: the screenshots under `/home/asoni/hatch-review/n4-screenshots/`.
