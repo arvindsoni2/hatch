@@ -122,3 +122,7 @@ $ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3422 npx playwright test e2e/dashboard.sp
 ```
 
 The greeting test passes. The two failures are pre-existing dashboard drift, not the greeting: the spec looks for sidebar links “Stream/Tracker/Prep” while the current UI labels them “Pipeline/Applications/CV Studio/Interview Prep”, and “Agents active” is not rendered with the empty test database. All 35 h5-csp route/theme checks pass with zero console errors. Both test servers were stopped; ports 8416 and 3422 are free.
+
+### NotificationBell CI fix
+
+The first repair deferred the initial notification fetch with `setTimeout`, which broke the existing immediate badge test. The effect now starts an inline async load immediately and keeps the 15 s interval; the test is green and lint still has only the two baseline warnings. Full checks after this fix: type-check, 788 Vitest tests, build and `git diff --check` pass.
