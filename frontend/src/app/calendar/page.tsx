@@ -21,18 +21,16 @@ export default function CalendarPage() {
   const [overdue, setOverdue] = useState<FollowUp[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const [i, o] = await Promise.all([
-        getUpcomingInterviews(60),
-        getOverdueFollowUps(),
-      ]);
-      setInterviews(i);
-      setOverdue(o);
-    } finally {
-      setLoading(false);
-    }
+  const load = () => {
+    return Promise.all([
+      getUpcomingInterviews(60),
+      getOverdueFollowUps(),
+    ])
+      .then(([i, o]) => {
+        setInterviews(i);
+        setOverdue(o);
+      })
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -41,6 +39,7 @@ export default function CalendarPage() {
 
   const handleComplete = async (id: string) => {
     await completeFollowUp(id);
+    setLoading(true);
     await load();
   };
 

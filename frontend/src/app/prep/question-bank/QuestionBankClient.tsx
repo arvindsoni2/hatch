@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, CopyPlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -100,6 +100,19 @@ function payloadFromForm(form: FormState) {
   };
 }
 
+// Read the ?item= deep link after hydration: the server renders an empty search.
+function subscribeToLocation(): () => void {
+  return () => {};
+}
+
+function getLocationSearch(): string {
+  return window.location.search;
+}
+
+function getServerLocationSearch(): string {
+  return "";
+}
+
 export function QuestionBankClient({ initialItems, initialTotal }: QuestionBankClientProps) {
   const [items, setItems] = useState(initialItems);
   const [total, setTotal] = useState(initialTotal);
@@ -111,6 +124,15 @@ export function QuestionBankClient({ initialItems, initialTotal }: QuestionBankC
   const [tagFilter, setTagFilter] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const locationSearch = useSyncExternalStore(
+    subscribeToLocation,
+    getLocationSearch,
+    getServerLocationSearch,
+  );
+  const [autoOpenedItem, setAutoOpenedItem] = useState<{
+    search: string;
+    items: QuestionBankItem[];
+  } | null>(null);
 
   const refresh = async () => {
     const data = await listQuestionBank({
@@ -154,12 +176,12 @@ export function QuestionBankClient({ initialItems, initialTotal }: QuestionBankC
     setShowForm(true);
   };
 
-  useEffect(() => {
-    const itemId = new URLSearchParams(window.location.search).get("item");
-    if (!itemId) return;
-    const item = initialItems.find((candidate) => candidate.id === itemId);
+  if (locationSearch !== autoOpenedItem?.search || initialItems !== autoOpenedItem?.items) {
+    setAutoOpenedItem({ search: locationSearch, items: initialItems });
+    const itemId = new URLSearchParams(locationSearch).get("item");
+    const item = itemId ? initialItems.find((candidate) => candidate.id === itemId) : undefined;
     if (item) edit(item);
-  }, [initialItems]);
+  }
 
   const duplicate = (item: QuestionBankItem) => {
     setForm({ ...formFromItem(item), id: undefined, title: `${item.title} adaptation` });

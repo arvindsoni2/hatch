@@ -80,9 +80,11 @@ export default function TailorPage() {
     queryKey: ["resume-templates"],
     queryFn: fetchResumeTemplates,
   });
-  useEffect(() => {
-    if (templateData?.default_design_settings) setDesignSettings(templateData.default_design_settings);
-  }, [templateData]);
+  const [appliedTemplateData, setAppliedTemplateData] = useState<unknown>(undefined);
+  if (templateData && templateData !== appliedTemplateData) {
+    setAppliedTemplateData(templateData);
+    if (templateData.default_design_settings) setDesignSettings(templateData.default_design_settings);
+  }
   const selectedTemplateId = designSettings.template_id;
 
   const [stage, setStage] = useState<Stage>("idle");
@@ -248,8 +250,9 @@ export default function TailorPage() {
     analyseState.status === "running";
 
   const canGenerate = !!(jdText.trim() || synthJdText.trim());
+  if (!analysis && precheck !== null) setPrecheck(null);
   useEffect(() => {
-    if (!analysis) { setPrecheck(null); return; }
+    if (!analysis) return;
     fetchQualityPrecheck(analysis.analysis, designSettings).then(setPrecheck).catch(() => setPrecheck(null));
   }, [analysis, designSettings]);
 

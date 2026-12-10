@@ -69,19 +69,21 @@ export default function ApprovalsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingRejectId, setPendingRejectId] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      const data = await fetchPendingApprovals();
-      setApprovals(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+  const refresh = useCallback(() => {
+    return fetchPendingApprovals()
+      .then((data) => {
+        setApprovals(data);
+      })
+      .catch((e) => {
+        console.error(e);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
-    refresh();
+    void refresh();
   }, [refresh]);
 
   const handleApprove = async (id: string) => {

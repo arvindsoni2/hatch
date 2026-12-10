@@ -23,7 +23,6 @@ export default function StoryBankPage() {
   const [minStrength, setMinStrength] = useState("");
 
   const load = () => {
-    setLoading(true);
     listStories({
       archetype: archetype || undefined,
       tag: tag || undefined,
@@ -96,9 +95,9 @@ export default function StoryBankPage() {
           archetype={archetype}
           tag={tag}
           minStrength={minStrength}
-          onArchetypeChange={setArchetype}
-          onTagChange={setTag}
-          onMinStrengthChange={setMinStrength}
+          onArchetypeChange={(value) => { setLoading(true); setArchetype(value); }}
+          onTagChange={(value) => { setLoading(true); setTag(value); }}
+          onMinStrengthChange={(value) => { setLoading(true); setMinStrength(value); }}
         />
       </div>
 

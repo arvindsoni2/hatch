@@ -159,60 +159,65 @@ export default function SystemLogPage() {
   const traceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const LIMIT = 50;
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        limit: String(LIMIT),
-        offset: String(offset),
+  const load = useCallback(() => {
+    const params = new URLSearchParams({
+      limit: String(LIMIT),
+      offset: String(offset),
+    });
+    if (filter.agent) params.set("source_agent", filter.agent);
+    if (filter.status) params.set("status", filter.status);
+    if (filter.type) params.set("event_type", filter.type);
+    return fetch(`${API_BASE}/api/events?${params}`)
+      .then((res) => res.json())
+      .then((data: EventPage) => {
+        setEvents(data.items);
+        setTotal(data.total);
+      })
+      .finally(() => {
+        setLoading(false);
       });
-      if (filter.agent) params.set("source_agent", filter.agent);
-      if (filter.status) params.set("status", filter.status);
-      if (filter.type) params.set("event_type", filter.type);
-      const res = await fetch(`${API_BASE}/api/events?${params}`);
-      const data: EventPage = await res.json();
-      setEvents(data.items);
-      setTotal(data.total);
-    } finally {
-      setLoading(false);
-    }
   }, [offset, filter]);
 
-  const loadCosts = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/events/costs?days=30`);
-      setCosts(await res.json());
-    } catch {
-      // cost endpoint not critical
-    }
+  const loadCosts = useCallback(() => {
+    return fetch(`${API_BASE}/api/events/costs?days=30`)
+      .then((res) => res.json())
+      .then(setCosts)
+      .catch(() => {
+        // cost endpoint not critical
+      });
   }, []);
 
-  const loadTraces = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/debug/llm-traces`);
-      if (res.ok) setTraces(await res.json());
-    } catch {
-      // non-critical
-    }
+  const loadTraces = useCallback(() => {
+    return fetch(`${API_BASE}/api/debug/llm-traces`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setTraces(data);
+      })
+      .catch(() => {
+        // non-critical
+      });
   }, []);
 
-  const loadRuntime = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/debug/runtime-status`);
-      if (res.ok) setRuntime(await res.json());
-    } catch {
-      // runtime status is advisory
-    }
+  const loadRuntime = useCallback(() => {
+    return fetch(`${API_BASE}/api/debug/runtime-status`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setRuntime(data);
+      })
+      .catch(() => {
+        // runtime status is advisory
+      });
   }, []);
 
-  const loadCapabilities = useCallback(async () => {
-    try {
-      const data = await getSystemCapabilities();
-      setCapabilities(data);
-      setCapabilitiesError(false);
-    } catch {
-      setCapabilitiesError(true);
-    }
+  const loadCapabilities = useCallback(() => {
+    return getSystemCapabilities()
+      .then((data) => {
+        setCapabilities(data);
+        setCapabilitiesError(false);
+      })
+      .catch(() => {
+        setCapabilitiesError(true);
+      });
   }, []);
 
   const clearTraces = async () => {
@@ -236,6 +241,7 @@ export default function SystemLogPage() {
 
   const retryEvent = async (id: string) => {
     setRetrying(id);
+    setLoading(true);
     try {
       await fetch(`${API_BASE}/api/events/${id}/retry`, { method: "POST" });
       await load();
@@ -291,6 +297,7 @@ export default function SystemLogPage() {
       }
       setResetStatus("Onboarding reset complete.");
       setResetPreview(null);
+      setLoading(true);
       await Promise.allSettled([load(), loadTraces(), loadRuntime(), loadCapabilities()]);
     } catch {
       setResetStatus("Could not apply onboarding reset.");
@@ -310,7 +317,7 @@ export default function SystemLogPage() {
           <ArrowLeft className="h-4 w-4" /> Today
         </Link>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => { void load(); void loadRuntime(); void loadTraces(); void loadCapabilities(); }}>
+          <Button variant="outline" size="sm" onClick={() => { setLoading(true); void load(); void loadRuntime(); void loadTraces(); void loadCapabilities(); }}>
             <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
           </Button>
           <Button variant="outline" size="sm" onClick={exportCsv}>

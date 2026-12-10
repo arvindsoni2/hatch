@@ -114,22 +114,24 @@ export default function AgentDashboardPage() {
   const [triggering, setTriggering] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      const [statusData, eventsData, pipelineData] = await Promise.all([
-        fetchAllAgentStatus(),
-        fetchAgentEvents({ limit: 30 }),
-        fetchPipelineStats(),
-      ]);
-      setAgentStatus(statusData);
-      setEvents(eventsData.items);
-      setPipeline(pipelineData);
-      setLastUpdated(new Date());
-    } catch (err) {
-      console.error("Failed to load agent data", err);
-    } finally {
-      setLoading(false);
-    }
+  const refresh = useCallback(() => {
+    return Promise.all([
+      fetchAllAgentStatus(),
+      fetchAgentEvents({ limit: 30 }),
+      fetchPipelineStats(),
+    ])
+      .then(([statusData, eventsData, pipelineData]) => {
+        setAgentStatus(statusData);
+        setEvents(eventsData.items);
+        setPipeline(pipelineData);
+        setLastUpdated(new Date());
+      })
+      .catch((err) => {
+        console.error("Failed to load agent data", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {

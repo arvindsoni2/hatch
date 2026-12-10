@@ -15,6 +15,7 @@ import {
   migrateLegacyOnboardingDraft,
   ONBOARDING_STORAGE_KEY,
   restoreOnboardingDraft,
+  type OnboardingDraft,
 } from "@/lib/onboardingDraft";
 import { Button } from "@/components/ui/button";
 import {
@@ -141,38 +142,54 @@ export default function OnboardingPage() {
   const restoredBoardIds = useRef<string[] | null>(null);
   const finalizationIdRef = useRef("");
 
+  const localePack = locales.find((locale) => locale.id === selectedLocale);
+  const [appliedLocalePack, setAppliedLocalePack] = useState<LocaleSummary>();
+  if (localePack && localePack !== appliedLocalePack) {
+    setAppliedLocalePack(localePack);
+    setCompensation((previous) => ({
+      ...previous,
+      currency: localePack.currency || previous.currency,
+      rate_type: localePack.default_rate_type || previous.rate_type,
+    }));
+  }
+
   useEffect(() => {
+    let draft: Partial<OnboardingDraft> | null = null;
     try {
       const raw = sessionStorage.getItem(ONBOARDING_STORAGE_KEY);
-      const draft = raw
+      draft = raw
         ? restoreOnboardingDraft(JSON.parse(raw))
         : migrateLegacyOnboardingDraft();
-      if (draft) {
-        if (draft.search) setSearch(draft.search);
-        if (draft.skills) setSkills(draft.skills);
-        if (draft.domains) setDomains(draft.domains);
-        if (draft.selectedLocale) setSelectedLocale(draft.selectedLocale);
-        if (draft.experienceChoice) {
-          setExperienceChoice(draft.experienceChoice);
-        }
-        setRolesSkipped(draft.rolesSkipped === true);
-        setSkillsSkipped(draft.skillsSkipped === true);
-        setAiSetupLater(draft.aiSetupLater === true);
-        if (typeof draft.scrapeIntervalHours === "number") {
-          setScrapeIntervalHours(draft.scrapeIntervalHours);
-        }
-        if (draft.enabledBoardIds) restoredBoardIds.current = draft.enabledBoardIds;
-        if (typeof draft.step === "number" && draft.step > 0 && draft.step < SUCCESS) {
-          const restoredStep = draft.step >= REVIEW
-            ? REVIEW
-            : Math.min(EXPERIENCE, Math.max(ABOUT, draft.step));
-          setStep(restoredStep);
-        }
-        setHasSaved(true);
-      }
     } catch {
       sessionStorage.removeItem(ONBOARDING_STORAGE_KEY);
     }
+    if (!draft) return;
+    // Browser storage is read above, in the effect; apply the draft as an
+    // async task so no state is set synchronously in the effect body.
+    const restoredDraft = draft;
+    void Promise.resolve().then(() => {
+      if (restoredDraft.search) setSearch(restoredDraft.search);
+      if (restoredDraft.skills) setSkills(restoredDraft.skills);
+      if (restoredDraft.domains) setDomains(restoredDraft.domains);
+      if (restoredDraft.selectedLocale) setSelectedLocale(restoredDraft.selectedLocale);
+      if (restoredDraft.experienceChoice) {
+        setExperienceChoice(restoredDraft.experienceChoice);
+      }
+      setRolesSkipped(restoredDraft.rolesSkipped === true);
+      setSkillsSkipped(restoredDraft.skillsSkipped === true);
+      setAiSetupLater(restoredDraft.aiSetupLater === true);
+      if (typeof restoredDraft.scrapeIntervalHours === "number") {
+        setScrapeIntervalHours(restoredDraft.scrapeIntervalHours);
+      }
+      if (restoredDraft.enabledBoardIds) restoredBoardIds.current = restoredDraft.enabledBoardIds;
+      if (typeof restoredDraft.step === "number" && restoredDraft.step > 0 && restoredDraft.step < SUCCESS) {
+        const restoredStep = restoredDraft.step >= REVIEW
+          ? REVIEW
+          : Math.min(EXPERIENCE, Math.max(ABOUT, restoredDraft.step));
+        setStep(restoredStep);
+      }
+      setHasSaved(true);
+    });
   }, []);
 
   useEffect(() => {
@@ -248,15 +265,6 @@ export default function OnboardingPage() {
         restoredBoardIds.current = null;
       })
       .catch(() => setBoards([]));
-
-    const localePack = locales.find((locale) => locale.id === selectedLocale);
-    if (localePack) {
-      setCompensation((previous) => ({
-        ...previous,
-        currency: localePack.currency || previous.currency,
-        rate_type: localePack.default_rate_type || previous.rate_type,
-      }));
-    }
   }, [selectedLocale, locales]);
 
   const validationState = {

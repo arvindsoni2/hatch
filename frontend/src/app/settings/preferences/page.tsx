@@ -40,19 +40,19 @@ export default function JobPreferencesPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const targetRolesRef = useRef<SettingsTagInputHandle>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchProfileSettings();
-      setProfile(data);
-      setLastSaved(structuredClone(data));
-      setDirty(false);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load job preferences.");
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    return fetchProfileSettings()
+      .then((data) => {
+        setProfile(data);
+        setLastSaved(structuredClone(data));
+        setDirty(false);
+      })
+      .catch((caught) => {
+        setError(caught instanceof Error ? caught.message : "Could not load job preferences.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => { void load(); }, [load]);

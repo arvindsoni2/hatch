@@ -26,19 +26,19 @@ export default function ProfileSettingsPage() {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchProfileSettings();
-      setProfile(data);
-      setLastSaved(structuredClone(data));
-      setDirty(false);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load profile.");
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    return fetchProfileSettings()
+      .then((data) => {
+        setProfile(data);
+        setLastSaved(structuredClone(data));
+        setDirty(false);
+      })
+      .catch((caught) => {
+        setError(caught instanceof Error ? caught.message : "Could not load profile.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => { void load(); }, [load]);

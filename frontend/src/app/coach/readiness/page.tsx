@@ -66,10 +66,11 @@ export default function ReadinessPage() {
   const [editingArea, setEditingArea] = useState<FocusArea | undefined>();
 
   const load = () => {
-    setLoading(true);
-    setError(false);
     fetchPatterns(true)
-      .then((result) => setGroups(result.groups))
+      .then((result) => {
+        setError(false);
+        setGroups(result.groups);
+      })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   };
@@ -182,6 +183,7 @@ export default function ReadinessPage() {
     try {
       await undoPatternDismissal(fingerprint);
       setLastDismissed(null);
+      setLoading(true);
       load();
     } catch {
       setActionError("Could not undo the dismissal. The pattern stays dismissed; try again.");
