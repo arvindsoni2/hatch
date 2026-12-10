@@ -1,22 +1,22 @@
 # ── Web framework ────────────────────────────────────────────────────────────
 fastapi==0.165.2
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.56.0
 python-multipart>=0.0.31
 bcrypt>=4.1.0
 
 # ── Database ──────────────────────────────────────────────────────────────────
-sqlalchemy[asyncio]==2.0.58
+sqlalchemy[asyncio]==2.0.59
 aiosqlite==0.22.1
 alembic==1.20.1
 
 # ── Data validation ───────────────────────────────────────────────────────────
 pydantic==2.14.4
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 
 # ── HTTP & scraping ───────────────────────────────────────────────────────────
 httpx==0.28.1
 beautifulsoup4==4.15.0
-playwright==1.65.2
+playwright==1.65.3
 lxml>=6.2.1
 
 # ── Scheduling ────────────────────────────────────────────────────────────────
@@ -26,7 +26,7 @@ apscheduler==3.11.3
 icalendar>=5.0.0
 jinja2==3.1.6
 python-dotenv==1.2.4
-rapidfuzz==3.14.6
+rapidfuzz==3.14.7
 pyyaml==6.0.4
 aiosmtplib==5.1.3
 
@@ -54,4 +54,4 @@ pypdf>=6.21.4
 # ── Semantic scoring (local embeddings — no API cost) ─────────────────────────
 # Pulls in torch (CPU build via --extra-index-url in Dockerfile). ~400 MB.
 sentence-transformers>=5.6.0,<6.0
-transformers>=5.10.1,<6.0
+transformers>=5.26.0,<6.0

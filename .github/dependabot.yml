@@ -52,6 +52,8 @@ updates:
     versions: [">=2.1"]
   - dependency-name: sentence-transformers
     versions: [">=6"]
+  - dependency-name: httpx
+    versions: [">=0.29"]
 - package-ecosystem: docker
   directory: /backend
   schedule:
