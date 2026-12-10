@@ -1,16 +1,43 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useClientValue } from "@/hooks/useClientValue";
+
+const DISMISSED_KEY = "pwa-install-dismissed";
+const dismissedListeners = new Set<() => void>();
+
+function readDismissed() {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+const dismissedStore = {
+  subscribe: (onChange: () => void) => {
+    dismissedListeners.add(onChange);
+    const onStorage = () => onChange();
+    window.addEventListener("storage", onStorage);
+    return () => {
+      dismissedListeners.delete(onChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+  getSnapshot: readDismissed,
+  getServerSnapshot: () => false,
+};
+
+function dismissInstall() {
+  localStorage.setItem(DISMISSED_KEY, "1");
+  for (const listener of dismissedListeners) listener();
+}
 
 export function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<Event | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const dismissed = useClientValue(dismissedStore);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (localStorage.getItem("pwa-install-dismissed")) {
-      setDismissed(true);
-      return;
-    }
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -37,8 +64,8 @@ export function InstallPrompt() {
         </button>
         <button
           onClick={() => {
-            setDismissed(true);
-            localStorage.setItem("pwa-install-dismissed", "1");
+            dismissInstall();
+            setDeferredPrompt(null);
           }}
           className="px-4 text-slate-400 text-sm min-h-[44px]"
         >

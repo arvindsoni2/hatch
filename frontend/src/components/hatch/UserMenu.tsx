@@ -1,6 +1,7 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { setTheme, themeStore, useClientValue } from '@/hooks/useClientValue';
 import { HatchIcon } from './HatchIcon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
@@ -42,22 +43,12 @@ const menuRow: React.CSSProperties = {
 
 export function UserMenu({ name, role }: UserMenuProps) {
   const [open, setOpen] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useClientValue(themeStore) === 'dark';
   const router = useRouter();
   const initials = getInitials(name);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    setIsDark(stored === 'dark' || (!stored && prefersDark));
-  }, []);
-
   const handleThemeToggle = () => {
-    const next = !isDark;
-    setIsDark(next);
-    document.documentElement.classList.toggle('dark', next);
-    document.documentElement.setAttribute('data-theme', next ? 'dark' : 'light');
-    localStorage.setItem('theme', next ? 'dark' : 'light');
+    setTheme(themeStore.getSnapshot() === 'dark' ? 'light' : 'dark');
   };
 
   return (

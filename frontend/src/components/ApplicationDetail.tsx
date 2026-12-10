@@ -67,6 +67,15 @@ interface ApplicationDetailProps {
   onStatusChange?: () => void;
 }
 
+async function fetchApplicationBundle(applicationId: string) {
+  const data = await fetchApplication(applicationId);
+  const [docs, coverageResult] = await Promise.all([
+    getDocumentHistory(applicationId).catch(() => []),
+    data.job_id ? fetchCoverage(data.id).catch(() => null) : Promise.resolve(null),
+  ]);
+  return { data, docs, coverageResult };
+}
+
 export function ApplicationDetail({
   applicationId,
   onClose,
@@ -89,13 +98,8 @@ export function ApplicationDetail({
 
   const loadApp = useCallback(async () => {
     try {
-      setLoading(true);
-      const data = await fetchApplication(applicationId);
+      const { data, docs, coverageResult } = await fetchApplicationBundle(applicationId);
       setApp(data);
-      const [docs, coverageResult] = await Promise.all([
-        getDocumentHistory(applicationId).catch(() => []),
-        data.job_id ? fetchCoverage(data.id).catch(() => null) : Promise.resolve(null),
-      ]);
       setDocuments(docs);
       setCoverage(coverageResult);
     } catch (e) {
@@ -106,14 +110,29 @@ export function ApplicationDetail({
   }, [applicationId]);
 
   useEffect(() => {
-    void loadApp();
-  }, [loadApp]);
+    let cancelled = false;
+    void fetchApplicationBundle(applicationId)
+      .then(({ data, docs, coverageResult }) => {
+        if (cancelled) return;
+        setApp(data);
+        setDocuments(docs);
+        setCoverage(coverageResult);
+        setLoading(false);
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : "Failed to load application");
+        setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [applicationId]);
 
   const handleStatusChange = async (newStatus: ApplicationStatus) => {
     if (!app) return;
     try {
       await updateApplicationStatus(app.id, newStatus);
       onStatusChange?.();
+      setLoading(true);
       await loadApp();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to update status");
@@ -126,6 +145,7 @@ export function ApplicationDetail({
     try {
       await addApplicationNote(app.id, noteText);
       setNoteText("");
+      setLoading(true);
       await loadApp();
     } finally {
       setAddingNote(false);
@@ -149,6 +169,7 @@ export function ApplicationDetail({
 
   const handleCompleteFollowUp = async (id: string) => {
     await completeFollowUp(id);
+    setLoading(true);
     await loadApp();
   };
 
@@ -165,6 +186,7 @@ export function ApplicationDetail({
           : undefined,
       });
       setNewInterviewDate("");
+      setLoading(true);
       await loadApp();
     } finally {
       setAddingInterview(false);

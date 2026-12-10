@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bot, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { nowStore, useClientValue } from "@/hooks/useClientValue";
 
 export const AI_SETUP_REMINDER_SNOOZE_KEY = "hatch_ai_setup_reminder";
+const snoozeListeners = new Set<() => void>();
 
 interface AiSetupReminderProps {
   incomplete: boolean;
@@ -22,25 +23,34 @@ function readSnooze() {
   }
 }
 
-export function AiSetupReminder({ incomplete, actionRequired, forceShow = false }: AiSetupReminderProps) {
-  const [visible, setVisible] = useState(false);
+const snoozeStore = {
+  subscribe: (onChange: () => void) => {
+    snoozeListeners.add(onChange);
+    const onStorage = () => onChange();
+    window.addEventListener("storage", onStorage);
+    return () => {
+      snoozeListeners.delete(onChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+  getSnapshot: readSnooze,
+  getServerSnapshot: () => 0,
+};
 
-  useEffect(() => {
-    if (!incomplete) {
-      setVisible(false);
-      return;
-    }
-    if (forceShow || readSnooze() <= Date.now()) {
-      setVisible(true);
-    }
-  }, [forceShow, incomplete, actionRequired]);
+function writeSnooze(snoozedUntil: string) {
+  localStorage.setItem(AI_SETUP_REMINDER_SNOOZE_KEY, JSON.stringify({ snoozed_until: snoozedUntil }));
+  for (const listener of snoozeListeners) listener();
+}
+
+export function AiSetupReminder({ incomplete, actionRequired, forceShow = false }: AiSetupReminderProps) {
+  const snoozeUntil = useClientValue(snoozeStore);
+  const now = useClientValue(nowStore);
+  const visible = incomplete && (forceShow || (now > 0 && snoozeUntil <= now));
 
   if (!visible) return null;
 
   const snooze = () => {
-    const snoozedUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    localStorage.setItem(AI_SETUP_REMINDER_SNOOZE_KEY, JSON.stringify({ snoozed_until: snoozedUntil }));
-    setVisible(false);
+    writeSnooze(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString());
   };
 
   return (

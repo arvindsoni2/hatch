@@ -12,13 +12,17 @@ const RED_THRESHOLD = 150; // seconds
 
 export function AnswerTimer({ isRunning, onElapsed }: AnswerTimerProps) {
   const [elapsed, setElapsed] = useState(0);
+  const [wasRunning, setWasRunning] = useState(isRunning);
+  if (wasRunning !== isRunning) {
+    setWasRunning(isRunning);
+    if (isRunning) setElapsed(0);
+  }
 
   useEffect(() => {
     if (!isRunning) {
       onElapsed?.(elapsed * 1000);
       return;
     }
-    setElapsed(0);
     const interval = setInterval(() => {
       setElapsed((prev) => prev + 1);
     }, 1000);

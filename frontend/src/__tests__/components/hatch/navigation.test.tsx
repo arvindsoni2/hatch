@@ -4,7 +4,7 @@
  * v4.1: extended with live NotificationBell assertions (Task 2).
  */
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 // ── HatchNav (mobile bottom tab bar) ─────────────────────────────────────────
 describe('HatchNav', () => {
@@ -128,6 +128,18 @@ describe('HatchSidebar', () => {
 
 // ── HatchTopBar ───────────────────────────────────────────────────────────────
 describe('HatchTopBar', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps the evening greeting at 22:00', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 10, 22, 0, 0));
+    const { HatchTopBar } = await import('@/components/hatch/HatchTopBar');
+    render(<HatchTopBar name="Arvind" />);
+    expect(screen.getByText(/Good evening, Arvind/)).toBeTruthy();
+  });
+
   it('renders a greeting with "Arvind" when name provided', async () => {
     const { HatchTopBar } = await import('@/components/hatch/HatchTopBar');
     render(<HatchTopBar name="Arvind" />);

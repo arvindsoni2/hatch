@@ -42,9 +42,21 @@ export function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    void fetchUnseen();
+    let cancelled = false;
+    void (async () => {
+      const lastSeen = localStorage.getItem(LAST_SEEN_KEY) ?? new Date(0).toISOString();
+      try {
+        const result = await listCompletedJobs(lastSeen, 10);
+        if (!cancelled) setJobs(result);
+      } catch {
+        // Non-critical
+      }
+    })();
     const interval = setInterval(() => void fetchUnseen(), 15_000);
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [fetchUnseen]);
 
   function handleOpenChange(nextOpen: boolean) {

@@ -134,14 +134,13 @@ export function useSetupStatus({ visible = true }: { visible?: boolean } = {}) {
       }
     };
     if (visible && pageVisible) void poll();
-    else setLoading(false);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
   }, [pageVisible, refresh, visible]);
 
-  return { status, loading, error, checkAgain };
+  return { status, loading: visible && pageVisible && loading, error, checkAgain };
 }
 
 export function modeLabel(mode: AiMode) {

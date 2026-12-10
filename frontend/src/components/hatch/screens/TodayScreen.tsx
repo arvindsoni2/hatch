@@ -1,6 +1,7 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
+import { useClientValue } from '@/hooks/useClientValue';
 import { AgentBadge } from '../AgentBadge';
 import { Btn } from '../Btn';
 import { Card } from '../Card';
@@ -74,6 +75,19 @@ const OUTPUT_LABELS: Record<string, string> = {
   coach: 'Sessions ready',
 };
 
+const dateLabelStore = {
+  subscribe: (onChange: () => void) => {
+    const id = window.setInterval(onChange, 60_000);
+    return () => window.clearInterval(id);
+  },
+  getSnapshot: () => new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }),
+  getServerSnapshot: () => '',
+};
+
 function FunnelStep({ agent, count }: { agent: string; count: number }) {
   const a = AGENT_DEFS[agent as keyof typeof AGENT_DEFS];
   return (
@@ -111,15 +125,7 @@ export function TodayScreen({ jobs, watchedCompanyJobs = [], funnel, transit, pr
     funnel.tailor === 0 &&
     funnel.coach === 0;
   const initials = profileName.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  const [todayLabel, setTodayLabel] = useState('');
-
-  useEffect(() => {
-    setTodayLabel(new Date().toLocaleDateString('en-GB', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    }));
-  }, []);
+  const todayLabel = useClientValue(dateLabelStore);
 
   return (
     <div>

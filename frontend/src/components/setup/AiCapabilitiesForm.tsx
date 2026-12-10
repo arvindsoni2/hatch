@@ -23,7 +23,9 @@ export function AiCapabilitiesForm({ context, onSaved }: {
   onSaved?: (intent: SetupIntent) => void;
 }) {
   const { status, loading, error: statusError, checkAgain } = useSetupStatus();
-  const hydrated = useRef(false);
+  const notified = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [appliedProviderKey, setAppliedProviderKey] = useState("");
   const [mode, setMode] = useState<AiMode>("none");
   const [profile, setProfile] = useState<BackendProfile>("core");
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -45,32 +47,35 @@ export function AiCapabilitiesForm({ context, onSaved }: {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    if (!status || hydrated.current) return;
-    hydrated.current = true;
+  if (status && !hydrated) {
+    setHydrated(true);
     const intent = status.intent;
     setMode(intent.ai_mode === "not_configured" ? "none" : intent.ai_mode);
     setProfile(intent.backend_profile);
     setProviderId(intent.cloud_provider ?? "");
     setPrimaryModel(intent.cloud_primary_model ?? intent.local_primary_model ?? "");
     setTriageModel(intent.cloud_triage_model ?? intent.local_triage_model ?? "");
-    onSaved?.(intent);
-  }, [onSaved, status]);
+  }
 
   useEffect(() => {
-    if (mode !== "cloud" || providerId || providers.length === 0) return;
+    if (!hydrated || !status || notified.current) return;
+    notified.current = true;
+    onSaved?.(status.intent);
+  }, [hydrated, onSaved, status]);
+
+  const providerDefaultKey = mode === "cloud" && !providerId && providers[0]
+    ? `${mode}:${providers[0].id}`
+    : "";
+  if (providerDefaultKey && appliedProviderKey !== providerDefaultKey) {
+    setAppliedProviderKey(providerDefaultKey);
     const provider = providers[0];
     setProviderId(provider.id);
     setPrimaryModel(provider.primary_model);
     setTriageModel(provider.triage_model);
-  }, [mode, providerId, providers]);
+  }
 
   useEffect(() => {
-    if (mode !== "local") {
-      setDiscovery(null);
-      setDiscoveryError(null);
-      return;
-    }
+    if (mode !== "local") return;
     let cancelled = false;
     void getModelDiscovery().then((result) => {
       if (cancelled) return;
@@ -87,6 +92,10 @@ export function AiCapabilitiesForm({ context, onSaved }: {
   const changeMode = (next: AiMode) => {
     setMode(next);
     setMessage(null);
+    if (next !== "local") {
+      setDiscovery(null);
+      setDiscoveryError(null);
+    }
     if (next === "none") {
       setProviderId("");
       setPrimaryModel("");

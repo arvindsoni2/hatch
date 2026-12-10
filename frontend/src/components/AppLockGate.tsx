@@ -29,12 +29,14 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
     && data.onboarding?.status !== "complete",
   );
   const [slowCheck, setSlowCheck] = useState(false);
+  const [wasLoading, setWasLoading] = useState(isLoading);
+  if (wasLoading !== isLoading) {
+    setWasLoading(isLoading);
+    setSlowCheck(false);
+  }
 
   useEffect(() => {
-    if (!isLoading) {
-      setSlowCheck(false);
-      return;
-    }
+    if (!isLoading) return;
     const timer = window.setTimeout(() => setSlowCheck(true), 4000);
     return () => window.clearTimeout(timer);
   }, [isLoading]);
