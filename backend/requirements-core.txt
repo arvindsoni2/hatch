@@ -5,21 +5,21 @@
 
 # Web framework
 fastapi==0.165.2
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.56.0
 python-multipart>=0.0.31
 bcrypt>=4.1.0
 
 # Database
-sqlalchemy[asyncio]==2.0.58
+sqlalchemy[asyncio]==2.0.59
 aiosqlite==0.22.1
 alembic==1.20.1
 
 # Data validation
 pydantic==2.14.4
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 
 # HTTP and non-browser scraping
-httpx==0.28.1
+httpx==0.29.0
 beautifulsoup4==4.15.0
 lxml>=6.2.1
 
@@ -30,7 +30,7 @@ apscheduler==3.11.3
 icalendar>=5.0.0
 jinja2==3.1.6
 python-dotenv==1.2.4
-rapidfuzz==3.14.6
+rapidfuzz==3.14.7
 pyyaml==6.0.4
 aiosmtplib==5.1.3
 
