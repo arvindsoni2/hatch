@@ -206,21 +206,31 @@ Test Files  2 passed (2)
 $ npm run lint
 86 problems (0 errors, 86 warnings)  # no set-state-in-effect in src/app
 
+$ npx eslint src/app --format=json
+react-hooks/purity  src/app/today/page.tsx 105:58  (pre-existing, out of scope)
+total 1
+
 $ npm run type-check
 exit 0
 
 $ npx vitest run
-Test Files  125 passed (125)
+Test Files  127 passed (127)
      Tests  786 passed (786)
+exit 0
 
 $ npm run build
-✓ Compiled successfully
+✓ Compiled successfully in 397ms
+  Finished TypeScript in 6.7s
+✓ Generating static pages using 7 workers (28/28)
+exit 0
 
-$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3418 npx playwright test e2e/route-contract.spec.ts e2e/h5-csp.spec.ts --project=chromium
-49 passed (1.7m)
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3419 \
+  npx playwright test e2e/route-contract.spec.ts e2e/h5-csp.spec.ts --project=chromium
+70 passed (1.1m)
+exit 0
 
 $ git diff --check
 exit 0
 ```
 
-Production build served on spare frontend port 3418; no backend and no forbidden port was used. The browser tests mock their APIs.
+A first full `npx vitest run` under load reported 2 failed files; an immediate rerun passed `127/127` (`786/786`), and the two new cases passed 5 consecutive isolated runs. Production browser check used a test backend on `127.0.0.1:8412` (fresh SQLite DB, app lock disabled) and the frontend on `127.0.0.1:3419` built and started with `API_URL=http://127.0.0.1:8412`; port `3418` was already occupied by an unrelated `next-server`, so `3419` was used. The first attempt without `API_URL` on `next start` made SSR page fetches fail with minified React error #441 on 20 h5-csp cases; starting the server with `API_URL` pointing at the test backend made the suite pass. A hydration audit on `/coach/readiness` and `/coach/session/repair-check` reported 0 `Hydration`/`did not match` messages. Both test servers were stopped; `8412` and `3419` are free.
