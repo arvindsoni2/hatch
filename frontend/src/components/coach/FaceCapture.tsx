@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 
 export interface FaceSummary {
@@ -86,7 +86,11 @@ export function FaceCapture({ active, onSummaryReady }: FaceCaptureProps) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const landmarkerRef = useRef<FaceLandmarker | null>(null);
   const activeRef = useRef(active);
-  activeRef.current = active;
+
+  useLayoutEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+
 
   const stopStream = useCallback(() => {
     if (intervalRef.current) {

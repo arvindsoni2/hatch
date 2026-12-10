@@ -77,6 +77,12 @@ function watchedCompanyToHatchJob(a: ApplicationListItem): HatchJob {
   };
 }
 
+function daysUntilInterview(scheduledAt: string): number {
+  return Math.ceil(
+    (parseInterviewTime(scheduledAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+  );
+}
+
 export default async function TodayPage() {
   const [approvals, readyToApplyPage, discoveredPage, pipeline, profile, overdueFollowUps, agentPerf, upcomingInterviews, readinessActions] = await Promise.all([
     serverApiFetch<PendingApproval[]>("/api/agents/approvals/pending"),
@@ -101,9 +107,7 @@ export default async function TodayPage() {
   let upcomingInterview: { scheduledAt: string; title: string; company: string; daysUntil: number } | null = null;
   const next = upcomingInterviews[0] ?? null;
   if (next?.scheduled_at) {
-    const daysUntil = Math.ceil(
-      (parseInterviewTime(next.scheduled_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-    );
+    const daysUntil = daysUntilInterview(next.scheduled_at);
     if (daysUntil >= 0) {
       let title = "Interview";
       let company = "";

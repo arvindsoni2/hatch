@@ -113,7 +113,7 @@ export function ConversationSession({ sessionId }: { sessionId: string }) {
   const nextReadSequence = useRef(0);
   const acceptedReadSequence = useRef(0);
   const acceptedStateVersion = useRef(-1);
-  const lastRecorderAuthority = useRef<ConversationLiveView | null>(null);
+  const [lastRecorderAuthority, setLastRecorderAuthority] = useState<ConversationLiveView | null>(null);
   const latestAuthority = useRef<ConversationLiveView | null>(null);
   const transientLiveConflicts = useRef(0);
   const pendingAuthorityReads = useRef(new Map<number, Promise<LiveRefreshResult>>());
@@ -134,7 +134,7 @@ export function ConversationSession({ sessionId }: { sessionId: string }) {
         }
         acceptedReadSequence.current = readSequence;
         acceptedStateVersion.current = current.state_version;
-        lastRecorderAuthority.current = current;
+        setLastRecorderAuthority(current);
         latestAuthority.current = current;
         transientLiveConflicts.current = 0;
         setLive(current);
@@ -577,7 +577,7 @@ export function ConversationSession({ sessionId }: { sessionId: string }) {
     );
   }, [executeRecorderRequest, live]);
 
-  const recorderAuthority = live ?? lastRecorderAuthority.current;
+  const recorderAuthority = live ?? lastRecorderAuthority;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6">

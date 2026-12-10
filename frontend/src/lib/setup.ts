@@ -101,7 +101,7 @@ export function useSetupStatus({ visible = true }: { visible?: boolean } = {}) {
   const [pageVisible, setPageVisible] = useState(() =>
     typeof document === "undefined" || document.visibilityState === "visible"
   );
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(0);
   const checkAgain = useCallback(() => {
     setError(null);
     setLoading(true);
@@ -117,6 +117,7 @@ export function useSetupStatus({ visible = true }: { visible?: boolean } = {}) {
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    if (startedAt.current === 0) startedAt.current = Date.now();
     const poll = async () => {
       try {
         const next = await getSetupStatus();

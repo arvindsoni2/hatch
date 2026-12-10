@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type {
@@ -129,6 +129,9 @@ export function ConversationRecorder({
   const [durationWarning, setDurationWarning] = useState(false);
   const [captureMessage, setCaptureMessage] = useState<string | null>(null);
   const [hasLocalCapture, setHasLocalCapture] = useState(false);
+  const [captureAttemptId, setCaptureAttemptId] = useState<string | null>(null);
+  const [hasLiveRecorder, setHasLiveRecorder] = useState(false);
+  const [hasUnsentBlob, setHasUnsentBlob] = useState(false);
   const [retryLabel, setRetryLabel] = useState(false);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -168,20 +171,30 @@ export function ConversationRecorder({
   const finishButtonRef = useRef<HTMLButtonElement | null>(null);
   const pauseButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  onHardStopRef.current = onHardStop;
   const resumeButtonRef = useRef<HTMLButtonElement | null>(null);
   const focusTargetRef = useRef<"finish" | "pause" | "resume" | null>(null);
 
   const authorityTuple = `${authorityAvailable ? "available" : "unavailable"}:${attemptId ?? "none"}:${serverState}:${authorityVersion}`;
-  if (authorityTupleRef.current === null) authorityTupleRef.current = authorityTuple;
-  else if (authorityTupleRef.current !== authorityTuple) {
-    authorityTupleRef.current = authorityTuple;
-    authorityEpochRef.current += 1;
-  }
-  authorityAvailableRef.current = authorityAvailable;
-  freshMatchingOwnershipRef.current = authorityAvailable
+  const freshMatchingOwnership = authorityAvailable
     && (serverState === "listening" || serverState === "paused")
-    && (captureAttemptIdRef.current === null || captureAttemptIdRef.current === attemptId);
+    && (captureAttemptId === null || captureAttemptId === attemptId);
+
+  useLayoutEffect(() => {
+    onHardStopRef.current = onHardStop;
+  }, [onHardStop]);
+
+  useLayoutEffect(() => {
+    if (authorityTupleRef.current === null) authorityTupleRef.current = authorityTuple;
+    else if (authorityTupleRef.current !== authorityTuple) {
+      authorityTupleRef.current = authorityTuple;
+      authorityEpochRef.current += 1;
+    }
+    authorityAvailableRef.current = authorityAvailable;
+  }, [authorityAvailable, authorityTuple]);
+
+  useLayoutEffect(() => {
+    freshMatchingOwnershipRef.current = freshMatchingOwnership;
+  }, [freshMatchingOwnership]);
 
   const releaseBrowserResources = useCallback(() => {
     if (analyserTimerRef.current !== null) {
@@ -218,6 +231,9 @@ export function ConversationRecorder({
     if (mountedRef.current) {
       setHasLocalCapture(false);
       setCaptureStatus("idle");
+      setCaptureAttemptId(null);
+      setHasLiveRecorder(false);
+      setHasUnsentBlob(false);
       setSilenceState("none");
       silenceStateRef.current = "none";
       setDurationWarning(false);
@@ -248,9 +264,11 @@ export function ConversationRecorder({
         const type = recorder?.mimeType || chunksRef.current[0]?.type || "audio/webm";
         const blob = chunksRef.current.length > 0 ? new Blob(chunksRef.current, { type }) : null;
         recorderRef.current = null;
+        setHasLiveRecorder(false);
         releaseBrowserResources();
         if (preserveBlobOnStopRef.current && blob !== null) {
           unsentBlobRef.current = blob;
+          setHasUnsentBlob(true);
           if (mountedRef.current) {
             setHasLocalCapture(true);
             setCaptureStatus("stopped");
@@ -402,6 +420,7 @@ export function ConversationRecorder({
       const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
       captureAttemptIdRef.current = acceptedAttempt.attemptId;
+      setCaptureAttemptId(acceptedAttempt.attemptId);
       captureAuthorityVersionRef.current = acceptedAttempt.stateVersion;
       captureGenerationRef.current += 1;
       chunksRef.current = [];
@@ -433,6 +452,7 @@ export function ConversationRecorder({
       scheduleHardStop();
       startAnalyser(stream);
       setHasLocalCapture(true);
+      setHasLiveRecorder(true);
       setCaptureStatus("recording");
       onAnnouncement("Audio recording started");
     } catch (error) {
@@ -744,10 +764,8 @@ export function ConversationRecorder({
     };
   }, [releaseBrowserResources]);
 
-  const hasLiveRecorder = recorderRef.current !== null;
-  const freshMatchingOwnership = freshMatchingOwnershipRef.current;
   const isServerAudioDraft = attemptId !== null && (serverState === "listening" || serverState === "paused");
-  const hasStoppedCapture = !hasLiveRecorder && unsentBlobRef.current !== null;
+  const hasStoppedCapture = !hasLiveRecorder && hasUnsentBlob;
   const needsRecovery = (isServerAudioDraft || hasStoppedCapture) && !hasLiveRecorder;
 
   return (
@@ -826,7 +844,7 @@ export function ConversationRecorder({
           </p>
           {freshMatchingOwnership ? (
             <div className="mt-3 flex flex-wrap gap-2">
-              {unsentBlobRef.current !== null ? (
+              {hasUnsentBlob ? (
                 <Button type="button" onClick={() => void submitCaptured()} disabled={pending || captureStatus === "submitting"}>
                   {retryLabel ? "Upload captured answer again" : "Upload captured answer"}
                 </Button>
