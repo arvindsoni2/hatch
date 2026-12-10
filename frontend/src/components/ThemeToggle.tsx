@@ -1,29 +1,18 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Moon, Sun } from "lucide-react";
-
-function applyTheme(isDark: boolean) {
-  const theme = isDark ? "dark" : "light";
-  document.documentElement.classList.toggle("dark", isDark);
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem("theme", theme);
-}
+import { setTheme, themeStore, useClientValue } from "@/hooks/useClientValue";
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
+  const dark = useClientValue(themeStore) === "dark";
 
   useEffect(() => {
-    const stored = localStorage.getItem("theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isDark = stored === "dark" || (!stored && prefersDark);
-    setDark(isDark);
-    applyTheme(isDark);
-  }, []);
+    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  }, [dark]);
 
   const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    applyTheme(next);
+    setTheme(themeStore.getSnapshot() === "dark" ? "light" : "dark");
   };
 
   return (

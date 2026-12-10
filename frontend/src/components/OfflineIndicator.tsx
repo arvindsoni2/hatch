@@ -1,20 +1,31 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useClientValue } from "@/hooks/useClientValue";
+
+let onlineValue: boolean | null = null;
+
+const onlineStore = {
+  subscribe: (onChange: () => void) => {
+    const setOnline = () => {
+      onlineValue = navigator.onLine;
+      onChange();
+    };
+    const setOffline = () => {
+      onlineValue = false;
+      onChange();
+    };
+    window.addEventListener("online", setOnline);
+    window.addEventListener("offline", setOffline);
+    return () => {
+      window.removeEventListener("online", setOnline);
+      window.removeEventListener("offline", setOffline);
+    };
+  },
+  getSnapshot: () => (onlineValue === null ? navigator.onLine : onlineValue),
+  getServerSnapshot: () => true,
+};
 
 export function OfflineIndicator() {
-  const [isOffline, setIsOffline] = useState(false);
-
-  useEffect(() => {
-    setIsOffline(!navigator.onLine);
-    const handleOffline = () => setIsOffline(true);
-    const handleOnline = () => setIsOffline(false);
-    window.addEventListener("offline", handleOffline);
-    window.addEventListener("online", handleOnline);
-    return () => {
-      window.removeEventListener("offline", handleOffline);
-      window.removeEventListener("online", handleOnline);
-    };
-  }, []);
+  const isOffline = !useClientValue(onlineStore);
 
   if (!isOffline) return null;
 

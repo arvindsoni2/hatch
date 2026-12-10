@@ -42,9 +42,12 @@ export function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    void fetchUnseen();
+    const initial = window.setTimeout(() => void fetchUnseen(), 0);
     const interval = setInterval(() => void fetchUnseen(), 15_000);
-    return () => clearInterval(interval);
+    return () => {
+      window.clearTimeout(initial);
+      clearInterval(interval);
+    };
   }, [fetchUnseen]);
 
   function handleOpenChange(nextOpen: boolean) {

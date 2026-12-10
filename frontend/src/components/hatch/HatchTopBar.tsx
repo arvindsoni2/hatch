@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { greetingStore, useClientValue } from '@/hooks/useClientValue';
 import { Icon } from '@/components/ui/icon';
 import { NotificationBell } from '@/components/NotificationBell';
 import { UserMenu } from './UserMenu';
@@ -19,13 +20,9 @@ function getGreeting(): string {
 }
 
 export function HatchTopBar({ name, role, onSearch }: HatchTopBarProps) {
-  const [greeting, setGreeting] = useState('Welcome');
+  const greeting = useClientValue(greetingStore);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
-
-  useEffect(() => {
-    setGreeting(getGreeting());
-  }, []);
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

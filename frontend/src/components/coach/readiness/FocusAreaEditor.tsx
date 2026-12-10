@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -62,9 +62,11 @@ export function FocusAreaEditor({
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const resetKey = open ? JSON.stringify([initial, area]) : "closed";
+  const [appliedResetKey, setAppliedResetKey] = useState(resetKey);
 
-  useEffect(() => {
-    if (!open) return;
+  if (appliedResetKey !== resetKey) {
+    setAppliedResetKey(resetKey);
     setTitle(initial?.title ?? area?.title ?? "");
     setDimension(initial?.dimension ?? area?.dimension ?? "specificity");
     setRoleFamily(initial?.group?.role_family ?? area?.group?.role_family ?? "");
@@ -79,7 +81,7 @@ export function FocusAreaEditor({
     setPracticeCount(area?.criteria.find((item) => item.kind === "practice")?.target ?? 3);
     setConflict(false);
     setError(null);
-  }, [open, initial, area]);
+  }
 
   const group = roleFamily && interviewType
     ? {

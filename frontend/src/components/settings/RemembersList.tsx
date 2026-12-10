@@ -109,8 +109,6 @@ export function RemembersList() {
   }, []);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
     try {
       setInventory(await fetchMemoryInventory());
     } catch {
@@ -121,8 +119,15 @@ export function RemembersList() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    void fetchMemoryInventory()
+      .then((next) => { if (!cancelled) setInventory(next); })
+      .catch(() => {
+        if (!cancelled) setLoadError("What Hatch remembers is unavailable. Try again later.");
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (!focusHeading.current) return;
@@ -134,6 +139,8 @@ export function RemembersList() {
 
   const retry = () => {
     focusHeading.current = true;
+    setLoading(true);
+    setLoadError("");
     void load();
   };
 

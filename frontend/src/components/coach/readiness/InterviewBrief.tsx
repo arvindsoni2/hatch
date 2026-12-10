@@ -42,9 +42,13 @@ export function InterviewBrief({ roundId }: { roundId: string }) {
   }, []);
 
   const load = () => {
-    setError(false);
     fetchInterviewBrief(roundId)
-      .then((data) => { if (mounted.current) setBrief(data); })
+      .then((data) => {
+        if (mounted.current) {
+          setBrief(data);
+          setError(false);
+        }
+      })
       .catch(() => { if (mounted.current) setError(true); });
   };
 

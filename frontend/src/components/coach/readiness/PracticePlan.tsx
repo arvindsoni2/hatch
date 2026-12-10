@@ -58,7 +58,6 @@ export function PracticePlan() {
   const [error, setError] = useState<string | null>(null);
 
   const load = () => {
-    setLoading(true);
     Promise.all([fetchPlans(), getUpcomingInterviews(30).catch(() => [])])
       .then(([plans, upcoming]) => {
         setPlan(plans.active ?? plans.draft);

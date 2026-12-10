@@ -2,20 +2,20 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchResumeTemplates, setDefaultResumeTemplate, type ResumeDesignSettings } from "@/lib/api";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function TemplateDefaultSetting() {
   const queryClient = useQueryClient();
-  const [settings, setSettings] = useState<ResumeDesignSettings | null>(null);
+  const [override, setOverride] = useState<ResumeDesignSettings | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ["resume-templates"],
     queryFn: fetchResumeTemplates,
   });
-  useEffect(() => { if (data) setSettings(data.default_design_settings); }, [data]);
+  const settings = override ?? data?.default_design_settings ?? null;
 
   if (isLoading || !data || !settings) return null;
   const save = async (next: ResumeDesignSettings) => {
-    setSettings(next);
+    setOverride(next);
     await setDefaultResumeTemplate(next.template_id, next);
     await queryClient.invalidateQueries({ queryKey: ["resume-templates"] });
   };
