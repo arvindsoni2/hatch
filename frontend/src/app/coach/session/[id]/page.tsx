@@ -17,6 +17,12 @@ export default function SessionPage() {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [appliedId, setAppliedId] = useState(id);
+  if (id !== appliedId) {
+    setAppliedId(id);
+    setLoading(true);
+    setError(null);
+  }
 
   const loadSession = useCallback(() => {
     if (!id) return Promise.resolve();

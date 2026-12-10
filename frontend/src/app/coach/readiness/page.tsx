@@ -67,7 +67,10 @@ export default function ReadinessPage() {
 
   const load = () => {
     fetchPatterns(true)
-      .then((result) => setGroups(result.groups))
+      .then((result) => {
+        setError(false);
+        setGroups(result.groups);
+      })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   };

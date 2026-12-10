@@ -170,3 +170,57 @@ $ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3412 npx playwright test e2e/route-contra
 ```
 
 Ports 8000 and 3412 are free after the run.
+
+## Repair cycle 1
+
+Two Low review findings: a later successful readiness load kept the old error, and changing a coach session id kept the old session's error/loading state.
+
+### Fixes
+
+- `coach/readiness/page.tsx`: the success branch now calls `setError(false)` before `setGroups`.
+- `coach/session/[id]/page.tsx`: the last applied id is kept in state; when the route id differs, render adjusts `loading=true` and `error=null` before loading the new session.
+
+### Tests
+
+New cases:
+- `CoachReadinessPage.test.tsx`: failed pattern load, then successful load, shows no error.
+- `CoachSessionIdChange.test.tsx`: changing the session id clears the previous error and shows loading.
+
+RED on `a73a4d4`:
+
+```text
+Test Files  2 failed (2)
+     Tests  2 failed (2)
+```
+
+GREEN after the fix:
+
+```text
+Test Files  2 passed (2)
+     Tests  2 passed (2)
+```
+
+### Checks
+
+```text
+$ npm run lint
+86 problems (0 errors, 86 warnings)  # no set-state-in-effect in src/app
+
+$ npm run type-check
+exit 0
+
+$ npx vitest run
+Test Files  125 passed (125)
+     Tests  786 passed (786)
+
+$ npm run build
+✓ Compiled successfully
+
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3418 npx playwright test e2e/route-contract.spec.ts e2e/h5-csp.spec.ts --project=chromium
+49 passed (1.7m)
+
+$ git diff --check
+exit 0
+```
+
+Production build served on spare frontend port 3418; no backend and no forbidden port was used. The browser tests mock their APIs.
