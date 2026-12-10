@@ -41,7 +41,6 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [isLoading]);
 
-
   useEffect(() => {
     const allowLockedOnboarding = isOnboardingRoute && isFirstRun;
     if (!isUnlockRoute && !isOnboardingRoute && isFirstRun) {

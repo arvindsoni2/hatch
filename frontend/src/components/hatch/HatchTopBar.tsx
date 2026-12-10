@@ -19,8 +19,10 @@ function getGreeting(): string {
   return 'Good evening';
 }
 
+const topBarGreetingStore = { ...greetingStore, getSnapshot: getGreeting };
+
 export function HatchTopBar({ name, role, onSearch }: HatchTopBarProps) {
-  const greeting = useClientValue(greetingStore);
+  const greeting = useClientValue(topBarGreetingStore);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
 

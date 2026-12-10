@@ -85,3 +85,40 @@ react-hooks/set-state-in-effect
 ```
 
 The line was removed and lint returned to 2 warnings / 0 errors.
+
+## Review repair
+
+Medium finding: sharing `greetingStore` changed HatchTopBar from “Good evening” to “Good night” after 21:00, but the dashboard spec and existing copy only allow morning/afternoon/evening.
+
+- `HatchTopBar.tsx` keeps its existing `getGreeting()` and uses `topBarGreetingStore = { ...greetingStore, getSnapshot: getGreeting }`. `TimeGreeting` stays on the shared `greetingStore`.
+- Added `navigation.test.tsx` case at 22:00 local time expecting “Good evening”. It failed on `71c3652` (received “Good night”) and passes after the fix.
+- Removed the stray blank line before the second effect in `AppLockGate.tsx`.
+
+### Checks
+
+```text
+$ npm run lint
+2 problems (0 errors, 2 warnings)  # the existing baseline warnings
+
+$ npm run type-check
+exit 0
+
+$ npx vitest run
+Test Files  128 passed (128)
+     Tests  788 passed (788)
+
+$ npm run build
+✓ Compiled successfully
+
+$ git diff --check
+exit 0
+```
+
+Playwright on test backend 8416 / frontend 3422 with `API_URL` set at build and runtime:
+
+```text
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3422 npx playwright test e2e/dashboard.spec.ts e2e/h5-csp.spec.ts --project=chromium
+74 passed, 2 failed (1.5m)
+```
+
+The greeting test passes. The two failures are pre-existing dashboard drift, not the greeting: the spec looks for sidebar links “Stream/Tracker/Prep” while the current UI labels them “Pipeline/Applications/CV Studio/Interview Prep”, and “Agents active” is not rendered with the empty test database. All 35 h5-csp route/theme checks pass with zero console errors. Both test servers were stopped; ports 8416 and 3422 are free.
