@@ -283,3 +283,39 @@ Not committed: the screenshots under `/home/asoni/hatch-review/n4-screenshots/`.
 ## Audit allowlist
 
 The backend audit began failing after the run on `orjson 3.13.0` advisories PYSEC-2026-4403/4404/4405/4406. PyPI's latest is still 3.13.0, so the owner approved four pip allowlist entries on 11 December 2026, expiring 2027-02-09. The same commit is in this branch (merged from `release-030/audit-orjson-allowlist`) and in its own PR for main.
+
+## Review repair
+
+Review finding (Medium): `f093243` changed the mobile `Today` label in `TodayScreen.tsx` from `h1` to `p`. The desktop greeting `h1` sits inside `hidden md:block`, so at 390 px `/today` had no visible `h1`; `ui-foundation` still passed because `page.locator("h1")` counts hidden elements.
+
+Fix:
+
+- Reverted `f093243` (`9935505092c4dfbf1e334f7bae4d03ac17196325`). The mobile header is the visible `h1` below 768 px again, and the greeting stays the visible `h1` at 1440 px. No other product change.
+- `frontend/e2e/ui-foundation.spec.ts`: `/today` left the DOM-count loop; two cases now assert `page.locator("h1:visible")` has count 1 and the right text — "Today" at 390×844, greeting at 1440×900. Main-landmark assertion kept.
+- `frontend/e2e/protected-route-matrix.spec.ts`: the skipped server-rendered matrix's `/today` check now also uses `h1:visible`.
+
+RED while `f093243` was still in place:
+
+```text
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3421 npx playwright test e2e/ui-foundation.spec.ts --project=chromium -g "390px"
+Error: expect(locator).toHaveCount(expected) failed
+Locator:  locator('h1:visible')
+Expected: 1
+Received: 0
+1 failed
+```
+
+GREEN after the revert, both Playwright projects:
+
+```text
+$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3421 npx playwright test e2e/ui-foundation.spec.ts -g "visible h1"
+  ✓ [chromium] today at 390px exposes the Today heading as the only visible h1
+  ✓ [chromium] today at 1440px exposes the greeting as the only visible h1
+  ✓ [readme-screenshots] today at 390px exposes the Today heading as the only visible h1
+  ✓ [readme-screenshots] today at 1440px exposes the greeting as the only visible h1
+4 passed (2.8s)
+```
+
+Full `ui-foundation` in chromium: 5 passed (`/jobs`, `/coach`, both `/today` cases, keyboard focus).
+
+Checks: `npx vitest run` 128 files / 788 tests passed; `npm run lint` 0 errors, 2 warnings; `npm run type-check` exit 0; `npm run build` exit 0; `git diff --check` exit 0. Test servers on 8415/3421 were stopped; both ports are free.
