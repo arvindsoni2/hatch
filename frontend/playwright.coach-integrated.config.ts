@@ -44,6 +44,7 @@ export default defineConfig({
         HATCH_COACH_MEDIA_ROOT: join(root, "media"),
         HATCH_COACH_CONVERSATIONAL_ENABLED: "true",
         HATCH_APP_LOCK_ENABLED: "false",
+        ALLOWED_ORIGINS: frontendUrl,
         LANGGRAPH_CHECKPOINT_DB: `sqlite:///${join(root, "checkpoints.db")}`,
         DIGEST_ENABLED: "false",
         ANTHROPIC_API_KEY: "",

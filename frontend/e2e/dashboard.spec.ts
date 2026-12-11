@@ -7,18 +7,18 @@ test("root redirect lands on today screen", async ({ page }) => {
   expect(page.url()).toContain("/today");
 });
 
-// Today screen renders time-based greeting (morning/afternoon/evening)
+// Today screen renders time-based greeting (morning/afternoon/evening/night)
 test("today screen shows greeting", async ({ page }) => {
   await page.goto("/today");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByText(/Good (morning|afternoon|evening)/).first()).toBeVisible();
+  await expect(page.getByText(/Good (morning|afternoon|evening|night)/).first()).toBeVisible();
 });
 
-// Today screen shows pipeline briefing card
-test("today screen shows agents active briefing card", async ({ page }) => {
+// Today screen shows the agent activity panel
+test("today screen shows the agent activity panel", async ({ page }) => {
   await page.goto("/today");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByText("Agents active")).toBeVisible();
+  await expect(page.getByText("Your agents").first()).toBeVisible();
 });
 
 // Sidebar navigation has Direction A labels (v4.1)
@@ -28,9 +28,9 @@ test("sidebar contains Direction A navigation links", async ({ page }) => {
 
   // HatchSidebar renders as <aside> — use link roles to avoid strict-mode violations
   await expect(page.getByRole("link", { name: "Today" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Stream" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Tracker" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Prep" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pipeline" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Applications" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Interview Prep" }).first()).toBeVisible();
 });
 
 // Notification bell is present (v4.1 live bell in HatchTopBar)

@@ -25,7 +25,7 @@ async function mockUnlockedProfile(page: Page) {
   );
 }
 
-for (const route of ["/today", "/jobs", "/coach"]) {
+for (const route of ["/jobs", "/coach"]) {
   test(`${route} renders one main landmark and one route-owned H1`, async ({ page }) => {
     await mockUnlockedProfile(page);
     await page.goto(route);
@@ -34,6 +34,28 @@ for (const route of ["/today", "/jobs", "/coach"]) {
     await expect(page.locator("h1")).toHaveCount(1);
   });
 }
+
+test("today at 390px exposes the Today heading as the only visible h1", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockUnlockedProfile(page);
+  await page.goto("/today");
+
+  await expect(page.locator("main")).toHaveCount(1);
+  const visibleH1 = page.locator("h1:visible");
+  await expect(visibleH1).toHaveCount(1);
+  await expect(visibleH1).toHaveText("Today");
+});
+
+test("today at 1440px exposes the greeting as the only visible h1", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockUnlockedProfile(page);
+  await page.goto("/today");
+
+  await expect(page.locator("main")).toHaveCount(1);
+  const visibleH1 = page.locator("h1:visible");
+  await expect(visibleH1).toHaveCount(1);
+  await expect(visibleH1).toContainText(/Good (morning|afternoon|evening|night)/);
+});
 
 test("keyboard focus starts with the skip link", async ({ page }) => {
   await mockUnlockedProfile(page);

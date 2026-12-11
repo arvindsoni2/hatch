@@ -9,7 +9,7 @@ const clientRoutes = [
   { path: "/approvals", heading: "Shortlist" },
   { path: "/settings/profile", heading: "Profile" },
   { path: "/settings/preferences", heading: "Job Preferences" },
-  { path: "/settings/ai", heading: "AI Provider" },
+  { path: "/settings/ai", heading: "AI & Capabilities" },
   { path: "/settings/resume", heading: "Master CV" },
   { path: "/settings/security", heading: "Security & App Lock" },
   { path: "/settings/system", heading: "System Logs" },
@@ -42,7 +42,7 @@ test.describe("protected route matrix", () => {
         await page.goto(route.path);
         await expect(page.locator("main")).toHaveCount(1);
         await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeVisible();
-        await expect(page.locator("h1")).toHaveCount(1);
+        await expect(page.locator("h1:visible")).toHaveCount(1);
         await expect(page).not.toHaveURL(/\/onboarding/);
       });
     }
