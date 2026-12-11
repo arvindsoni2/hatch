@@ -2,7 +2,7 @@
 
 Task: 0.30.0 R2a, release-candidate verification before the tag. Branch: `release-030/r2-release-candidate`. Base: `origin/main` `fc5634c90afb33141ed6a982d7cbb25825cad1b2` (`Merge pull request #166 from arvindsoni2/release-030/r1-notes-version`). Worktree: `/tmp/opencode/hatch-r2`. Node `v24.19.0`; fresh Python 3.12 venv at `/tmp/opencode/r2-venv`.
 
-No product code, dependency, version, tag, release, push, or merge change in R2a. No e2e suite was run. No test server was started for R2a. Ports 3000, 8000, 8080, 8081, 8082 and 8090 had no listeners during and after the R2a run. The step-f publication checks below did start isolated Hatch stacks; they changed no product code, tag, or release.
+No product code, dependency, version, tag, release, push, or merge change in R2a. No e2e suite was run. No test server was started for R2a. Ports 3000, 8000, 8080, 8081, 8082 and 8090 had no listeners during and after the R2a run. The step-d install and upgrade checks below did start isolated Hatch stacks; they changed no product code, tag, or release.
 
 ## Result
 
@@ -408,21 +408,20 @@ $ ss -ltnp | grep -E ':(3000|8000|8080|8081|8082|8090)\b'
 
 ## Publication
 
-Added after publication. This section records the published tag and release and the step-f publication checks; the R2a sections above are unchanged and their no-tag and no-test-server statements describe the R2a run.
+Added after publication. This section records the published tag and release and the step-d install and upgrade checks run by the reviewer after the tag and before publication; the R2a sections above are unchanged and their no-tag and no-test-server statements describe the R2a run.
 
 ### Tag and release
 
 ```text
 $ git rev-parse v0.30.0^{commit}
 d106884d65b87e84ceb859545def2bd553ac5ed3
-$ git cat-file -p v0.30.0 | sed -n '1,4p'
+$ git cat-file -p v0.30.0 | sed -n '1,3p'
 object d106884d65b87e84ceb859545def2bd553ac5ed3
 type commit
 tag v0.30.0
-tagger Arvind Soni <soni.arvind@gmail.com> 1797018037 +0000
 ```
 
-The annotated tag `v0.30.0` (`aa93da6a99a6a2b856bbc656882a5e86b86dcecd`) points to `d106884d65b87e84ceb859545def2bd553ac5ed3`, the `main` merge of PR #168. This evidence change does not move, recreate or edit the tag or the release.
+The annotated tag `v0.30.0` (`aa93da6a99a6a2b856bbc656882a5e86b86dcecd`) points to `d106884d65b87e84ceb859545def2bd553ac5ed3`, the `main` merge of PR #168. Following the owner's instruction on 2026-12-11 to tag, install-test and publish, the reviewer made the tag and release with the owner's GitHub credential. This evidence change does not move, recreate or edit the tag or the release.
 
 | Release field | Value |
 |---|---|
@@ -458,13 +457,13 @@ $env:HATCH_REF = "v0.30.0"
 .\install-hatch.cmd
 ```
 
-### Step f: publication checks
+### Step d: install and upgrade checks (run by the reviewer)
 
 One Linux host. Docker Engine 29.10.2 and rootless Podman 6.2.1. Each case used an isolated `HATCH_DIR` and `HATCH_HOME` and synthetic data. No manual workaround was needed.
 
-1. Docker clean install: health OK; engine `docker`; app lock, onboarding and AI-later OK; a foreign `Host` returned 400; restart preserved state; bad `hatch update --to` targets exited 1.
+1. Docker clean install: health OK; engine `docker`; app lock, onboarding and AI-later OK; a foreign `Host` returned 400; restart preserved state; bad `hatch update --to` targets (`v9.9.9` and `not-a-tag`) exited 1.
 2. Docker `0.20.0` → `0.30.0`: the old finalize returned `password_not_configured`; after the tagged upgrade, unlock and finalize completed and saved the profile.
-3. Docker `0.1.0` with a password set and onboarding unfinished → `0.30.0`: tagged upgrade exited 0; the password was kept; F1 finalize completed without `reset-app-lock`.
+3. Docker `0.1.0` with a password set and onboarding unfinished → `0.30.0`: a manual backup was taken per the notes; the documented backup command was not verified on its own; tagged upgrade exited 0; the password was kept; F1 finalize completed without `reset-app-lock`.
 4. Rootless Podman clean install: engine `podman-rootless`; health OK; no foreign-owned files; restart and `doctor` exited 0.
 5. Rootless Podman `0.20.0` → `0.30.0`: the old install exited 19; tagged upgrade exited 0; `doctor` and `restart` exited 0; Compose used `docker-compose.podman.yml`; a container-created file was uid 1000; no ownership prompt was needed because 0.20.0 wrote no files.
 6. Trusted hosts: `hatch.example.test` returned 200 after restart; any other `Host` returned 400.
@@ -486,3 +485,4 @@ Still unticked, with a one-line reason in the checklist:
 - MiniCPM5-2B triage.
 - Local model selection and an AI-enabled workflow.
 - Clean Windows tag install.
+- Visual screenshot review.
