@@ -22,7 +22,7 @@ annotated-doc==0.0.7
     #   typer
 annotated-types==0.8.0
     # via pydantic
-anthropic==2.17.0
+anthropic==2.18.0
     # via langchain-anthropic
 anyio==4.16.0
     # via
@@ -103,7 +103,7 @@ fsspec==2026.9.0
     #   torch
 google-auth==2.63.3
     # via google-genai
-google-genai==3.7.0
+google-genai==3.8.0
     # via langchain-google-genai
 googleapis-common-protos==1.76.0
     # via opentelemetry-exporter-otlp-proto-grpc
@@ -147,7 +147,7 @@ huggingface-hub==2.7.0
     #   sentence-transformers
     #   tokenizers
     #   transformers
-icalendar==7.3.2
+icalendar==7.3.3
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -205,7 +205,7 @@ langchain-ollama==1.2.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
-langchain-openai==1.8.7
+langchain-openai==1.8.8
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -233,7 +233,7 @@ langgraph-prebuilt==1.1.3
     # via langgraph
 langgraph-sdk==0.4.14
     # via langgraph
-langsmith==0.16.9
+langsmith==0.16.10
     # via langchain-core
 lxml==6.2.1
     # via
@@ -250,7 +250,7 @@ markupsafe==3.0.4
     #   mako
 mdurl==0.1.2
     # via markdown-it-py
-mpmath==1.3.0
+mpmath==1.4.1
     # via sympy
 narwhals==2.30.0
     # via scikit-learn
@@ -268,7 +268,7 @@ ollama==0.6.5
     # via langchain-ollama
 onnxruntime==1.32.0
     # via faster-whisper
-openai==3.65.0
+openai==3.66.0
     # via langchain-openai
 opentelemetry-api==1.46.1
     # via
@@ -380,7 +380,7 @@ pygments==2.21.0
     # via
     #   pytest
     #   rich
-pypdf==7.3.0
+pypdf==7.3.1
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -472,7 +472,7 @@ starlette==1.10.0
     # via fastapi
 sympy==1.14.0
     # via torch
-tenacity==9.1.4
+tenacity==9.2.1
     # via
     #   google-genai
     #   langchain-core
@@ -496,7 +496,7 @@ tqdm==4.70.1
     #   huggingface-hub
     #   sentence-transformers
     #   transformers
-transformers==5.26.0
+transformers==5.27.0
     # via
     #   -r requirements-local-ai.txt
     #   -r requirements-perception.txt
