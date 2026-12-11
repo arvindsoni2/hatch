@@ -4,7 +4,7 @@ Task: 0.30.0 N4 (spec §5 N4; success criteria §1 items 1–4). Branch `release
 
 - Base: `3aefaf3eebbc3af96d70b1ab701e1cd0de25fd15` (`origin/main`, 10 December 2026; includes L1c #158 and D1 #159).
 - The local-only spec `docs/implementation-specs/active/2026-12-04-release-0.30.0.md` was read from the main checkout only; it is not present in, staged by, or edited in this worktree.
-- **No product change was made. N4 does not pass: 30 Playwright tests fail.** The failures are stale test data/assertions and fixture gaps, not an observed Next.js 16 behaviour change. Fixes need owner agreement and their own commit/evidence, per §5 N4.
+- **N4 passes after the owner-approved repair cycles.** The first pass found 30 Playwright failures (all stale test data/assertions, fixture gaps, one duplicated H1 and the coach integration environment). The test/fixture repair merged from `release-030/n4-playwright-repair` and a narrow owner-approved H1 fix plus a test-environment origin fix remove them: final full Playwright is **157 passed, 5 skipped, 0 failed** in the two documented configurations. Details below; the original triage is kept for the record.
 
 ## Frontend gates
 
@@ -223,15 +223,59 @@ $ git diff --check
 exit 0
 ```
 
+## Repair cycles
+
+The owner approved the repairs after the first pass.
+
+### Test/fixture repair (merged)
+
+- Merged `eba584920459e84836efdd05076daab1db3161e2` from `release-030/n4-playwright-repair`: merge `7a06caaa9bb7ab39e8e984fa879d660b450e58f5`.
+- Merged `origin/main` (`d1c4905bef20ae1774a3f74a45aaeaa5e3124d73`, D4 #162): merge `8eec2ed16fff926919dbeb602d1b288bff186944`. No rebase; no conflicts.
+- Changed only `frontend/e2e/approvals.spec.ts`, `coach-conversation-capture.spec.ts`, `dashboard.spec.ts`, `fixtures.ts`, `protected-route-matrix.spec.ts`, `v4-smoke.spec.ts`: current copy/labels, scoped transcript assertions, required `answer_review`/`attempt_history` fields, `/settings/ai` H1, and mock payloads for readiness/plan/coverage, system capabilities and coach session detail so `/prep`, `/settings/system`, `/coach/readiness`, `/coach/stories` render under `mockProtectedRouteApis`.
+- `h5-csp` re-run after the fixture change: 69 passed.
+
+### `/today` duplicated H1 (product, owner-approved)
+
+`TodayScreen` rendered "Today" as an `h1` in the mobile header and the time greeting as a second `h1` on the same route. The mobile label is now a `p` with unchanged inline styling, so the route owns the only `h1`. The `ui-foundation` assertion (`h1` count 1) is unchanged and passes.
+
+### Coach integration environment (test config)
+
+The six `coach-conversation-integrated` scenarios are designed for the dedicated `frontend/playwright.coach-integrated.config.ts`: a `coach_browser_test_server:app` backend on 8133 with synthetic deterministic LLM/ASR providers, a frontend on 3133, and `HATCH_COACH_TEST_MEDIA_ROOT`. That config had been failing since the `OriginCheckMiddleware` security change (`1efc451`, 27 November 2026) because browser POSTs from `http://127.0.0.1:3133` were rejected with `origin_not_allowed`; the page then showed "That action could not be completed." The config now sets `ALLOWED_ORIGINS` to its frontend URL (test-only). No application behavior changed. The six scenarios pass: **6 passed (1.2m)**.
+
+### Final Playwright state (11 December 2026)
+
+Main config (production build with `API_URL=http://127.0.0.1:8415`, backend 8415, frontend 3421), every spec except the integrated coach spec:
+
+```text
+0 failed
+5 skipped
+151 passed (2.1m)
+```
+
+The 5 skips are the repo's own `test.describe.skip` server-rendered route matrix in `protected-route-matrix.spec.ts`.
+
+Dedicated coach config (`playwright.coach-integrated.config.ts` semantics, 8133/3133):
+
+```text
+6 passed (1.2m)
+```
+
+Combined: **157 passed, 5 skipped, 0 failed** (162 tests).
+
+Excluded, same as the first pass: `e2e/api-flows.spec.ts` (spec says never run it) and `e2e/readme-screenshots.spec.ts` (requires `HATCH_README_PREVIEW=1`, rewrites the committed README image baseline it generates, and `/readme-preview/*` must 404 in production).
+
 ## Verdict
 
-- Success criterion 1 (every Vitest, Playwright and backend test passes) **is not met**: 30 Playwright failures, all triaged above as stale data/assertions or fixture gaps. No Next.js 16 regression was identified in them.
-- Success criterion 3: both themes, 1440/390 and keyboard focus work on every route that renders; CSP violations are 0 everywhere. Four routes cannot be screenshot-verified through `mockProtectedRouteApis` until its mocks are extended.
+- Success criterion 1 (every Vitest, Playwright and backend test passes): **met** — Vitest 128/788, Playwright 157 passed / 5 in-repo skips / 0 failed, backend suites unchanged.
+- Success criterion 3: both themes, 1440/390 and keyboard focus work on every route; CSP violations are 0 everywhere. The four previously crashing mock routes render now.
 - Success criteria 2 and 4 (audit, CSP nonce, trusted host, preview 404, bearer injection) pass.
-- Per §5 N4, no fix was applied in this task. The proposed test/fixture fixes above are test-only; the `/today` H1 and `v4-smoke` copy changes are owner decisions.
+- No remaining owner-blocked failure.
 
 ## Files changed
 
-- `docs/implementation-reports/release-0.30.0/N4-evidence.md` — this report only.
+- `frontend/src/components/hatch/screens/TodayScreen.tsx` — owner-approved H1 fix (mobile "Today" label is a `p`).
+- `frontend/playwright.coach-integrated.config.ts` — test-only `ALLOWED_ORIGINS` for the 3133 test origin.
+- `frontend/e2e/*` — the test/fixture repair merged from `release-030/n4-playwright-repair`.
+- `docs/implementation-reports/release-0.30.0/N4-evidence.md` — this report.
 
 Not committed: the screenshots under `/home/asoni/hatch-review/n4-screenshots/`.
