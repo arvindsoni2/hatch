@@ -9,8 +9,8 @@ import { test, expect } from "./fixtures";
 test("today screen renders at /today", async ({ page }) => {
   await page.goto("/today");
   await page.waitForLoadState("domcontentloaded");
-  await expect(page.getByText(/Good (morning|afternoon|evening)/).first()).toBeVisible();
-  await expect(page.getByText("Agents active")).toBeVisible();
+  await expect(page.getByText(/Good (morning|afternoon|evening|night)/).first()).toBeVisible();
+  await expect(page.getByText("Your agents").first()).toBeVisible();
 });
 
 test("stream screen renders at /stream", async ({ page }) => {
@@ -19,8 +19,8 @@ test("stream screen renders at /stream", async ({ page }) => {
   const title = await page.title();
   expect(title).not.toContain("500");
   expect(title).not.toContain("Error");
-  // Stream heading is in the page nav area
-  await expect(page.getByRole("link", { name: "Stream" }).first()).toBeVisible();
+  // Pipeline heading is in the page nav area
+  await expect(page.getByRole("link", { name: "Pipeline" }).first()).toBeVisible();
 });
 
 test("tracker screen renders at /tracker", async ({ page }) => {
@@ -29,8 +29,8 @@ test("tracker screen renders at /tracker", async ({ page }) => {
   const title = await page.title();
   expect(title).not.toContain("500");
   expect(title).not.toContain("Error");
-  // Tracker heading rendered in TrackerScreen
-  await expect(page.getByText("Tracker").first()).toBeVisible();
+  // Applications heading rendered in TrackerScreen
+  await expect(page.getByText("Applications").first()).toBeVisible();
 });
 
 test("prep screen renders at /prep", async ({ page }) => {
@@ -39,19 +39,20 @@ test("prep screen renders at /prep", async ({ page }) => {
   const title = await page.title();
   expect(title).not.toContain("500");
   expect(title).not.toContain("Error");
-  // Use link role to avoid strict-mode violation — "Prep" text appears in nav + page heading
-  await expect(page.getByRole("link", { name: "Prep" }).first()).toBeVisible();
+  // Use link role to avoid strict-mode violation — "Interview Prep" text appears in nav + page heading
+  await expect(page.getByRole("link", { name: "Interview Prep" }).first()).toBeVisible();
 });
 
 // ── Settings pages themed ─────────────────────────────────────────────────────
 
-test("settings page renders without error", async ({ page }) => {
+test("settings route renders without error", async ({ page }) => {
   await page.goto("/settings");
   await page.waitForLoadState("domcontentloaded");
   const title = await page.title();
   expect(title).not.toContain("500");
   expect(title).not.toContain("Error");
-  await expect(page.getByText("Settings").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await expect(page.getByRole("heading", { name: "Profile" }).first()).toBeVisible();
 });
 
 // ── Onboarding gate ───────────────────────────────────────────────────────────

@@ -93,6 +93,8 @@ function live(state = "asking", version = 1, overrides: Record<string, unknown> 
     silence_policy: { warning_ms: 4000, finish_prompt_ms: 9000 },
     recoverable_error: null,
     report_state: "not_started",
+    answer_review: null,
+    attempt_history: [],
     contract_version: "coach_live_view_v1",
     ...overrides,
   };
@@ -435,7 +437,7 @@ test("typed answer refresh restores a terminal unavailable review exactly once",
   await restoredPage.goto(`/coach/session/${SESSION_ID}`);
 
   await expect(restoredPage.getByText("Answer review unavailable")).toBeVisible();
-  await expect(restoredPage.getByText(TRANSCRIPT)).toBeVisible();
+  await expect(restoredPage.getByRole("region", { name: "Transcript" }).getByText(TRANSCRIPT)).toBeVisible();
   expect(routes.commands).toHaveLength(commandCountBeforeRestore);
   expect(routes.commands.filter((command) => command.command_type === "finish_answer")).toHaveLength(1);
 });
@@ -499,7 +501,8 @@ test("audio silence prompt keeps speaking then deletes audio while retaining tra
   await expect(page.getByText(
     "Audio has been deleted. Your transcript, answer review, and saved delivery observations remain available.",
   )).toBeVisible();
-  await expect(page.getByText("Synthetic audio transcript remains visible.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Transcript" })
+    .getByText("Synthetic audio transcript remains visible.")).toBeVisible();
   expect(routes.uploads).toHaveLength(1);
   expect(routes.commands.filter((command) => command.command_type === "keep_speaking")).toHaveLength(1);
   expect(routes.commands.filter((command) => command.command_type === "finish_answer")).toHaveLength(1);
@@ -580,7 +583,7 @@ test("backend restart reconciles terminal authority without duplicate begin or f
   await routes.installOn(restartedPage);
   await restartedPage.goto(`/coach/session/${SESSION_ID}`);
   await expect(restartedPage.getByText("Answer review unavailable")).toBeVisible();
-  await expect(restartedPage.getByText("Synthetic restart answer.")).toBeVisible();
+  await expect(restartedPage.getByRole("region", { name: "Transcript" }).getByText("Synthetic restart answer.")).toBeVisible();
 
   expect(routes.commands.filter((command) => command.command_type === "begin_answer")).toHaveLength(1);
   expect(routes.commands.filter((command) => command.command_type === "finish_answer")).toHaveLength(1);
@@ -658,7 +661,8 @@ test("explicit audio deletion preserves transcript review and reports deleted st
   await expect(page.getByText(
     "Audio has been deleted. Your transcript, answer review, and saved delivery observations remain available.",
   )).toBeVisible();
-  await expect(page.getByText("Transcript survives explicit audio deletion.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Transcript" })
+    .getByText("Transcript survives explicit audio deletion.")).toBeVisible();
   expect(routes.commands).toHaveLength(1);
   expect(routes.commands[0]).toMatchObject({
     command_type: "delete_audio",
@@ -676,7 +680,8 @@ test("true upload transport retry reuses its ID and finishes once", async ({ pag
   await expect(page.getByText("Your captured answer is still available. Upload it again when you are ready.")).toBeVisible();
   await page.getByRole("button", { name: "Upload captured answer again" }).click();
 
-  await expect(page.getByText("Synthetic audio transcript remains visible.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Transcript" })
+    .getByText("Synthetic audio transcript remains visible.")).toBeVisible();
   expect(routes.uploads).toHaveLength(2);
   expect(routes.uploads[0].uploadId).toBe(routes.uploads[1].uploadId);
   expect(routes.uploads[0].contentSha256).toBe(routes.uploads[1].contentSha256);
@@ -751,7 +756,7 @@ test("capture and review expose no prohibited live output and render XSS as text
   await installRoutes(page, current);
   await page.goto(`/coach/session/${SESSION_ID}`);
 
-  await expect(page.getByText(xss)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Transcript" }).getByText(xss)).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { __coachXss?: boolean }).__coachXss)).toBeUndefined();
   const visible = await page.locator("#main-content").innerText();
   expect(visible).not.toMatch(

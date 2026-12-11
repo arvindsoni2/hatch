@@ -9,7 +9,7 @@ const clientRoutes = [
   { path: "/approvals", heading: "Shortlist" },
   { path: "/settings/profile", heading: "Profile" },
   { path: "/settings/preferences", heading: "Job Preferences" },
-  { path: "/settings/ai", heading: "AI Provider" },
+  { path: "/settings/ai", heading: "AI & Capabilities" },
   { path: "/settings/resume", heading: "Master CV" },
   { path: "/settings/security", heading: "Security & App Lock" },
   { path: "/settings/system", heading: "System Logs" },

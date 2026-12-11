@@ -217,10 +217,71 @@ export async function mockProtectedRouteApis(page: Page) {
     if (path === "/api/interviews/upcoming") return json([]);
     if (path === "/api/interviews/follow-ups/overdue") return json([]);
     if (path === "/api/coach/sessions") return json([]);
+    if (/^\/api\/coach\/sessions\/[^/]+$/.test(path) && method === "GET") {
+      const id = path.split("/").pop() ?? "session-mock";
+      return json({
+        id,
+        application_id: null,
+        company_name: "Synthetic Ltd",
+        role_title: "Test Engineer",
+        status: "completed",
+        overall_score: null,
+        questions: [],
+        created_at: "2026-08-09T10:00:00Z",
+        experience_version: "conversational_v1",
+        conversation_state: "completed",
+        retention_summary: null,
+      });
+    }
     if (path === "/api/coach/capabilities") {
       return json({ face_analysis: false, voice_mode: false, tts: false });
     }
+    if (path === "/api/coach/readiness/patterns") {
+      return json({ groups: [], include_stale: true });
+    }
+    if (path === "/api/coach/readiness/focus-areas") {
+      return json({ items: [], active_count: 0, active_limit: 3 });
+    }
+    if (path === "/api/coach/readiness/coverage/overview") {
+      return json({ gaps: [], signals: [] });
+    }
+    if (path === "/api/coach/readiness/plans") {
+      return json({ active: null, draft: null });
+    }
+    if (path === "/api/coach/readiness/display-timezone") {
+      return json({ display_timezone: "UTC" });
+    }
     if (path === "/api/stories") return json({ items: [], total: 0, skip: 0, limit: 20 });
+    if (path === "/api/system/capabilities") {
+      return json({
+        backend_profile: "core",
+        ai_mode: "not_configured",
+        capabilities: {
+          core_backend: { configured: true, installed: true, available: true, reason: null, enable_command: null },
+          browser_automation: {
+            configured: false,
+            installed: false,
+            available: false,
+            reason: "Optional",
+            enable_command: "hatch capabilities enable browser",
+          },
+          local_embeddings: {
+            configured: false,
+            installed: false,
+            available: false,
+            reason: "Optional",
+            enable_command: "hatch capabilities enable local-embeddings",
+          },
+          perception_advanced_coach: {
+            configured: false,
+            installed: false,
+            available: false,
+            reason: "Optional",
+            enable_command: "hatch capabilities enable full",
+          },
+        },
+      });
+    }
     if (path === "/api/tailor/templates") {
       return json({
         templates: [

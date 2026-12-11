@@ -5,9 +5,9 @@ test("approvals page loads and shows items or empty state", async ({ page }) => 
   await page.goto("/approvals");
   await page.waitForLoadState("networkidle");
 
-  // Should either show approval cards or the "all caught up" empty state
+  // Should either show approval cards or the current empty state
   const hasApprovals = await page.locator("text=Approve").count();
-  const hasEmpty = await page.getByText("You're all caught up").count();
+  const hasEmpty = await page.getByText("No pending approvals").count();
 
   expect(hasApprovals + hasEmpty).toBeGreaterThan(0);
 });
