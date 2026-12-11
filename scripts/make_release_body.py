@@ -9,10 +9,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-TAG = "v0.20.0"
 REPOSITORY = "arvindsoni2/hatch"
-SOURCE = ROOT / "docs" / "releases" / "v0.20.0.md"
-OUTPUT = ROOT / "docs" / "releases" / "v0.20.0-github-body.md"
+USAGE = "usage: make_release_body.py <tag>"
 
 INLINE_LINK = re.compile(
     r'(?P<bang>!?)\[(?P<label>[^\]]*)\]'
@@ -59,7 +57,7 @@ def rewrite_markdown(
     text: str,
     source_path: Path,
     root: Path,
-    tag: str = TAG,
+    tag: str,
 ) -> str:
     source_dir = source_path.parent
 
@@ -86,15 +84,22 @@ def rewrite_markdown(
     return "".join(rewritten)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print(USAGE, file=sys.stderr)
+        return 2
+    tag = args[0]
+    source = ROOT / "docs" / "releases" / f"{tag}.md"
+    output = ROOT / "docs" / "releases" / f"{tag}-github-body.md"
     try:
-        text = SOURCE.read_text(encoding="utf-8")
-        body = rewrite_markdown(text, SOURCE, ROOT)
-    except ReleaseBodyError as exc:
+        text = source.read_text(encoding="utf-8")
+        body = rewrite_markdown(text, source, ROOT, tag)
+    except (ReleaseBodyError, OSError) as exc:
         print(f"release body failed: {exc}", file=sys.stderr)
         return 1
-    OUTPUT.write_text(body, encoding="utf-8")
-    print(f"Wrote {OUTPUT.relative_to(ROOT)}")
+    output.write_text(body, encoding="utf-8")
+    print(f"Wrote {output.relative_to(ROOT)}")
     return 0
 
 

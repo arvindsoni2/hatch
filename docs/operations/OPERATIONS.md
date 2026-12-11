@@ -158,7 +158,7 @@ Optional Docker Compose overrides are documented in `infrastructure/docker/docke
 
 Hatch accepts requests only for the hostnames in `HATCH_TRUSTED_HOSTS` (default
 `localhost,127.0.0.1,[::1],backend,frontend`; ports are ignored). The backend
-and the Next.js middleware apply the same list. Set it once in `.env`; Compose
+and the Next.js proxy (`proxy.ts`) apply the same list. Set it once in `.env`; Compose
 passes that value to both services. When you expose Hatch through a reverse
 proxy, add the public hostname and restart both services:
 

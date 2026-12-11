@@ -2,6 +2,47 @@
 
 All notable changes to Hatch are documented here.
 
+## [0.30.0] - 2026-12-11
+
+### Added
+
+- Rootless Podman support with a recorded container engine and a `keep-id` Compose override (#142).
+- Ownership repair in `hatch doctor` for files left with a subordinate uid after a 0.20.0 Podman upgrade (#142).
+- Windows tag installs through `HATCH_REF=vX.Y.Z` (#143).
+- Structured API error messages: `{"detail": {"code", "message"}}` is shown as its message (#139).
+
+### Changed
+
+- Frontend moved to Next.js 16: `middleware.ts` is now `proxy.ts` and exports `proxy` (#155).
+- React 19, including the updated type packages (#145).
+- ESLint 9 with flat config and the `eslint-config-next` 16 rule set, including the react-hooks 7 rules (#148, #155, #156, #157, #158).
+- Frontend minor and patch dependency refresh: Next.js 16.5, React 19.3, TypeScript 5.9, Playwright 1.65 (#159).
+- Backend dependency refresh: FastAPI 0.165, OpenTelemetry 1.46, uvicorn 0.56, transformers 5.26, huggingface-hub 2.7, Playwright 1.65 (#149, #162).
+- Node 24 image digests refreshed (#151, #152).
+- Installer failures now print the failure reason and log path in normal mode (#147).
+
+### Fixed
+
+- Onboarding finalization when the app lock is disabled or a password is already configured from the database or `HATCH_APP_PASSWORD`, including 0.1.0 installs with a password set and onboarding unfinished (#141).
+- `scripts/reset-app-lock.sh` now finds the easy-install backend container (`hatch-backend-1`) as well as the development container (#140).
+- Onboarding review and success copy when AI setup is deferred (#144).
+
+### Security
+
+- Request traces and the backend access log no longer record URL query strings (#150).
+- The 0.20.0 trusted-host, origin, CSP, app-lock, guarded-fetch, path-containment, document-bound, and debug-only `/docs` controls are unchanged.
+- Blocking dependency audits are unchanged. The orjson advisories PYSEC-2026-4403 through PYSEC-2026-4406 are allowlisted until 2027-02-09 because no fixed release exists; Hatch does not call orjson directly.
+
+### Known limitations
+
+- A custom `HATCH_DIR` name can produce a container project name that `scripts/reset-app-lock.sh` does not find.
+- On Podman, after an engine change, run `hatch doctor` then `hatch restart`.
+- A release-tag install is a detached checkout. Re-running the main one-liner does not move it to `main`; to change release, re-run the installer with that tag or a newer tag.
+- `httpx` 0.29 and `uuid-utils` 1 are deferred because upstream packages still pin the older lines; `SQLAlchemy` 2.1 and `sentence-transformers` 6 are held.
+- ESLint 10 is a later upgrade.
+- The F7 installer failure path uses `sed -l` on non-GNU `sed`; that path was not run on macOS.
+- 0.30.0 still includes cloud AI providers; 1.0.0 removes them.
+
 ## [0.20.0] - 2026-12-04
 
 ### Added
