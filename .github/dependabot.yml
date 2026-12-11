@@ -54,6 +54,10 @@ updates:
     versions: [">=6"]
   - dependency-name: httpx
     versions: [">=0.29"]
+  - dependency-name: tenacity
+    versions: [">=9.2"]
+  - dependency-name: mpmath
+    versions: [">=1.4"]
 - package-ecosystem: docker
   directory: /backend
   schedule:

@@ -52,6 +52,8 @@ def test_dependabot_config_groups_weekly_updates_and_ignores_llama() -> None:
     assert ">=2.1" in ignores(backend_pip)["sqlalchemy"]
     assert ">=6" in ignores(backend_pip)["sentence-transformers"]
     assert ">=0.29" in ignores(backend_pip)["httpx"]
+    assert ">=9.2" in ignores(backend_pip)["tenacity"]
+    assert ">=1.4" in ignores(backend_pip)["mpmath"]
 
     assert "version-update:semver-minor" in ignores(backend_docker)["python"]
     for docker_entry in (backend_docker, frontend_docker):
