@@ -13,20 +13,20 @@ This section records preparation for `v0.30.0`. It is intentionally unticked unt
 - [x] Release title confirmed as `Hatch v0.30.0 — Next.js 16 and the 0.20.0 follow-up fixes`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] Default branch confirmed as `main`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] Base SHA recorded: `03039c2136b7002227e2f620d7f696f7a346ad8e` (R1); R2 verified `fc5634c90afb33141ed6a982d7cbb25825cad1b2`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
-- [ ] Exact verified release commit SHA recorded after final `main` verification.
-- [ ] Publication date confirmed in `CHANGELOG.md` at tag time.
+- [x] Exact verified release commit SHA recorded after final `main` verification: `d106884d65b87e84ceb859545def2bd553ac5ed3` (annotated tag target). — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Publication date confirmed in `CHANGELOG.md` at tag time: `2026-12-11`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
 - [x] Release scope limited to version, changelog, notes, security documentation, and release evidence. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] No tag or GitHub release created before maintainer approval. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 
 ### Notes and documentation
 
 - [x] `docs/releases/v0.30.0.md` exists with highlights, what's new, security, opt-in features, upgrading, known limits, looking ahead, and exact install commands. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
-- [ ] Every release-note claim traces to a merged PR.
+- [ ] Every release-note claim traces to a merged PR. Not re-traced in step f.
 - [x] `CHANGELOG.md` has `[0.30.0]` above the unchanged `[0.20.0]` and `[0.1.0]` sections. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] README release references point to `0.30.0`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.30.x` support and current controls. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
-- [ ] Release date in notes and `CHANGELOG.md` set to the publication date.
-- [ ] README and `SECURITY.md` current-release wording checked at publication.
+- [x] Release date in notes and `CHANGELOG.md` set to the publication date: `2026-12-11` in both. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] README and `SECURITY.md` current-release wording checked at publication: `0.30.0` and `0.30.x` at `d106884`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
 - [x] Documentation links resolve. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] `python scripts/check_docs.py` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] `python scripts/check_readme_contract.py` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
@@ -36,8 +36,8 @@ This section records preparation for `v0.30.0`. It is intentionally unticked unt
 - [x] `python -m pytest -q --no-cov scripts/tests` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] `make audit-scripts` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] Blocking Python, frontend, and template audits pass with the allowlist. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
-- [ ] CodeQL state reviewed; no unreviewed Critical or High finding.
-- [ ] Dependabot alerts and open PRs reviewed.
+- [ ] CodeQL state reviewed; no unreviewed Critical or High finding. Alert state was not read in step f; only the CodeQL check runs were checked.
+- [ ] Dependabot alerts and open PRs reviewed. Alert and open-PR state were not read in step f.
 - [x] No release-blocking secret or generated artifact is tracked. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 
 ### Backend and frontend verification
@@ -54,43 +54,43 @@ This section records preparation for `v0.30.0`. It is intentionally unticked unt
 ### Compose and installer verification
 
 - [x] `docker compose config --quiet` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
-- [ ] Every documented Compose combination passes `config --quiet`.
+- [ ] Every documented Compose combination passes `config --quiet`. Default, easy and Podman override were exercised; the other combinations were not.
 - [x] `bash -n` passes for the in-scope shell scripts. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] `shellcheck -S warning` passes for the in-scope shell scripts. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] Linux installer tests pass. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] Windows installer tests and PowerShell 5.1 compatibility pass. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] Windows tag-install tests pass. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
-- [ ] Tag-install commands for `v0.30.0` are checked in the notes.
+- [x] Tag-install commands for `v0.30.0` are checked in the notes: the Linux and Windows commands use `v0.30.0`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
 
 ### Upgrade and smoke testing
 
-R2 step d runs all of these with no manual workarounds.
+R2 step d covers the clean-install, upgrade, trusted-host, first-run and restart cases below with no manual workarounds.
 
-- [ ] Pre-upgrade backup command verified.
-- [ ] Clean install tested on a Docker host and reaches frontend and backend health.
-- [ ] Clean install tested on rootless Podman and reaches frontend and backend health.
-- [ ] Upgrade from `0.20.0` tested on a Docker host.
-- [ ] Upgrade from `0.20.0` tested on rootless Podman, including `hatch doctor` and `hatch restart`; no manual workaround.
-- [ ] Upgrade from `0.1.0` with a password set and onboarding unfinished completes onboarding without `reset-app-lock` (F1).
-- [ ] `hatch update` stays within the installed major version.
-- [ ] `hatch update --to vX.Y.Z` validates a specific tag.
-- [ ] MiniCPM5-2B triage download and apply flow tested.
-- [ ] Trusted-host setting verified for the default and a reverse-proxy hostname.
-- [ ] First-run app lock, onboarding, and AI-later mode verified.
-- [ ] Local model selection and one AI-enabled workflow verified if hardware is available.
-- [ ] Restart persistence and update flow verified.
+- [ ] Pre-upgrade backup command verified. Not re-run in step f.
+- [x] Clean install tested on a Docker host and reaches frontend and backend health. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Clean install tested on rootless Podman and reaches frontend and backend health. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Upgrade from `0.20.0` tested on a Docker host. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Upgrade from `0.20.0` tested on rootless Podman, including `hatch doctor` and `hatch restart`; no manual workaround. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Upgrade from `0.1.0` with a password set and onboarding unfinished completes onboarding without `reset-app-lock` (F1). — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [ ] `hatch update` stays within the installed major version. Only the `--to` validation path was exercised in step f.
+- [x] `hatch update --to vX.Y.Z` validates a specific tag: bad targets exited 1 and `v0.30.0` upgraded. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [ ] MiniCPM5-2B triage download and apply flow tested. Not tested.
+- [x] Trusted-host setting verified for the default and a reverse-proxy hostname: `hatch.example.test` returned 200 after restart and other `Host` values returned 400. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] First-run app lock, onboarding, and AI-later mode verified. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [ ] Local model selection and one AI-enabled workflow verified if hardware is available. No AI-enabled workflow was exercised.
+- [x] Restart persistence and update flow verified. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
 
 ### Publication
 
-- [ ] Final `main` CI and CodeQL runs are green.
-- [ ] Maintainer approves the verified commit.
-- [ ] Annotated tag `v0.30.0` created and pushed only after approval.
-- [ ] Draft GitHub release prepared from `docs/releases/v0.30.0-github-body.md`.
-- [ ] Screenshots and release notes reviewed.
-- [ ] Tagged installers tested on clean Linux and Windows environments.
-- [ ] Maintainer approves publication.
-- [ ] Release published and marked as expected.
-- [ ] Release evidence table completed.
+- [x] Final `main` CI and CodeQL runs are green: seven check runs on `d106884` completed successfully. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Maintainer approves the verified commit: tag and release created by `arvindsoni2` for `d106884`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Annotated tag `v0.30.0` created and pushed only after approval: tag object `aa93da6`, target `d106884`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Draft GitHub release prepared from `docs/releases/v0.30.0-github-body.md`: the published body matches. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Screenshots and release notes reviewed: the body matches and all 16 external links, including seven screenshots, returned 200. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [ ] Tagged installers tested on clean Linux and Windows environments. A clean Windows tag install was not run; step d covered clean Linux installs.
+- [x] Maintainer approves publication: release published by `arvindsoni2`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Release published and marked as expected: `2026-12-11T19:57:41Z`, Latest, not draft or prerelease. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Release evidence table completed: see the Result and Publication tables in R2 evidence. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
 
 ## 0.20.0 Release Preparation
 
