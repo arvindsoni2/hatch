@@ -13,11 +13,11 @@ assert SPEC and SPEC.loader
 RELEASE_BODY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RELEASE_BODY)
 
-TAG = "v0.20.0"
+TAG = "v0.30.0"
 
 
 def notes(tmp_path: Path) -> Path:
-    source = tmp_path / "docs" / "releases" / "v0.20.0.md"
+    source = tmp_path / "docs" / "releases" / "v0.30.0.md"
     source.parent.mkdir(parents=True)
     return source
 
@@ -39,7 +39,7 @@ def test_relative_link_becomes_blob_url(tmp_path: Path) -> None:
 
     assert result == (
         "[Operations](https://github.com/arvindsoni2/hatch/blob/"
-        "v0.20.0/docs/operations/OPERATIONS.md)"
+        "v0.30.0/docs/operations/OPERATIONS.md)"
     )
 
 
@@ -51,7 +51,7 @@ def test_image_becomes_raw_url(tmp_path: Path) -> None:
 
     assert result == (
         "![Readiness](https://raw.githubusercontent.com/arvindsoni2/hatch/"
-        "v0.20.0/docs/visual-evidence/readme/readiness-dark.png)"
+        "v0.30.0/docs/visual-evidence/readme/readiness-dark.png)"
     )
 
 
@@ -63,7 +63,7 @@ def test_parent_paths_resolve_from_the_notes_directory(tmp_path: Path) -> None:
 
     assert result == (
         "[Install](https://github.com/arvindsoni2/hatch/blob/"
-        "v0.20.0/docs/getting-started/INSTALLATION.md#linux)"
+        "v0.30.0/docs/getting-started/INSTALLATION.md#linux)"
     )
 
 
@@ -88,6 +88,16 @@ def test_missing_path_fails(tmp_path: Path) -> None:
 
     with pytest.raises(RELEASE_BODY.ReleaseBodyError, match="does not exist"):
         rewrite(tmp_path, "[Missing](../missing.md)", source)
+
+
+def test_main_requires_a_tag(capsys: pytest.CaptureFixture[str]) -> None:
+    assert RELEASE_BODY.main([]) == 2
+    assert "usage: make_release_body.py <tag>" in capsys.readouterr().err
+
+
+def test_main_rejects_extra_arguments(capsys: pytest.CaptureFixture[str]) -> None:
+    assert RELEASE_BODY.main(["v0.30.0", "extra"]) == 2
+    assert "usage: make_release_body.py <tag>" in capsys.readouterr().err
 
 
 def test_path_outside_repository_fails(tmp_path: Path) -> None:
@@ -118,7 +128,7 @@ def test_link_title_is_preserved(tmp_path: Path) -> None:
 
     assert result == (
         '[Ops](https://github.com/arvindsoni2/hatch/blob/'
-        'v0.20.0/docs/operations/OPERATIONS.md "Operations guide")'
+        'v0.30.0/docs/operations/OPERATIONS.md "Operations guide")'
     )
 
 
@@ -136,7 +146,7 @@ def test_path_with_space_is_percent_encoded(tmp_path: Path) -> None:
 
     assert url == (
         "https://github.com/arvindsoni2/hatch/blob/"
-        "v0.20.0/docs/operations/Release%20Notes.md"
+        "v0.30.0/docs/operations/Release%20Notes.md"
     )
 
 
@@ -149,8 +159,8 @@ def test_mailto_is_untouched(tmp_path: Path) -> None:
 
 def test_committed_body_matches_generated(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[2]
-    source = root / "docs" / "releases" / "v0.20.0.md"
-    committed = root / "docs" / "releases" / "v0.20.0-github-body.md"
+    source = root / "docs" / "releases" / "v0.30.0.md"
+    committed = root / "docs" / "releases" / "v0.30.0-github-body.md"
 
     generated = RELEASE_BODY.rewrite_markdown(
         source.read_text(encoding="utf-8"),

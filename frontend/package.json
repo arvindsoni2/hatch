@@ -1,6 +1,6 @@
 {
   "name": "jobpilot-frontend",
-  "version": "0.20.0",
+  "version": "0.30.0",
   "private": true,
   "scripts": {
     "dev": "next dev",

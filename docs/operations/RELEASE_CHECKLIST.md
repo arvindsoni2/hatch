@@ -2,6 +2,96 @@
 
 This is the canonical release checklist and evidence record for public Hatch releases. Keep this file aligned with the exact commit being prepared for release. Do not create a parallel release checklist elsewhere.
 
+## 0.30.0 Release Preparation
+
+This section records preparation for `v0.30.0`. It is intentionally unticked until each item is run. The `v0.20.0` and `v0.1.0` evidence below is historical and unchanged.
+
+### Release identity and scope
+
+- [ ] Repository confirmed as `arvindsoni2/hatch`.
+- [ ] Target release confirmed as `v0.30.0`.
+- [ ] Release title confirmed as `Hatch v0.30.0 — Next.js 16 and the 0.20.0 follow-up fixes`.
+- [ ] Default branch confirmed as `main`.
+- [ ] Base SHA recorded: `03039c2136b7002227e2f620d7f696f7a346ad8e`.
+- [ ] Exact verified release commit SHA recorded after final `main` verification.
+- [ ] Publication date confirmed in `CHANGELOG.md` at tag time.
+- [ ] Release scope limited to version, changelog, notes, security documentation, and release evidence.
+- [ ] No tag or GitHub release created before maintainer approval.
+
+### Notes and documentation
+
+- [ ] `docs/releases/v0.30.0.md` exists with highlights, what's new, security, opt-in features, upgrading, known limits, looking ahead, and exact install commands.
+- [ ] Every release-note claim traces to a merged PR.
+- [ ] `CHANGELOG.md` has `[0.30.0]` above the unchanged `[0.20.0]` and `[0.1.0]` sections.
+- [ ] README release references point to `0.30.0`.
+- [ ] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.30.x` support and current controls.
+- [ ] Release date in notes and `CHANGELOG.md` set to the publication date.
+- [ ] README and `SECURITY.md` current-release wording checked at publication.
+- [ ] Documentation links resolve.
+- [ ] `python scripts/check_docs.py` passes.
+- [ ] `python scripts/check_readme_contract.py` passes.
+
+### Security and dependency checks
+
+- [ ] `python -m pytest -q --no-cov scripts/tests` passes.
+- [ ] `make audit-scripts` passes.
+- [ ] Blocking Python, frontend, and template audits pass with the allowlist.
+- [ ] CodeQL state reviewed; no unreviewed Critical or High finding.
+- [ ] Dependabot alerts and open PRs reviewed.
+- [ ] No release-blocking secret or generated artifact is tracked.
+
+### Backend and frontend verification
+
+- [ ] `cd backend && python -m pytest` passes.
+- [ ] `cd backend && ruff check app/ tests/` passes.
+- [ ] `cd backend && alembic heads` shows one head.
+- [ ] `cd frontend && npm ci` passes.
+- [ ] `cd frontend && npm run type-check` passes.
+- [ ] `cd frontend && npm test` passes.
+- [ ] `cd frontend && npm run build` passes.
+- [ ] `cd frontend && npm run lint` passes.
+
+### Compose and installer verification
+
+- [ ] `docker compose config --quiet` passes.
+- [ ] Every documented Compose combination passes `config --quiet`.
+- [ ] `bash -n` passes for the in-scope shell scripts.
+- [ ] `shellcheck -S warning` passes for the in-scope shell scripts.
+- [ ] Linux installer tests pass.
+- [ ] Windows installer tests and PowerShell 5.1 compatibility pass.
+- [ ] Windows tag-install tests pass.
+- [ ] Tag-install commands for `v0.30.0` are checked in the notes.
+
+### Upgrade and smoke testing
+
+R2 step d runs all of these with no manual workarounds.
+
+- [ ] Pre-upgrade backup command verified.
+- [ ] Clean install tested on a Docker host and reaches frontend and backend health.
+- [ ] Clean install tested on rootless Podman and reaches frontend and backend health.
+- [ ] Upgrade from `0.20.0` tested on a Docker host.
+- [ ] Upgrade from `0.20.0` tested on rootless Podman, including `hatch doctor` and `hatch restart`; no manual workaround.
+- [ ] Upgrade from `0.1.0` with a password set and onboarding unfinished completes onboarding without `reset-app-lock` (F1).
+- [ ] `hatch update` stays within the installed major version.
+- [ ] `hatch update --to vX.Y.Z` validates a specific tag.
+- [ ] MiniCPM5-2B triage download and apply flow tested.
+- [ ] Trusted-host setting verified for the default and a reverse-proxy hostname.
+- [ ] First-run app lock, onboarding, and AI-later mode verified.
+- [ ] Local model selection and one AI-enabled workflow verified if hardware is available.
+- [ ] Restart persistence and update flow verified.
+
+### Publication
+
+- [ ] Final `main` CI and CodeQL runs are green.
+- [ ] Maintainer approves the verified commit.
+- [ ] Annotated tag `v0.30.0` created and pushed only after approval.
+- [ ] Draft GitHub release prepared from `docs/releases/v0.30.0-github-body.md`.
+- [ ] Screenshots and release notes reviewed.
+- [ ] Tagged installers tested on clean Linux and Windows environments.
+- [ ] Maintainer approves publication.
+- [ ] Release published and marked as expected.
+- [ ] Release evidence table completed.
+
 ## 0.20.0 Release Preparation
 
 This section records preparation for `v0.20.0`. It is intentionally unticked until each item is run. The `v0.1.0` evidence below is historical and unchanged.

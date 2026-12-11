@@ -15,7 +15,7 @@ This document explains the current product security and privacy posture. It does
 
 ## Supported Releases
 
-Hatch `0.20.x` is the supported release line. Security fixes target the latest `0.20.x` release and the latest commit on `main`. Older releases are unsupported.
+Hatch `0.30.x` is the supported release line. Security fixes target the latest `0.30.x` release and the latest commit on `main`. Older releases are unsupported.
 
 ## Threat Model Scope
 
