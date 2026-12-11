@@ -40,7 +40,7 @@ All notable changes to Hatch are documented here.
 - A release-tag install is a detached checkout. Re-running the main one-liner does not move it to `main`; to change release, re-run the installer with that tag or a newer tag.
 - `httpx` 0.29 and `uuid-utils` 1 are deferred because upstream packages still pin the older lines; `SQLAlchemy` 2.1 and `sentence-transformers` 6 are held.
 - ESLint 10 is a later upgrade.
-- The F7 installer failure path uses `sed -l` on non-GNU `sed`; that path was not run on macOS.
+- On macOS the installer's failure message uses `sed -l`; that path was not run on macOS.
 - 0.30.0 still includes cloud AI providers; 1.0.0 removes them.
 
 ## [0.20.0] - 2026-12-04

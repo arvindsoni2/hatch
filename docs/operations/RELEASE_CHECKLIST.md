@@ -8,58 +8,58 @@ This section records preparation for `v0.30.0`. It is intentionally unticked unt
 
 ### Release identity and scope
 
-- [ ] Repository confirmed as `arvindsoni2/hatch`.
-- [ ] Target release confirmed as `v0.30.0`.
-- [ ] Release title confirmed as `Hatch v0.30.0 — Next.js 16 and the 0.20.0 follow-up fixes`.
-- [ ] Default branch confirmed as `main`.
-- [ ] Base SHA recorded: `03039c2136b7002227e2f620d7f696f7a346ad8e`.
+- [x] Repository confirmed as `arvindsoni2/hatch`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Target release confirmed as `v0.30.0`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Release title confirmed as `Hatch v0.30.0 — Next.js 16 and the 0.20.0 follow-up fixes`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Default branch confirmed as `main`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Base SHA recorded: `03039c2136b7002227e2f620d7f696f7a346ad8e` (R1); R2 verified `fc5634c90afb33141ed6a982d7cbb25825cad1b2`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [ ] Exact verified release commit SHA recorded after final `main` verification.
 - [ ] Publication date confirmed in `CHANGELOG.md` at tag time.
-- [ ] Release scope limited to version, changelog, notes, security documentation, and release evidence.
-- [ ] No tag or GitHub release created before maintainer approval.
+- [x] Release scope limited to version, changelog, notes, security documentation, and release evidence. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] No tag or GitHub release created before maintainer approval. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 
 ### Notes and documentation
 
-- [ ] `docs/releases/v0.30.0.md` exists with highlights, what's new, security, opt-in features, upgrading, known limits, looking ahead, and exact install commands.
+- [x] `docs/releases/v0.30.0.md` exists with highlights, what's new, security, opt-in features, upgrading, known limits, looking ahead, and exact install commands. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [ ] Every release-note claim traces to a merged PR.
-- [ ] `CHANGELOG.md` has `[0.30.0]` above the unchanged `[0.20.0]` and `[0.1.0]` sections.
-- [ ] README release references point to `0.30.0`.
-- [ ] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.30.x` support and current controls.
+- [x] `CHANGELOG.md` has `[0.30.0]` above the unchanged `[0.20.0]` and `[0.1.0]` sections. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] README release references point to `0.30.0`. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `SECURITY.md` and `docs/architecture/SECURITY_AND_PRIVACY.md` state `0.30.x` support and current controls. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [ ] Release date in notes and `CHANGELOG.md` set to the publication date.
 - [ ] README and `SECURITY.md` current-release wording checked at publication.
-- [ ] Documentation links resolve.
-- [ ] `python scripts/check_docs.py` passes.
-- [ ] `python scripts/check_readme_contract.py` passes.
+- [x] Documentation links resolve. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `python scripts/check_docs.py` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `python scripts/check_readme_contract.py` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 
 ### Security and dependency checks
 
-- [ ] `python -m pytest -q --no-cov scripts/tests` passes.
-- [ ] `make audit-scripts` passes.
-- [ ] Blocking Python, frontend, and template audits pass with the allowlist.
+- [x] `python -m pytest -q --no-cov scripts/tests` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `make audit-scripts` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Blocking Python, frontend, and template audits pass with the allowlist. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [ ] CodeQL state reviewed; no unreviewed Critical or High finding.
 - [ ] Dependabot alerts and open PRs reviewed.
-- [ ] No release-blocking secret or generated artifact is tracked.
+- [x] No release-blocking secret or generated artifact is tracked. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 
 ### Backend and frontend verification
 
-- [ ] `cd backend && python -m pytest` passes.
-- [ ] `cd backend && ruff check app/ tests/` passes.
-- [ ] `cd backend && alembic heads` shows one head.
-- [ ] `cd frontend && npm ci` passes.
-- [ ] `cd frontend && npm run type-check` passes.
-- [ ] `cd frontend && npm test` passes.
-- [ ] `cd frontend && npm run build` passes.
-- [ ] `cd frontend && npm run lint` passes.
+- [x] `cd backend && python -m pytest` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `cd backend && ruff check app/ tests/` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `cd backend && alembic heads` shows one head. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `cd frontend && npm ci` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `cd frontend && npm run type-check` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `cd frontend && npm test` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `cd frontend && npm run build` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `cd frontend && npm run lint` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 
 ### Compose and installer verification
 
-- [ ] `docker compose config --quiet` passes.
+- [x] `docker compose config --quiet` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [ ] Every documented Compose combination passes `config --quiet`.
-- [ ] `bash -n` passes for the in-scope shell scripts.
-- [ ] `shellcheck -S warning` passes for the in-scope shell scripts.
-- [ ] Linux installer tests pass.
-- [ ] Windows installer tests and PowerShell 5.1 compatibility pass.
-- [ ] Windows tag-install tests pass.
+- [x] `bash -n` passes for the in-scope shell scripts. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] `shellcheck -S warning` passes for the in-scope shell scripts. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Linux installer tests pass. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Windows installer tests and PowerShell 5.1 compatibility pass. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
+- [x] Windows tag-install tests pass. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [ ] Tag-install commands for `v0.30.0` are checked in the notes.
 
 ### Upgrade and smoke testing
