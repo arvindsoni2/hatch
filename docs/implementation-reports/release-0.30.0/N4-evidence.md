@@ -279,3 +279,7 @@ Excluded, same as the first pass: `e2e/api-flows.spec.ts` (spec says never run i
 - `docs/implementation-reports/release-0.30.0/N4-evidence.md` — this report.
 
 Not committed: the screenshots under `/home/asoni/hatch-review/n4-screenshots/`.
+
+## Audit allowlist
+
+The backend audit began failing after the run on `orjson 3.13.0` advisories PYSEC-2026-4403/4404/4405/4406. PyPI's latest is still 3.13.0, so the owner approved four pip allowlist entries on 11 December 2026, expiring 2027-02-09. The same commit is in this branch (merged from `release-030/audit-orjson-allowlist`) and in its own PR for main.
