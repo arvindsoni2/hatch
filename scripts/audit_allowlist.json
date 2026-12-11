@@ -1,1 +1,38 @@
-[]
+[
+  {
+    "id": "PYSEC-2026-4403",
+    "ecosystem": "pip",
+    "package": "orjson",
+    "reason": "No fixed orjson release exists; 3.13.0 is latest and affected. Revisit before expiry.",
+    "approved_by": "owner (chat, 2026-12-11)",
+    "added": "2026-12-11",
+    "expires": "2027-02-09"
+  },
+  {
+    "id": "PYSEC-2026-4404",
+    "ecosystem": "pip",
+    "package": "orjson",
+    "reason": "No fixed orjson release exists; 3.13.0 is latest and affected. Revisit before expiry.",
+    "approved_by": "owner (chat, 2026-12-11)",
+    "added": "2026-12-11",
+    "expires": "2027-02-09"
+  },
+  {
+    "id": "PYSEC-2026-4405",
+    "ecosystem": "pip",
+    "package": "orjson",
+    "reason": "No fixed orjson release exists; 3.13.0 is latest and affected. Revisit before expiry.",
+    "approved_by": "owner (chat, 2026-12-11)",
+    "added": "2026-12-11",
+    "expires": "2027-02-09"
+  },
+  {
+    "id": "PYSEC-2026-4406",
+    "ecosystem": "pip",
+    "package": "orjson",
+    "reason": "No fixed orjson release exists; 3.13.0 is latest and affected. Revisit before expiry.",
+    "approved_by": "owner (chat, 2026-12-11)",
+    "added": "2026-12-11",
+    "expires": "2027-02-09"
+  }
+]
