@@ -135,7 +135,7 @@ export function TodayScreen({ jobs, watchedCompanyJobs = [], funnel, transit, pr
         style={{ padding: '8px 0 14px' }}
       >
         <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--text)' }}>Today</h1>
+          <p style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--text)' }}>Today</p>
           <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>Your next job-search actions</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
