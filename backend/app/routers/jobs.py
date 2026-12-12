@@ -373,17 +373,18 @@ async def delete_job(
 async def rescore_unscored(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, int]:
-    """Re-emit job_discovered events for any active jobs that have no match score.
+    """Re-emit job_discovered events for active jobs with no job_scores row or no match_score.
 
-    Legacy jobs stored before the scoring pipeline was set up never received a
-    job_discovered event, so the scorer never processed them. This endpoint
-    re-queues them so the next scorer run will pick them up.
+    Selection is independent of classification. Legacy jobs stored before the
+    scoring pipeline was set up never received a job_discovered event, so the
+    scorer never processed them. This endpoint re-queues them so the next
+    scorer run will pick them up.
     Returns {queued: N}.
     """
     from ..agents.tools.event_bus import EventBus  # noqa: PLC0415
     bus = EventBus.instance()
     repo = JobRepository(db)
-    unscored = await repo.get_unclassified(limit=200)
+    unscored = await repo.get_jobs_awaiting_scoring(limit=200)
     queued = 0
     for job in unscored:
         await bus.emit(

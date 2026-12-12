@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.job import JobPosting
+from app.models.job_score import JobScore
 
 
 @pytest.mark.asyncio
@@ -58,6 +61,72 @@ async def test_patch_job_returns_200(
     )
     assert resp.status_code == 200
     assert resp.json()["sync_status"] == "approved"
+
+
+@pytest.mark.asyncio
+async def test_patch_job_marks_label_source_user(
+    client: AsyncClient, sample_job: JobPosting
+) -> None:
+    """PATCH marks an edited label as user-owned and the read model exposes provenance."""
+    resp = await client.patch(
+        f"/api/jobs/{sample_job.id}",
+        json={"ir35_status": "inside"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ir35_status"] == "inside"
+    assert data["label_sources"]["ir35_status"] == "user"
+    assert "classified_at" in data
+
+
+@pytest.mark.asyncio
+async def test_rescore_unscored_includes_classified_unscored_jobs(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Rescore selects on scoring state, not on classification."""
+    classified_unscored = JobPosting(
+        id=str(uuid.uuid4()),
+        title="Classified but unscored",
+        url=f"https://example.com/jobs/{uuid.uuid4()}",
+        source="test",
+        scraped_at=datetime.utcnow(),
+        is_active=True,
+        match_score=None,
+        classified_at=datetime.utcnow(),
+    )
+    scored_without_row = JobPosting(
+        id=str(uuid.uuid4()),
+        title="Legacy score without row",
+        url=f"https://example.com/jobs/{uuid.uuid4()}",
+        source="test",
+        scraped_at=datetime.utcnow(),
+        is_active=True,
+        match_score=0.5,
+    )
+    fully_scored = JobPosting(
+        id=str(uuid.uuid4()),
+        title="Scored with row",
+        url=f"https://example.com/jobs/{uuid.uuid4()}",
+        source="test",
+        scraped_at=datetime.utcnow(),
+        is_active=True,
+        match_score=0.9,
+    )
+    db_session.add_all([classified_unscored, scored_without_row, fully_scored])
+    await db_session.flush()
+    db_session.add(
+        JobScore(
+            id=str(uuid.uuid4()),
+            job_id=fully_scored.id,
+            overall_score=0.9,
+        )
+    )
+    await db_session.commit()
+
+    resp = await client.post("/api/jobs/rescore-unscored")
+
+    assert resp.status_code == 200
+    assert resp.json()["queued"] == 2
 
 
 @pytest.mark.asyncio

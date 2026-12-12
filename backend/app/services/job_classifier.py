@@ -1,17 +1,19 @@
-"""AI batch classifier that enriches job postings with match scores and metadata."""
+"""AI batch classifier that enriches job postings with labels and display reasons."""
 from __future__ import annotations
 
 import json
 import logging
 import time
+from datetime import datetime
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
-from sqlalchemy import select, update
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import settings
-from ..models.job import JobPosting
+from ..models.job import LABEL_FIELDS, JobPosting, apply_label_write
+from ..repositories.job_repository import JobRepository
 from ..observability import get_telemetry, trace_workflow
 from ..prompts import render_prompt
 from ..agents.tools.llm_factory import get_triage_model
@@ -128,7 +130,7 @@ class JobClassifier:
             return []
 
     async def run_pending(self, db: AsyncSession) -> int:
-        """Fetch unclassified jobs, classify in batches, update the database.
+        """Classify active jobs that have not been classified (classified_at IS NULL).
 
         Args:
             db: Async SQLAlchemy session.
@@ -140,14 +142,9 @@ class JobClassifier:
             max(settings.CLASSIFIER_BATCH_SIZE, 1),
             _MAX_CONTEXT_SAFE_BATCH_SIZE,
         )
-        stmt = (
-            select(JobPosting)
-            .where(JobPosting.match_score.is_(None))
-            .where(JobPosting.is_active.is_(True))
-            .limit(batch_size * 3)  # fetch up to 3 context-safe batches
+        all_jobs = await JobRepository(db).get_jobs_awaiting_classification(
+            limit=batch_size * 3,  # fetch up to 3 context-safe batches
         )
-        result = await db.execute(stmt)
-        all_jobs = list(result.scalars().all())
 
         if not all_jobs:
             logger.info("No unclassified jobs to process.")
@@ -169,19 +166,29 @@ class JobClassifier:
             # Wrap each batch's DB writes in a try/rollback so a failed execute
             # never leaves the session in a broken state for the next batch.
             try:
+                classified_at = datetime.utcnow()
                 for job in batch:
                     classification = by_id.get(job.id)
                     if not classification:
                         continue
+                    labels, sources = apply_label_write(
+                        job.label_sources,
+                        {field: getattr(job, field, None) for field in LABEL_FIELDS},
+                        {
+                            "employment_type": classification.get("employment_type"),
+                            "ir35_status": classification.get("ir35_status"),
+                            "working_pattern": classification.get("working_pattern"),
+                            "seniority": classification.get("seniority"),
+                        },
+                        "classifier",
+                    )
                     await db.execute(
                         update(JobPosting)
                         .where(JobPosting.id == job.id)
                         .values(
-                            employment_type=classification.get("employment_type") or "unknown",
-                            ir35_status=classification.get("ir35_status") or "unknown",
-                            working_pattern=classification.get("working_pattern") or "unknown",
-                            seniority=classification.get("seniority"),
-                            match_score=float(classification.get("match_score", 0)) / 100.0,
+                            **labels,
+                            label_sources=sources or None,
+                            classified_at=classified_at,
                             match_reasons=classification.get("match_reasons", []),
                             red_flags=classification.get("red_flags", []),
                         )

@@ -2,13 +2,23 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Boolean, DateTime, Float, Index, Integer, String, Text
 from sqlalchemy.dialects.sqlite import JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..database import Base
+
+LABEL_FIELDS: tuple[str, ...] = (
+    "employment_type",
+    "ir35_status",
+    "working_pattern",
+    "seniority",
+)
+LABEL_SOURCE_PRECEDENCE: dict[str, int] = {"user": 3, "rules": 2, "classifier": 1}
 
 
 def _utcnow() -> datetime:
@@ -17,6 +27,60 @@ def _utcnow() -> datetime:
 
 def _new_uuid() -> str:
     return str(uuid.uuid4())
+
+
+def label_is_known(value: Any) -> bool:
+    """A concrete label; None and 'unknown' carry no information."""
+    return value is not None and value != "unknown"
+
+
+def label_precedence(source: str | None, value: Any) -> int:
+    """Rank a stored label; rules and classifier only own known values."""
+    if source == "user":
+        return LABEL_SOURCE_PRECEDENCE["user"]
+    if not label_is_known(value):
+        return 0
+    return LABEL_SOURCE_PRECEDENCE.get(source or "", 0)
+
+
+def rule_label_sources(values: Mapping[str, Any]) -> dict[str, str]:
+    """Sources for the labels a scraper's rules just set on a new job."""
+    return {
+        field: "rules" for field in LABEL_FIELDS if label_is_known(values.get(field))
+    }
+
+
+def apply_label_write(
+    current_sources: Mapping[str, str] | None,
+    current_values: Mapping[str, Any],
+    new_values: Mapping[str, Any],
+    source: str,
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Apply one writer's labels, replacing only lower-precedence values.
+
+    Returns the values to write and the updated source map.
+    """
+    sources = dict(current_sources or {})
+    writes: dict[str, Any] = {}
+    writer_rank = LABEL_SOURCE_PRECEDENCE[source]
+    for field in LABEL_FIELDS:
+        if field not in new_values:
+            continue
+        value = new_values[field]
+        if field == "seniority":
+            value = value or None
+        elif not value:
+            value = "unknown"
+        if source != "user" and label_precedence(
+            sources.get(field), current_values.get(field)
+        ) >= writer_rank:
+            continue
+        writes[field] = value
+        if source == "user" or label_is_known(value):
+            sources[field] = source
+        else:
+            sources.pop(field, None)
+    return writes, sources
 
 
 class JobPosting(Base):
@@ -54,6 +118,9 @@ class JobPosting(Base):
     match_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     match_reasons: Mapped[list | None] = mapped_column(JSON, nullable=True)
     red_flags: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Label provenance (label -> user | rules | classifier) and classifier run time
+    label_sources: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    classified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Ghost job detection fields (Tier 1)
     ghost_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ghost_verdict: Mapped[str | None] = mapped_column(String(16), nullable=True)
