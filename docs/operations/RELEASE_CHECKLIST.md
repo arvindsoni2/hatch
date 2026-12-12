@@ -36,8 +36,8 @@ This section records preparation for `v0.30.0`. It is intentionally unticked unt
 - [x] `python -m pytest -q --no-cov scripts/tests` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] `make audit-scripts` passes. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 - [x] Blocking Python, frontend, and template audits pass with the allowlist. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
-- [ ] CodeQL state reviewed; no unreviewed Critical or High finding. Alert state was not read; not covered by step d. Only the CodeQL check runs were checked.
-- [ ] Dependabot alerts and open PRs reviewed. Alert and open-PR state were not read; not covered by step d.
+- [x] CodeQL state reviewed; no unreviewed Critical or High finding. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
+- [x] Dependabot alerts and open PRs reviewed. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md#publication).
 - [x] No release-blocking secret or generated artifact is tracked. — 2026-12-11, [R2 evidence](../implementation-reports/release-0.30.0/R2-evidence.md).
 
 ### Backend and frontend verification
