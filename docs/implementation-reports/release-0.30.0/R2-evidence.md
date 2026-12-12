@@ -6,7 +6,7 @@ No product code, dependency, version, tag, release, push, or merge change in R2a
 
 ## Result
 
-All required checks passed. CI and CodeQL completed successfully for `fc5634c`. GitHub authentication was invalid (HTTP 401), so open Dependabot and CodeQL alert state could not be read; open PRs were read through the unauthenticated REST endpoint. At the time of R2a, no tag `v0.30.0` and no `v0.30.0` release existed; see Publication.
+All required checks passed. CI and CodeQL completed successfully for `fc5634c`. GitHub authentication was invalid (HTTP 401) during R2a, so open Dependabot and CodeQL alert state could not be read then; see Publication for the 2026-12-11 alert read. Open PRs were read through the unauthenticated REST endpoint. At the time of R2a, no tag `v0.30.0` and no `v0.30.0` release existed.
 
 | Area | Result |
 |---|---|
@@ -18,7 +18,7 @@ All required checks passed. CI and CodeQL completed successfully for `fc5634c`. 
 | Backend and frontend images, DOCX render, Compose config | pass |
 | GitHub CI / CodeQL for `fc5634c` | pass |
 | GitHub open PRs | 1 open PR (#167) |
-| GitHub Dependabot / CodeQL alerts | skipped: HTTP 401 |
+| GitHub Dependabot / CodeQL alerts | R2a skipped: HTTP 401; read on 2026-12-11 (see Publication) |
 
 ## Environment
 
@@ -401,7 +401,7 @@ $ ss -ltnp | grep -E ':(3000|8000|8080|8081|8082|8090)\b'
 
 ## Skips and caveats
 
-- GitHub authentication is invalid. Open Dependabot alerts and open CodeQL alerts were not read; CI and CodeQL check runs for the public commit were read unauthenticated.
+- GitHub alert state: see Publication. At R2a, authentication was invalid, so open Dependabot and CodeQL alerts were not read; CI and CodeQL check runs were read unauthenticated.
 - Open PR list uses the REST endpoint because `gh pr list` requires GraphQL authentication.
 - `torch` from the CPU wheel index is not auditable by pip-audit on the local-ai, perception and full profiles; the CI job has the same limitation.
 - The first image builds used the buildx `docker-container` driver without `--load`; they were rebuilt with `--load` before running the DOCX check.
@@ -447,6 +447,8 @@ frontend                         completed  success
 windows-installer                completed  success
 ```
 
+Alert state read by the reviewer on 2026-12-11 with gh: 0 open CodeQL alerts (29 fixed, 15 dismissed); 0 open Dependabot alerts; the only open PR was #170 (this evidence PR). Dependabot #164 was closed by the owner.
+
 At `d106884`, README says `Current release: 0.30.0`, `SECURITY.md` says `0.30.x` is the supported line, and `CHANGELOG.md` and the release notes both carry `2026-12-11`. README and `SECURITY.md` are unchanged since the R2a check at `fc5634c`; `CHANGELOG.md` and the release notes changed only in the R2a wording fix recorded above.
 
 The tag-install commands in the notes use `v0.30.0`:
@@ -477,8 +479,6 @@ Low note: the first health probe returned `curl: (56) Recv failure` before the f
 Still unticked, with a one-line reason in the checklist:
 
 - Release-note claim tracing.
-- CodeQL alert state review.
-- Dependabot alert and open-PR review.
 - Every documented Compose combination.
 - Pre-upgrade backup command.
 - `hatch update` major-version guard.
