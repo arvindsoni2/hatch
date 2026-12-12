@@ -1,0 +1,242 @@
+[
+  {
+    "id": "strong-01",
+    "expected_shortlist": true,
+    "scenario": "Full toolset, stored and advertised daily rate in range, remote match",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic Cloud Architect role requiring AWS, Python, Terraform, Kubernetes and 5+ years experience. Remote UK contract paying GBP 600 per day.",
+      "location": "London remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {"skill_match": 0.9, "experience_match": 0.9}
+  },
+  {
+    "id": "strong-02",
+    "expected_shortlist": true,
+    "scenario": "Full toolset, rate only in stored fields, remote match",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic Cloud Architect role requiring AWS, Python, Terraform, Kubernetes and 5+ years experience. Remote UK contract.",
+      "location": "London remote",
+      "rate_text": "GBP 650/day",
+      "rate_min": 650.0,
+      "rate_max": 650.0
+    },
+    "model": {"skill_match": 0.9, "experience_match": 0.9}
+  },
+  {
+    "id": "strong-03",
+    "expected_shortlist": true,
+    "scenario": "Full toolset, stored daily rate within tolerance, remote match",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic Cloud Architect role requiring AWS, Python, Terraform, Kubernetes and 5+ years experience. Remote UK contract paying GBP 900 per day.",
+      "location": "London remote",
+      "rate_text": "GBP 900/day",
+      "rate_min": 900.0,
+      "rate_max": 900.0
+    },
+    "model": {"skill_match": 0.9, "experience_match": 0.9}
+  },
+  {
+    "id": "borderline-01",
+    "expected_shortlist": false,
+    "scenario": "Only one primary skill, pay undisclosed, remote match",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic specialist programme uses AWS. Applicants also need an unfamiliar proprietary package. Compensation undisclosed; remote UK work.",
+      "location": "London remote",
+      "rate_text": null,
+      "rate_min": null,
+      "rate_max": null
+    },
+    "model": {"skill_match": 0.5, "experience_match": 0.8}
+  },
+  {
+    "id": "poor-01",
+    "expected_shortlist": false,
+    "scenario": "Unrelated junior role in another country",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Junior Nursery Assistant",
+      "description": "Synthetic Nursery Assistant vacancy. Entry-level practical duties at our Santiago workplace. Onsite attendance required. Pay undisclosed.",
+      "location": "Santiago, Chile",
+      "rate_text": null,
+      "rate_min": null,
+      "rate_max": null
+    },
+    "model": {"skill_match": 0.0, "experience_match": 0.1}
+  },
+  {
+    "id": "poor-02",
+    "expected_shortlist": false,
+    "scenario": "Unrelated senior role, rate and location match but skills do not",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Pastry Chef",
+      "description": "Synthetic luxury hotel seeks a Head Pastry Chef. Patisserie, chocolate work and fine dining essential. London remote.",
+      "location": "London remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {"skill_match": 0.0, "experience_match": 0.5}
+  },
+  {
+    "id": "annual-01",
+    "expected_shortlist": true,
+    "scenario": "Annual salary in range for an annual profile",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 70000, "max_rate": 90000, "currency": "GBP", "rate_type": "annual"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic Cloud Architect role requiring AWS, Python, Terraform, Kubernetes and 5+ years experience. Salary GBP 75,000 per annum. Remote UK.",
+      "location": "London remote",
+      "rate_text": "GBP 75,000 per annum",
+      "rate_min": 75000.0,
+      "rate_max": 75000.0
+    },
+    "model": {"skill_match": 0.9, "experience_match": 0.9}
+  },
+  {
+    "id": "onsite-01",
+    "expected_shortlist": true,
+    "scenario": "Onsite preference matched by city",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "onsite"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic Cloud Architect role requiring AWS, Python, Terraform, Kubernetes and 5+ years experience. London office attendance. Paying GBP 600 per day.",
+      "location": "London, UK",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {"skill_match": 0.9, "experience_match": 0.9}
+  },
+  {
+    "id": "remote-mismatch-01",
+    "expected_shortlist": false,
+    "scenario": "Remote preference, hybrid advert, partial toolset",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic Cloud Architect role requiring AWS, Python and 5+ years experience. London hybrid attendance. Paying GBP 600 per day.",
+      "location": "London, UK",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {"skill_match": 0.6, "experience_match": 0.8}
+  },
+  {
+    "id": "no-rate-01",
+    "expected_shortlist": true,
+    "scenario": "Full toolset with no rate anywhere, remote match",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic Cloud Architect role requiring AWS, Python, Terraform, Kubernetes and 5+ years experience. Remote UK contract.",
+      "location": "London remote",
+      "rate_text": null,
+      "rate_min": null,
+      "rate_max": null
+    },
+    "model": {"skill_match": 0.9, "experience_match": 0.9}
+  }
+]

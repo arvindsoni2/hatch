@@ -10,6 +10,7 @@ positives (e.g. "PM" matching "programme manager").
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -235,12 +236,15 @@ def _extract_rates(jd_lower: str) -> list[float]:
     return found
 
 
-def _rate_match(jd_lower: str, profile: Any) -> float:
+def rate_match(
+    jd_lower: str, profile: Any, rates: list[float] | None = None
+) -> float:
     comp = profile.compensation
     if comp.min_rate == 0 and comp.max_rate == 0:
         return 0.7  # no target set — neutral
 
-    rates = _extract_rates(jd_lower)
+    if rates is None:
+        rates = _extract_rates(jd_lower)
     if not rates:
         return 0.6  # rate not stated — neutral, don't penalise
 
@@ -266,7 +270,7 @@ def _rate_match(jd_lower: str, profile: Any) -> float:
     return 0.5  # rates found but none matched profile type/range
 
 
-def _location_match(jd_lower: str, profile: Any) -> float:
+def location_match(jd_lower: str, profile: Any) -> float:
     locations = profile.search.locations
     if not locations:
         return 0.7
@@ -311,6 +315,35 @@ def _location_match(jd_lower: str, profile: Any) -> float:
     return best if best > 0 else 0.3
 
 
+# Backwards-compatible private names used by semantic_scorer and older callers.
+_rate_match = rate_match
+_location_match = location_match
+
+
+def rule_rate_location(job: Any, profile: Any) -> tuple[float, float]:
+    """Rate and location from rules for every scoring path (DL4).
+
+    Stored ``rate_min``/``rate_max`` win over text extraction; when neither is
+    stored the advertised text is used exactly as the local scorer always has.
+    """
+    jd_lower = _normalise(
+        (getattr(job, "description", None) or "")
+        + " "
+        + (getattr(job, "location", None) or "")
+    )
+    stored = [
+        float(value)
+        for value in (getattr(job, "rate_min", None), getattr(job, "rate_max", None))
+        if isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    ]
+    return (
+        rate_match(jd_lower, profile, rates=stored or None),
+        location_match(jd_lower, profile),
+    )
+
+
 # ── Public API ────────────────────────────────────────────────────────
 
 
@@ -327,8 +360,8 @@ def score_locally(job: Any, profile: Any) -> LocalScoreResult:
 
     skill_score, matched, missed = _skill_match(jd_lower, profile)
     exp_score = _experience_match(jd_lower, profile, job_title=job_title)
-    rate_score = _rate_match(jd_lower, profile)
-    loc_score = _location_match(jd_lower, profile)
+    rate_score = rate_match(jd_lower, profile)
+    loc_score = location_match(jd_lower, profile)
 
     weights = profile.scoring.weights
     overall = (

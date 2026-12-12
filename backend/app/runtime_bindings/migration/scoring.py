@@ -10,7 +10,7 @@ from typing import Any
 
 
 from app.agents.tools import llm_factory, profile_loader
-from app.agents.tools.local_scorer import score_locally
+from app.agents.tools.local_scorer import rule_rate_location, score_locally
 from app.agents.tools.scoring_contract import ScoringPrompts
 from app.models.job import JobPosting
 from app.runtime.context import ContextItem, ContextRegistry, ContextResolver
@@ -61,6 +61,28 @@ def score_output(score: Any) -> JobScoreOutput:
         score_gaps=tuple(getattr(score, "score_gaps", ()) or ()),
         scoring_method=getattr(score, "scoring_method", "llm"),
     )
+
+
+def validate_job_score(subject: Any, weights: Any) -> EvaluationFinding:
+    """Schema plus the deterministic weighted-sum invariant for one score."""
+    JobScoreOutput.model_validate(subject)
+    total = round(
+        sum(
+            getattr(subject, key) * getattr(weights, key)
+            for key in (
+                "skill_match",
+                "experience_match",
+                "rate_match",
+                "location_match",
+            )
+        ),
+        4,
+    )
+    if abs(total - subject.overall_score) > 0.001:
+        return EvaluationFinding.failed(
+            "job_score_normalization_failed", terminal=True
+        )
+    return EvaluationFinding.passed("job_score_valid")
 
 
 @dataclass
@@ -549,6 +571,7 @@ class RuntimeScoringOperation:
                 else prompts._build_scoring_prompt(job, profile)
             )
             score = await generate("configured-primary", prompt, _ScoreResult)
+            rule_rate, rule_location = rule_rate_location(job, profile)
             output = score_output(
                 _normalise_score_result(
                     score,
@@ -557,28 +580,13 @@ class RuntimeScoringOperation:
                     if method == "hybrid"
                     else prompts._profile_evidence_text(profile),
                     job_text=prompts._job_evidence_text(job),
+                    rate_match=rule_rate,
+                    location_match=rule_location,
                 )
             )
 
         def validate(subject):
-            JobScoreOutput.model_validate(subject)
-            total = round(
-                sum(
-                    getattr(subject, key) * getattr(profile.scoring.weights, key)
-                    for key in (
-                        "skill_match",
-                        "experience_match",
-                        "rate_match",
-                        "location_match",
-                    )
-                ),
-                4,
-            )
-            if abs(total - subject.overall_score) > 0.001:
-                return EvaluationFinding.failed(
-                    "job_score_normalization_failed", terminal=True
-                )
-            return EvaluationFinding.passed("job_score_valid")
+            return validate_job_score(subject, profile.scoring.weights)
 
         evaluation = await EvaluationService(
             deterministic_validators=(validate,)
