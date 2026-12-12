@@ -35,12 +35,14 @@ def label_is_known(value: Any) -> bool:
 
 
 def label_precedence(source: str | None, value: Any) -> int:
-    """Rank a stored label; rules and classifier only own known values."""
+    """Rank a stored label; a known value with no source ranks as rules."""
     if source == "user":
         return LABEL_SOURCE_PRECEDENCE["user"]
     if not label_is_known(value):
         return 0
-    return LABEL_SOURCE_PRECEDENCE.get(source or "", 0)
+    return LABEL_SOURCE_PRECEDENCE.get(
+        source or "", LABEL_SOURCE_PRECEDENCE["rules"]
+    )
 
 
 def rule_label_sources(values: Mapping[str, Any]) -> dict[str, str]:
@@ -71,8 +73,15 @@ def apply_label_write(
             value = value or None
         elif not value:
             value = "unknown"
+        current_value = current_values.get(field)
+        if (
+            source != "user"
+            and not label_is_known(value)
+            and label_is_known(current_value)
+        ):
+            continue
         if source != "user" and label_precedence(
-            sources.get(field), current_values.get(field)
+            sources.get(field), current_value
         ) >= writer_rank:
             continue
         writes[field] = value

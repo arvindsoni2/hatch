@@ -312,6 +312,80 @@ async def test_classifier_does_not_overwrite_explicit_rule_label(db_session):
 
 
 @pytest.mark.asyncio
+async def test_classifier_keeps_known_label_with_unknown_source(db_session):
+    """A legacy known label with no recorded source ranks as rules and is kept."""
+    job = await _add_orm_job(
+        db_session,
+        ir35_status="outside",
+        label_sources=None,
+        description="Inside IR35 AWS architect role.",
+    )
+    response = json.dumps(
+        [{**SAMPLE_CLASSIFICATION, "id": job.id, "ir35_status": "inside"}]
+    )
+
+    with patch(
+        "app.services.job_classifier.get_triage_model",
+        return_value=make_mock_model(response),
+    ):
+        count = await JobClassifier().run_pending(db_session)
+
+    assert count == 1
+    await db_session.refresh(job)
+    assert job.ir35_status == "outside"
+    assert job.classified_at is not None
+
+
+@pytest.mark.asyncio
+async def test_classifier_never_replaces_known_label_with_unknown(db_session):
+    """A known classifier label is not replaced by an unknown classifier value."""
+    job = await _add_orm_job(
+        db_session,
+        ir35_status="outside",
+        label_sources={"ir35_status": "classifier"},
+    )
+    response = json.dumps(
+        [{**SAMPLE_CLASSIFICATION, "id": job.id, "ir35_status": "unknown"}]
+    )
+
+    with patch(
+        "app.services.job_classifier.get_triage_model",
+        return_value=make_mock_model(response),
+    ):
+        count = await JobClassifier().run_pending(db_session)
+
+    assert count == 1
+    await db_session.refresh(job)
+    assert job.ir35_status == "outside"
+    assert job.label_sources["ir35_status"] == "classifier"
+
+
+@pytest.mark.asyncio
+async def test_classifier_fills_unknown_label_on_legacy_row(db_session):
+    """A legacy row with an unknown label is filled and sourced to the classifier."""
+    job = await _add_orm_job(
+        db_session,
+        working_pattern="unknown",
+        label_sources=None,
+        description="Remote AWS architect role.",
+    )
+    response = json.dumps(
+        [{**SAMPLE_CLASSIFICATION, "id": job.id, "working_pattern": "remote"}]
+    )
+
+    with patch(
+        "app.services.job_classifier.get_triage_model",
+        return_value=make_mock_model(response),
+    ):
+        count = await JobClassifier().run_pending(db_session)
+
+    assert count == 1
+    await db_session.refresh(job)
+    assert job.working_pattern == "remote"
+    assert job.label_sources["working_pattern"] == "classifier"
+
+
+@pytest.mark.asyncio
 async def test_classifier_fills_unknown_label_and_records_source(db_session):
     """An unknown label is filled and marked as classifier-written."""
     job = await _add_orm_job(

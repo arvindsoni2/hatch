@@ -47,6 +47,37 @@ Migration: heads before/after, downgrade/upgrade result:
 - On a disposable SQLite database seeded with synthetic rows: upgrade added both nullable columns, `classified_at` was backfilled from `updated_at`, and the two classifier-written `match_score` values (no `job_scores` row) were cleared. **Backfill count on the synthetic seed: 2.** A score with a `job_scores` row and a row with no score were left unchanged.
 - Downgrade to `6e209652647a` dropped both columns; a second upgrade re-added them and cleared nothing (count 0).
 
+Review fix — 12 December 2026:
+
+Finding (High): a pre-L1-A row (`label_sources` NULL, `classified_at` NULL after the migration) with `ir35_status="outside"` ended as `ir35_status="unknown"` after one `JobClassifier.run_pending`. `label_precedence` returned 0 for a known value with no recorded source, so the classifier replaced it even with `unknown`. Before L1-A these scored jobs were never re-classified.
+
+RED: the three new classifier tests, with the precedence fix absent:
+
+```text
+$ cd backend && python -m pytest -q --no-cov \
+    tests/test_services/test_job_classifier.py::test_classifier_keeps_known_label_with_unknown_source \
+    tests/test_services/test_job_classifier.py::test_classifier_never_replaces_known_label_with_unknown \
+    tests/test_services/test_job_classifier.py::test_classifier_fills_unknown_label_on_legacy_row
+1 failed, 2 passed
+FAILED tests/test_services/test_job_classifier.py::test_classifier_keeps_known_label_with_unknown_source
+  assert 'inside' == 'outside'
+```
+
+GREEN after the fix:
+
+```text
+$ cd backend && python -m pytest -q --no-cov <the same three tests>
+3 passed
+$ cd backend && python -m pytest -q --no-cov <the four focused L1-A files>
+49 passed
+$ cd backend && python -m pytest -q --no-cov tests/runtime
+482 passed, 1 skipped
+```
+
+Fix: `models/job.py` only. A known value with no recorded source ranks as `rules`; a non-user writer skips a field when its new value is unknown/empty and the current value is known. No other behaviour change.
+
+After upgrade, the classifier makes one pass over existing active jobs and only fills unknown labels; known labels with no recorded source are kept.
+
 Checks:
 
 - `ruff check` on the changed Python files → `All checks passed!`
@@ -57,7 +88,7 @@ Checks:
 Not run / known limits:
 
 - `JobPostingUpdate` still exposes only `ir35_status` among the four labels (pre-existing API surface); the repository marks any of the four `user` if a future update field is added.
-- Rows created before this change have no `label_sources`; their provenance is unknown, so the first classifier run may replace a legacy rule-derived label once. The migration intentionally does not guess sources because a legacy PATCH edit cannot be told apart from a rule value.
+- Rows created before this change have no `label_sources`; a known value now ranks as `rules`, so the first classifier pass keeps it and only fills unknown or empty labels. The migration intentionally does not guess sources because a legacy PATCH edit cannot be told apart from a rule value.
 - `JobClassifier.run_pending` keeps its name because `scrapers/scheduler.py` (outside §10's file list) calls it; selection was moved into the explicitly named repository method, and the docstring states the selection.
 - No scraper file was changed: `JobRepository.create` is the only create path and records the rules source for known labels.
 
