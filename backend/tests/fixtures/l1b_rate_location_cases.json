@@ -238,5 +238,29 @@
       "rate_max": null
     },
     "model": {"skill_match": 0.9, "experience_match": 0.9}
+  },
+  {
+    "id": "stored-overrides-text-01",
+    "expected_shortlist": true,
+    "scenario": "Partial toolset; advert text says an over-budget daily rate but the stored rate is in range",
+    "profile": {
+      "candidate": {"title": "Senior Cloud Architect", "years_experience": 12},
+      "skills": {"primary": ["AWS", "Python"], "secondary": ["Terraform", "Kubernetes"]},
+      "search": {
+        "target_roles": ["Cloud Architect"],
+        "locations": [{"city": "London", "country": "UK", "remote_preference": "remote"}]
+      },
+      "compensation": {"min_rate": 500, "max_rate": 750, "currency": "GBP", "rate_type": "daily"},
+      "scoring": {"method": "local", "shortlist_threshold": 0.75}
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Synthetic specialist programme uses AWS and Terraform and 5+ years experience. Remote UK contract paying GBP 2000 per day.",
+      "location": "London remote",
+      "rate_text": "GBP 2000/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {"skill_match": 0.5, "experience_match": 0.9}
   }
 ]

@@ -315,11 +315,6 @@ def location_match(jd_lower: str, profile: Any) -> float:
     return best if best > 0 else 0.3
 
 
-# Backwards-compatible private names used by semantic_scorer and older callers.
-_rate_match = rate_match
-_location_match = location_match
-
-
 def rule_rate_location(job: Any, profile: Any) -> tuple[float, float]:
     """Rate and location from rules for every scoring path (DL4).
 
@@ -360,8 +355,7 @@ def score_locally(job: Any, profile: Any) -> LocalScoreResult:
 
     skill_score, matched, missed = _skill_match(jd_lower, profile)
     exp_score = _experience_match(jd_lower, profile, job_title=job_title)
-    rate_score = rate_match(jd_lower, profile)
-    loc_score = location_match(jd_lower, profile)
+    rate_score, loc_score = rule_rate_location(job, profile)
 
     weights = profile.scoring.weights
     overall = (

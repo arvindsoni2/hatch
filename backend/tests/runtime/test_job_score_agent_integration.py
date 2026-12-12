@@ -65,7 +65,7 @@ async def test_agent_modes_persist_one_score_and_real_runtime_lineage(
         scores = list(await session.scalars(select(JobScore)))
         assert len(scores) == 1
         assert scores[0].job_id == posting.id
-        assert scores[0].overall_score == 0.89
+        assert scores[0].overall_score == 0.95
         runs = list(await session.scalars(select(WorkflowRunRecord)))
         shadows = list(await session.scalars(select(ShadowComparisonRecord)))
         assert len(runs) == (0 if mode == "legacy" else 1)
@@ -182,7 +182,7 @@ async def test_new_provider_failure_uses_runtime_local_fallback_with_lineage(
     async with factory.session_factory() as session:
         scores = list(await session.scalars(select(JobScore)))
         assert len(scores) == 1
-        assert scores[0].overall_score == (0.915 if mode is RuntimeMode.SHADOW else 0.89)
+        assert scores[0].overall_score == (0.915 if mode is RuntimeMode.SHADOW else 0.95)
         records = list(await session.scalars(select(ExecutionRecord)))
         assert len(records) == 2
         primary = next(r for r in records if r.execution_role == "primary")
@@ -436,7 +436,7 @@ async def test_new_exception_never_bypasses_runtime_fence_and_restart_projects_o
     if timing != "after_commit":
         assert (
             await replacement.resume(run.id, projection=project)
-        ).output.overall_score == 0.89
+        ).output.overall_score == 0.95
     with pytest.raises(JobScoreClaimLost, match="claim_unavailable"):
         await replacement.resume(run.id, projection=project)
     async with factory.session_factory() as session:
@@ -447,7 +447,7 @@ async def test_new_exception_never_bypasses_runtime_fence_and_restart_projects_o
             )
         )
         assert len(scores) == len(scored_events) == 1
-        assert scores[0].overall_score == 0.89
+        assert scores[0].overall_score == 0.95
         if original_score_id:
             assert scores[0].id == original_score_id
         assert (await session.get(TaskAttemptRecord, attempt.id)).status == "succeeded"

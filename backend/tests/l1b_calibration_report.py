@@ -1,8 +1,9 @@
 """Print shortlist counts for the L1-B synthetic calibration set.
 
-Works on the pre-change and post-change trees: when the normaliser accepts
-rule rate/location overrides it is run the new way, otherwise the model's
-values are used, matching the code being measured.
+Works on every measured tree: when the normaliser accepts rule rate/location
+overrides the LLM assembly is run the new way, otherwise the model's values are
+used. Local and semantic scoring come from the tree's own code, so this script
+shows the stored-first fix as well as the prompt fix.
 
 Run from backend/: python tests/l1b_calibration_report.py
 """
@@ -12,7 +13,9 @@ from __future__ import annotations
 import inspect
 import json
 from pathlib import Path
+from unittest.mock import patch
 
+from app.agents.tools import semantic_scorer
 from app.agents.tools.local_scorer import score_locally
 from app.agents.tools.scoring_contract import _ScoreResult, _normalise_score_result
 from app.models.job import JobPosting
@@ -22,10 +25,13 @@ CASES = json.loads(
     (Path(__file__).parent / "fixtures" / "l1b_rate_location_cases.json").read_text()
 )
 
+# Deterministic stand-in for the sentence-transformer in the semantic path.
+SEMANTIC_COSINE = 0.7
 
-def _job(data: dict) -> JobPosting:
+
+def _job(data: dict, case_id: str) -> JobPosting:
     return JobPosting(
-        id=f"synthetic-{data['title']}-{data['location']}",
+        id=f"synthetic-{case_id}",
         title=data["title"],
         company="Synthetic Industries",
         description=data["description"],
@@ -34,7 +40,7 @@ def _job(data: dict) -> JobPosting:
         rate_min=data["rate_min"],
         rate_max=data["rate_max"],
         currency="GBP",
-        url=f"https://example.invalid/{abs(hash((data['title'], data['location'])))}",
+        url=f"https://example.invalid/{case_id}",
         source="synthetic",
     )
 
@@ -50,37 +56,37 @@ def _model_score(model: dict) -> _ScoreResult:
     )
 
 
-def _rule_values(job: JobPosting, profile: Profile) -> tuple[float, float]:
-    from app.agents.tools.local_scorer import _location_match, _normalise, _rate_match
-
-    jd_lower = _normalise((job.description or "") + " " + (job.location or ""))
-    stored = [
-        float(value)
-        for value in (job.rate_min, job.rate_max)
-        if isinstance(value, (int, float)) and not isinstance(value, bool)
-    ]
-    rate = (
-        _rate_match(jd_lower, profile, rates=stored)
-        if stored and "rates" in inspect.signature(_rate_match).parameters
-        else _rate_match(jd_lower, profile)
-    )
-    return rate, _location_match(jd_lower, profile)
+def _semantic(job: JobPosting, profile: Profile):
+    with (
+        patch.object(semantic_scorer, "embed", return_value=[1.0, 0.0]),
+        patch("app.agents.tools.embedder.cosine", return_value=SEMANTIC_COSINE),
+    ):
+        return semantic_scorer.score_semantic(job, profile, "Synthetic candidate")
 
 
 def main() -> None:
     supports_rules = "rate_match" in inspect.signature(_normalise_score_result).parameters
-    local_count = llm_count = 0
+    local_count = semantic_count = llm_count = 0
     rows = []
     for case in CASES:
         profile = Profile.model_validate(case["profile"])
-        job = _job(case["job"])
+        job = _job(case["job"], case["id"])
+        threshold = profile.scoring.shortlist_threshold
+
         local = score_locally(job, profile)
-        local_short = local.overall_score >= profile.scoring.shortlist_threshold
+        local_short = local.overall_score >= threshold
         local_count += local_short
+
+        semantic = _semantic(job, profile)
+        semantic_short = semantic.overall_score >= threshold
+        semantic_count += semantic_short
+
         score = _model_score(case["model"])
         kwargs = {}
         if supports_rules:
-            rate, location = _rule_values(job, profile)
+            from app.agents.tools.local_scorer import rule_rate_location
+
+            rate, location = rule_rate_location(job, profile)
             kwargs = {"rate_match": rate, "location_match": location}
         llm = _normalise_score_result(
             score,
@@ -89,14 +95,17 @@ def main() -> None:
             job_text="Synthetic advert",
             **kwargs,
         )
-        llm_short = llm.overall_score >= profile.scoring.shortlist_threshold
+        llm_short = llm.overall_score >= threshold
         llm_count += llm_short
+
         rows.append(
             {
                 "id": case["id"],
                 "expected": case["expected_shortlist"],
                 "local": round(local.overall_score, 3),
                 "local_shortlist": local_short,
+                "semantic": round(semantic.overall_score, 3),
+                "semantic_shortlist": semantic_short,
                 "llm": round(llm.overall_score, 3),
                 "llm_shortlist": llm_short,
             }
@@ -108,6 +117,7 @@ def main() -> None:
                 "cases": len(CASES),
                 "expected_shortlisted": sum(c["expected_shortlist"] for c in CASES),
                 "local_shortlisted": local_count,
+                "semantic_shortlisted": semantic_count,
                 "llm_shortlisted": llm_count,
                 "rows": rows,
             },

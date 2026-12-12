@@ -62,7 +62,13 @@ def score_semantic(job: Any, profile: Any, resume_text: str) -> SemanticScoreRes
     Returns:
         SemanticScoreResult with scores and deferred flag.
     """
-    from .local_scorer import score_locally, _rate_match, _location_match, _experience_match, _normalise, _skill_match
+    from .local_scorer import (
+        score_locally,
+        rule_rate_location,
+        _experience_match,
+        _normalise,
+        _skill_match,
+    )
 
     description = getattr(job, "description", None) or ""
     needs_enrichment = getattr(job, "needs_enrichment", False)
@@ -111,8 +117,7 @@ def score_semantic(job: Any, profile: Any, resume_text: str) -> SemanticScoreRes
     jd_lower = _normalise(description + " " + (job.location or ""))
     job_title = job.title or ""
 
-    rate_score = _rate_match(jd_lower, profile)
-    loc_score = _location_match(jd_lower, profile)
+    rate_score, loc_score = rule_rate_location(job, profile)
     exp_score = _experience_match(jd_lower, profile, job_title=job_title)
     _, kw_matches, kw_misses = _skill_match(jd_lower, profile)
 

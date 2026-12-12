@@ -95,43 +95,66 @@ def _model_score(**overrides) -> _ScoreResult:
 
 
 def test_rate_and_location_rules_identical_across_paths():
-    job = _job(
-        location="London remote",
-        description=(
-            "Requires AWS, Python, Terraform, Kubernetes and 5+ years experience. "
-            "Remote UK contract paying GBP 600 per day."
-        ),
-        rate_text="GBP 600/day",
-        rate_min=600.0,
-        rate_max=600.0,
-    )
     profile = _profile()
 
-    from app.agents.tools.local_scorer import rule_rate_location
+    from app.agents.tools.local_scorer import rate_match, rule_rate_location
 
-    rule_rate, rule_location = rule_rate_location(job, profile)
-    local = score_locally(job, profile)
-    assert local.rate_match == rule_rate
-    assert local.location_match == rule_location
+    cases = [
+        # Stored rate equals the advertised rate.
+        _job(
+            location="London remote",
+            description=(
+                "Requires AWS, Python, Terraform, Kubernetes and 5+ years experience. "
+                "Remote UK contract paying GBP 600 per day."
+            ),
+            rate_text="GBP 600/day",
+            rate_min=600.0,
+            rate_max=600.0,
+        ),
+        # Stored rate disagrees with the advertised text: stored wins everywhere.
+        _job(
+            location="Santiago, Chile",
+            description=(
+                "Requires AWS, Python, Terraform, Kubernetes and 5+ years experience. "
+                "Onsite attendance only. Paying GBP 400 per day."
+            ),
+            rate_text="GBP 400/day",
+            rate_min=900.0,
+            rate_max=900.0,
+        ),
+    ]
 
-    with (
-        patch.object(semantic_scorer, "embed", return_value=[1.0, 0.0]),
-        patch("app.agents.tools.embedder.cosine", return_value=0.82),
-    ):
-        semantic = semantic_scorer.score_semantic(job, profile, "Synthetic candidate")
-    assert semantic.rate_match == rule_rate
-    assert semantic.location_match == rule_location
+    for job in cases:
+        rule_rate, rule_location = rule_rate_location(job, profile)
+        local = score_locally(job, profile)
+        assert local.rate_match == rule_rate
+        assert local.location_match == rule_location
 
-    normalized = _normalise_score_result(
-        _model_score(),
-        profile.scoring.weights,
-        candidate_text="Synthetic candidate",
-        job_text="Synthetic advert",
-        rate_match=rule_rate,
-        location_match=rule_location,
-    )
-    assert normalized.rate_match == rule_rate
-    assert normalized.location_match == rule_location
+        with (
+            patch.object(semantic_scorer, "embed", return_value=[1.0, 0.0]),
+            patch("app.agents.tools.embedder.cosine", return_value=0.82),
+        ):
+            semantic = semantic_scorer.score_semantic(
+                job, profile, "Synthetic candidate"
+            )
+        assert semantic.rate_match == rule_rate
+        assert semantic.location_match == rule_location
+
+        normalized = _normalise_score_result(
+            _model_score(),
+            profile.scoring.weights,
+            candidate_text="Synthetic candidate",
+            job_text="Synthetic advert",
+            rate_match=rule_rate,
+            location_match=rule_location,
+        )
+        assert normalized.rate_match == rule_rate
+        assert normalized.location_match == rule_location
+
+    differing = cases[1]
+    jd_lower = f"{differing.description} {differing.location}".lower()
+    assert rate_match(jd_lower, profile) == 0.7
+    assert rule_rate_location(differing, profile)[0] == 0.9
 
 
 async def test_llm_path_ignores_model_rate_and_location(db_session):
@@ -199,7 +222,15 @@ def test_prompts_do_not_request_rate_or_location():
     assert "experience_match" in judge
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
+GOLDEN_CASES = [
+    case
+    for case in CASES
+    # Stored rate must be absent or identical to the advertised text.
+    if case["id"] not in {"strong-02", "poor-02", "stored-overrides-text-01"}
+]
+
+
+@pytest.mark.parametrize("case", GOLDEN_CASES, ids=lambda case: case["id"])
 def test_local_path_scores_unchanged(case):
     profile = Profile.model_validate(case["profile"])
     data = case["job"]
@@ -219,7 +250,6 @@ def test_local_path_scores_unchanged(case):
 
     golden = {
         "strong-01": (1.0, 0.94, 0.9, 1.0, 0.962),
-        "strong-02": (1.0, 0.94, 0.6, 1.0, 0.902),
         "strong-03": (1.0, 0.94, 0.9, 1.0, 0.962),
         "borderline-01": (0.333, 0.9, 0.6, 1.0, 0.657),
         "poor-01": (0.0, 0.2, 0.6, 0.3, 0.225),
