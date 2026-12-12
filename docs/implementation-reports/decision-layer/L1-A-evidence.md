@@ -2,7 +2,7 @@
 
 Task / spec sections / ACs: L1-A (§10), with §2.2 DL5 and DL6, §12 boundaries and §13 stop conditions. One owner per label: user > rules (non-`unknown`) > classifier; the classifier selects on `classified_at`, records `label_sources` and keeps `match_reasons` / `red_flags`; only the scorer writes `match_score`.
 
-Baseline SHA → head SHA: `8ef88fc19ecc369d829a11474ac6b75ffe48858a` (`origin/main`) → the commit that adds this report on `decision/l1-a-label-provenance`.
+Baseline SHA → head SHA: `8ef88fc19ecc369d829a11474ac6b75ffe48858a` (`origin/main`) → `4d12e418d60161c0bfe4747c4293a8536232e49f` (implementation commit on `decision/l1-a-label-provenance`; the wording of this report is in the follow-up docs commit).
 
 OpenCode version · model ID · effort · switches (with reasons): opencode `2.5.1`; model ID `opencode-go/deepseek-v4.1-flash`; effort not exposed to the agent; no model switch.
 
@@ -51,8 +51,8 @@ Checks:
 
 - `ruff check` on the changed Python files → `All checks passed!`
 - `alembic heads` → `e90adf0b2043 (head)`
-- `python scripts/check_docs.py` → see below.
-- `git diff --check` → see below.
+- `python scripts/check_docs.py` → `Documentation validation passed.` (exit 0).
+- `git diff --check` → no output (exit 0).
 
 Not run / known limits:
 
