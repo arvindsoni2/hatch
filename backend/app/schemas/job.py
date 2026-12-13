@@ -76,6 +76,8 @@ class JobPostingRead(BaseModel):
     match_score: float | None = None
     match_reasons: list[str] | None = None
     red_flags: list[str] | None = None
+    label_sources: dict[str, str] | None = None
+    classified_at: datetime | None = None
     is_active: bool
     sync_status: str
     created_at: datetime

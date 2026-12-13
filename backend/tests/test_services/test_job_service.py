@@ -190,6 +190,15 @@ class TestJobRepository:
         assert fetched.id == created.id
 
     @pytest.mark.asyncio
+    async def test_create_records_rule_label_sources(self, db_session: AsyncSession) -> None:
+        """Rule-derived labels are recorded as rules; unknown values are not labels."""
+        repo = JobRepository(db_session)
+        created = await repo.create(make_job_create())
+
+        assert created.label_sources == {"ir35_status": "rules"}
+        assert created.classified_at is None
+
+    @pytest.mark.asyncio
     async def test_get_by_id(self, db_session: AsyncSession) -> None:
         repo = JobRepository(db_session)
         job = make_job_create()

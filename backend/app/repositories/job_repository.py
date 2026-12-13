@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models.job import JobPosting, ScrapeLog
+from ..models.job import LABEL_FIELDS, JobPosting, ScrapeLog, rule_label_sources
 from ..services.safe_urls import safe_http_url
 from ..models.job_score import JobScore
 from ..models.opportunity_score import OpportunityScore
@@ -44,7 +44,10 @@ class JobRepository:
         """
         if safe_http_url(job.url) is None:
             raise ValueError("job_url_invalid")
-        db_job = JobPosting(**job.model_dump())
+        payload = job.model_dump()
+        # Scrapers are the only create path, so their rule-derived labels are sourced here.
+        payload["label_sources"] = rule_label_sources(payload) or None
+        db_job = JobPosting(**payload)
         self._session.add(db_job)
         await self._session.flush()
         await self._session.refresh(db_job)
@@ -237,8 +240,10 @@ class JobRepository:
             items.append(posting)
         return items, total
 
-    async def get_unclassified(self, limit: int = 100) -> list[JobPosting]:
-        """Fetch jobs where match_score IS NULL for the classifier to process.
+    async def get_jobs_awaiting_classification(
+        self, limit: int = 100
+    ) -> list[JobPosting]:
+        """Fetch active jobs with classified_at IS NULL for the classifier.
 
         Args:
             limit: Maximum number of jobs to return.
@@ -248,8 +253,26 @@ class JobRepository:
         """
         result = await self._session.execute(
             select(JobPosting)
-            .where(JobPosting.match_score.is_(None))
+            .where(JobPosting.classified_at.is_(None))
             .where(JobPosting.is_active.is_(True))
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def get_jobs_awaiting_scoring(self, limit: int = 100) -> list[JobPosting]:
+        """Fetch active jobs with no job_scores row or no match_score.
+
+        Args:
+            limit: Maximum number of jobs to return.
+
+        Returns:
+            List of raw JobPosting ORM objects.
+        """
+        score_exists = select(JobScore.id).where(JobScore.job_id == JobPosting.id).exists()
+        result = await self._session.execute(
+            select(JobPosting)
+            .where(JobPosting.is_active.is_(True))
+            .where(JobPosting.match_score.is_(None) | ~score_exists)
             .limit(limit)
         )
         return list(result.scalars().all())
@@ -384,6 +407,15 @@ class JobRepository:
             return await self.get_by_id(job_id)
         if "url" in update_data and safe_http_url(update_data["url"]) is None:
             raise ValueError("job_url_invalid")
+
+        edited_labels = [field for field in LABEL_FIELDS if field in update_data]
+        if edited_labels:
+            current = await self._session.execute(
+                select(JobPosting.label_sources).where(JobPosting.id == job_id)
+            )
+            sources = dict(current.scalar_one_or_none() or {})
+            sources.update({field: "user" for field in edited_labels})
+            update_data["label_sources"] = sources
 
         update_data["updated_at"] = datetime.utcnow()
         await self._session.execute(
