@@ -153,7 +153,7 @@ async def test_restart_reuses_bound_context_and_persisted_mode_for_one_projectio
         await scorer._write_visible_score(posting.id, output, uow.session, commit=False)
 
     result = await replacement.resume(run.id, projection=project)
-    assert result.output.overall_score == 0.89
+    assert result.output.overall_score == 0.95
     assert (
         await kernel.get_attempt(stale.task_attempt_id)
     ).context_package_id == context_id
@@ -161,7 +161,7 @@ async def test_restart_reuses_bound_context_and_persisted_mode_for_one_projectio
     async with factory.session_factory() as session:
         scores = list(await session.scalars(select(JobScore)))
         assert len(scores) == 1
-        assert scores[0].overall_score == 0.89
+        assert scores[0].overall_score == 0.95
     with pytest.raises(RuntimeError, match="claim_unavailable"):
         await replacement.resume(run.id, projection=project)
 
@@ -274,5 +274,5 @@ async def test_concurrent_real_runtime_projections_collide_without_duplicate_sco
             row.job_id: row.overall_score
             for row in await session.scalars(select(JobScore))
         }
-        assert scores == {posting.id: 0.89, other.id: results[2].output.overall_score}
+        assert scores == {posting.id: 0.95, other.id: results[2].output.overall_score}
         assert scores[other.id] < scores[posting.id]

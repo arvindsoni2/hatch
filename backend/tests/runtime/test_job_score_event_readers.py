@@ -94,7 +94,7 @@ async def test_product_reads_score_reference_without_rewriting_event_payload(
     elif view in {"list", "detail"}:
         result = data["items"][0] if view == "list" else data
         payload = json.loads(result["payload"])
-        assert payload["score"] == 0.8
+        assert payload["score"] == 0.85
         assert payload["scoring_method"] == "llm"
         assert payload["score_ref"] == json.loads(before)["score_ref"]
         content = {

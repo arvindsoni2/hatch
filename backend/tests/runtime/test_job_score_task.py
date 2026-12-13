@@ -87,7 +87,7 @@ async def test_policy_excludes_cloud_and_runtime_uses_only_local_fallback(
         ),
         mode=RuntimeMode.SHADOW,
     )
-    assert result.output.overall_score == 0.89
+    assert result.output.overall_score == 0.95
     async with factory.session_factory() as session:
         records = list(await session.scalars(select(ExecutionRecord)))
         assert len(records) == 2
@@ -134,7 +134,7 @@ async def test_runtime_retains_policy_refusal_and_never_calls_excluded_transport
         ),
         mode=RuntimeMode.SHADOW,
     )
-    assert result.output.overall_score == 0.89
+    assert result.output.overall_score == 0.95
     assert calls == []
     async with factory.session_factory() as session:
         records = list(await session.scalars(select(ExecutionRecord)))

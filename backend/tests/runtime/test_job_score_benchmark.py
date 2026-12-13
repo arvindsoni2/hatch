@@ -57,7 +57,16 @@ async def test_r2_offline_conformance_executes_fifty_labelled_inputs(
             scorer = ScorerAgent(runtime_factory=factory)
             scorer._bus = EventBus()
             async with factory.session_factory() as session:
-                posting = job(**case["job"])
+                # The cases encode their own advertised pay in the text; do not
+                # inject the support helper's default stored rate.
+                posting = job(
+                    **{
+                        "rate_text": None,
+                        "rate_min": None,
+                        "rate_max": None,
+                        **case["job"],
+                    }
+                )
                 session.add(posting)
                 await session.commit()
                 await scorer._bus.emit(

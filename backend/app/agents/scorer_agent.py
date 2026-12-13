@@ -53,7 +53,7 @@ from .tools.llm_factory import (
     estimate_tokens,
     estimate_cost,
 )
-from .tools.local_scorer import score_locally, LocalScoreResult
+from .tools.local_scorer import score_locally, LocalScoreResult, rule_rate_location
 from .tools.profile_loader import load_profile
 from .tools.rate_limiter import get_limiter
 from ..services import resume_store as _resume_store_module
@@ -725,11 +725,14 @@ class ScorerAgent(ScoringPrompts, BaseAgent):
             if "429" in str(exc) or "rate" in str(exc).lower():
                 limiter.record_429()
             raise
+        rule_rate, rule_location = rule_rate_location(job, profile)
         score = _normalise_score_result(
             score,
             profile.scoring.weights,
             candidate_text=resume_text,
             job_text=self._job_evidence_text(job),
+            rate_match=rule_rate,
+            location_match=rule_location,
         )
         score_ms = int((time.monotonic() - t1) * 1000)
         score_tok_in = estimate_tokens(scoring_prompt)
@@ -863,11 +866,14 @@ class ScorerAgent(ScoringPrompts, BaseAgent):
             if "429" in str(exc) or "rate" in str(exc).lower():
                 limiter.record_429()
             raise
+        rule_rate, rule_location = rule_rate_location(job, profile)
         score = _normalise_score_result(
             score,
             profile.scoring.weights,
             candidate_text=self._profile_evidence_text(profile),
             job_text=self._job_evidence_text(job),
+            rate_match=rule_rate,
+            location_match=rule_location,
         )
         score_ms = int((time.monotonic() - t1) * 1000)
         score_tok_in = estimate_tokens(scoring_prompt)

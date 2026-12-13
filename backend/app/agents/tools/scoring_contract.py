@@ -19,8 +19,10 @@ class _TriageResult(BaseModel):
 class _ScoreResult(BaseModel):
     skill_match: float
     experience_match: float
-    rate_match: float
-    location_match: float
+    # Kept optional so older models and cached outputs still parse; ignored
+    # because rate and location come from rules on every scoring path.
+    rate_match: float | None = None
+    location_match: float | None = None
     overall_score: float
     reasoning: str
     keyword_matches: list[str] = []
@@ -36,21 +38,30 @@ def _normalise_score_result(
     *,
     candidate_text: str,
     job_text: str,
+    rate_match: float | None = None,
+    location_match: float | None = None,
 ) -> _ScoreResult:
-    """Clamp model components and derive the total deterministically."""
+    """Clamp model components and derive the total deterministically.
+
+    Rule values, when supplied, replace whatever the model returned for rate
+    and location. The total is always recomputed from the configured weights.
+    """
     def _clamp(value: float) -> float:
         number = float(value)
         return max(0.0, min(1.0, number)) if math.isfinite(number) else 0.0
 
-    values = {
-        field: _clamp(getattr(result, field))
-        for field in (
-            "skill_match",
-            "experience_match",
-            "rate_match",
-            "location_match",
-        )
-    }
+    overrides = {"rate_match": rate_match, "location_match": location_match}
+    values = {}
+    for field in (
+        "skill_match",
+        "experience_match",
+        "rate_match",
+        "location_match",
+    ):
+        source = overrides.get(field)
+        if source is None:
+            source = getattr(result, field)
+        values[field] = _clamp(source) if source is not None else 0.0
     overall = sum(values[field] * float(getattr(weights, field)) for field in values)
     keyword_matches = [
         keyword
@@ -115,8 +126,6 @@ class ScoringPrompts:
             f"{loc.city} ({loc.remote_preference})" for loc in profile.search.locations
         )
 
-        locale_context = self._get_locale_scoring_context(profile)
-
         return (
             f"{prompt_contract_block('job_scoring_detailed')}\n\n"
             f"Score this job for a candidate with the following profile:\n\n"
@@ -131,13 +140,11 @@ class ScoringPrompts:
             f"Location: {job.location or 'N/A'}\nRate: {job.rate_text or 'N/A'}\n"
             f"Legal/contract fields: {getattr(job, 'legal_fields', None) or {'ir35_status': job.ir35_status} if job.ir35_status else {}}\n"
             f"Description:\n{(job.description or '')[:3000]}\n\n"
-            f"Score on four dimensions (0.0–1.0):\n"
+            f"Score on two dimensions (0.0–1.0):\n"
             f"- skill_match (weight {weights.skill_match}): how well skills match?\n"
             f"- experience_match (weight {weights.experience_match}): seniority/domain alignment?\n"
-            f"- rate_match (weight {weights.rate_match}): rate within candidate range?\n"
-            f"- location_match (weight {weights.location_match}): location/remote policy match?\n"
-            f"{locale_context}\n"
-            f"overall_score = weighted sum using the weights above.\n\n"
+            f"overall_score = weighted sum using the weights above; rate and location "
+            f"are applied by rules outside the model.\n\n"
             f"Also return two keyword lists:\n"
             f"- keyword_matches: skills/tools mentioned in the job that the candidate clearly has (max 15)\n"
             f"- keyword_misses: skills/tools required by the job that the candidate lacks (max 10)\n"
@@ -157,7 +164,6 @@ class ScoringPrompts:
         """
         jd_text = (job.description or "")[:3000]
         weights = profile.scoring.weights
-        comp = profile.compensation
 
         return (
             f"{prompt_contract_block('job_scoring_judge')}\n\n"
@@ -170,13 +176,11 @@ class ScoringPrompts:
             f"the role counts as a strong match even if exact keywords differ "
             f"(e.g. 'AI Project Manager' fits 'IT Project Manager'). "
             f"Consider transferable experience, seniority, domain.\n\n"
-            f"Score on four dimensions (0.0–1.0):\n"
+            f"Score on two dimensions (0.0–1.0):\n"
             f"- skill_match (weight {weights.skill_match}): skills and toolset alignment\n"
             f"- experience_match (weight {weights.experience_match}): seniority/domain fit\n"
-            f"- rate_match (weight {weights.rate_match}): rate within "
-            f"{comp.currency} {comp.min_rate}–{comp.max_rate} ({comp.rate_type})\n"
-            f"- location_match (weight {weights.location_match}): location/remote policy\n"
-            f"overall_score = weighted sum.\n\n"
+            f"overall_score = weighted sum; rate and location are applied by rules "
+            f"outside the model.\n\n"
             f"Also return:\n"
             f"- fit_reasoning: one holistic paragraph explaining the overall fit\n"
             f"- strengths: 2-3 specific, concrete strengths this candidate brings\n"
@@ -213,17 +217,3 @@ class ScoringPrompts:
                 *(str(proof.summary) for proof in profile.proof_points),
             )
         )
-
-    def _get_locale_scoring_context(self, profile: Any) -> str:
-        try:
-            from ...services.locale_service import get_scoring_context
-
-            legal_prefs: dict[str, str] = getattr(
-                profile.compensation, "legal_preferences", {}
-            )
-            ctx = get_scoring_context(profile.locale, legal_prefs)
-            if ctx:
-                return f"Additional location_match guidance ({profile.locale} locale):\n{ctx}"
-        except Exception:
-            pass
-        return ""
