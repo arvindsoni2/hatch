@@ -22,7 +22,7 @@ annotated-doc==0.0.7
     #   typer
 annotated-types==0.8.0
     # via pydantic
-anthropic==2.17.0
+anthropic==2.20.0
     # via langchain-anthropic
 anyio==4.16.0
     # via
@@ -41,7 +41,7 @@ apscheduler==3.11.3
     #   -r requirements.txt
 asgiref==3.13.0
     # via opentelemetry-instrumentation-asgi
-av==19.0.2
+av==19.1.0
     # via faster-whisper
 bcrypt==5.1.0
     # via
@@ -72,7 +72,7 @@ coverage==7.18.0
     # via pytest-cov
 cryptography==50.0.2
     # via google-auth
-ctranslate2==4.9.2
+ctranslate2==4.9.3
     # via faster-whisper
 distro==1.9.0
     # via
@@ -83,13 +83,13 @@ docstring-parser==0.18.0
 factory-boy==3.3.3
 faker==40.69.0
     # via factory-boy
-fastapi==0.165.2
+fastapi==0.168.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
 faster-whisper==1.2.1
     # via -r requirements-perception.txt
-filelock==4.3.3
+filelock==4.6.0
     # via
     #   huggingface-hub
     #   torch
@@ -101,9 +101,9 @@ fsspec==2026.9.0
     # via
     #   huggingface-hub
     #   torch
-google-auth==2.63.3
+google-auth==2.63.5
     # via google-genai
-google-genai==3.7.0
+google-genai==3.9.0
     # via langchain-google-genai
 googleapis-common-protos==1.76.0
     # via opentelemetry-exporter-otlp-proto-grpc
@@ -118,7 +118,7 @@ h11==0.16.0
     #   httpcore
     #   httpcore2
     #   uvicorn
-hf-xet==1.8.0
+hf-xet==1.8.2
     # via huggingface-hub
 httpcore==1.0.9
     # via httpx
@@ -147,11 +147,11 @@ huggingface-hub==2.7.0
     #   sentence-transformers
     #   tokenizers
     #   transformers
-icalendar==7.3.2
+icalendar==7.3.3
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
-idna==3.21
+idna==3.22
     # via
     #   anyio
     #   httpx
@@ -170,21 +170,21 @@ jiter==0.19.0
     #   openai
 joblib==1.6.0
     # via scikit-learn
-jsonpatch==1.48
+jsonpatch==1.49
     # via langchain-core
 jsonpointer==3.12
     # via
     #   jsonpatch
     #   langchain-core
-langchain==1.5.2
+langchain==1.6.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
-langchain-anthropic==1.9.0
+langchain-anthropic==1.9.1
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
-langchain-core==1.9.2
+langchain-core==1.9.4
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -197,7 +197,7 @@ langchain-core==1.9.2
     #   langgraph-checkpoint
     #   langgraph-prebuilt
     #   langgraph-sdk
-langchain-google-genai==4.5.4
+langchain-google-genai==4.6.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -205,7 +205,7 @@ langchain-ollama==1.2.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
-langchain-openai==1.8.7
+langchain-openai==1.8.10
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -213,7 +213,7 @@ langchain-protocol==0.0.22
     # via
     #   langchain-core
     #   langgraph-sdk
-langgraph==1.2.25
+langgraph==1.3.3
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -225,15 +225,15 @@ langgraph-checkpoint==4.3.2
     #   langgraph
     #   langgraph-checkpoint-sqlite
     #   langgraph-prebuilt
-langgraph-checkpoint-sqlite==3.1.3
+langgraph-checkpoint-sqlite==3.2.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
 langgraph-prebuilt==1.1.3
     # via langgraph
-langgraph-sdk==0.4.14
+langgraph-sdk==0.4.17
     # via langgraph
-langsmith==0.16.9
+langsmith==0.16.12
     # via langchain-core
 lxml==6.2.1
     # via
@@ -252,7 +252,7 @@ mdurl==0.1.2
     # via markdown-it-py
 mpmath==1.3.0
     # via sympy
-narwhals==2.30.0
+narwhals==2.31.0
     # via scikit-learn
 networkx==3.7
     # via torch
@@ -268,7 +268,7 @@ ollama==0.6.5
     # via langchain-ollama
 onnxruntime==1.32.0
     # via faster-whisper
-openai==3.65.0
+openai==3.69.0
     # via langchain-openai
 opentelemetry-api==1.46.1
     # via
@@ -334,7 +334,7 @@ packaging==26.4
     #   opentelemetry-instrumentation
     #   pytest
     #   transformers
-playwright==1.65.3
+playwright==1.66.0
     # via
     #   -r requirements-browser.txt
     #   -r requirements.txt
@@ -342,7 +342,7 @@ pluggy==1.7.0
     # via
     #   pytest
     #   pytest-cov
-protobuf==7.36.2
+protobuf==7.37.0
     # via
     #   googleapis-common-protos
     #   onnxruntime
@@ -380,7 +380,7 @@ pygments==2.21.0
     # via
     #   pytest
     #   rich
-pypdf==7.3.0
+pypdf==7.4.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
@@ -421,7 +421,7 @@ rapidfuzz==3.14.7
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
-regex==2026.12.6
+regex==2026.12.10
     # via
     #   tiktoken
     #   transformers
@@ -436,10 +436,10 @@ requests-toolbelt==1.0.0
     # via langsmith
 rich==15.0.0
     # via typer
-ruff==0.17.6
+ruff==0.17.7
 safetensors==0.8.0
     # via transformers
-scikit-learn==1.9.1
+scikit-learn==1.10.0
     # via sentence-transformers
 scipy==1.18.1
     # via
@@ -459,7 +459,7 @@ sniffio==1.3.1
     #   google-genai
     #   langsmith
     #   openai
-soupsieve==4.1.4
+soupsieve==4.1.5
     # via beautifulsoup4
 sqlalchemy==2.0.59
     # via
@@ -496,7 +496,7 @@ tqdm==4.70.1
     #   huggingface-hub
     #   sentence-transformers
     #   transformers
-transformers==5.26.0
+transformers==5.27.1
     # via
     #   -r requirements-local-ai.txt
     #   -r requirements-perception.txt
@@ -555,11 +555,11 @@ uuid-utils==0.20.0
     # via
     #   langchain-core
     #   langsmith
-uvicorn==0.56.0
+uvicorn==0.57.0
     # via
     #   -r requirements-core.txt
     #   -r requirements.txt
-uvloop==0.23.0
+uvloop==0.24.0
     # via uvicorn
 watchfiles==1.3.0
     # via uvicorn
