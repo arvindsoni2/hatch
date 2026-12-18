@@ -1,5 +1,7 @@
 # D3 evidence — runtimes, images and the missing Node binary
 
+The collector pin below was refreshed to `0.167.0` by Dependabot PR #176; its digest, config validation and Trivy scan were re-checked for that pin.
+
 Task / spec sections / ACs: D3 (runtimes and images), spec §2, §6 D3. Owner decision Q2: Node 24.
 
 Baseline SHA → head SHA: `d41957e932d54a6cb60e868500c2b537a528ecc8` (origin/main) → this branch, `refresh/d3-runtimes-images`.
@@ -18,7 +20,7 @@ Claude Code RED commit: not applicable (D3 is not a high-assurance task). No pro
 - `frontend/Dockerfile` — all stages `node:24-alpine`, digest-pinned.
 - `frontend/package.json`, `frontend/package-lock.json` — `engines.node >=24`, `@types/node ^24`; no other package changed.
 - `.github/workflows/ci.yml` — both setup-node steps use Node 24; a step builds the core target and runs the render check as the image user.
-- `docker-compose.observability.yml` — collector 0.166.0 pinned by digest; no other compose content changed.
+- `docker-compose.observability.yml` — collector 0.167.0 pinned by digest; no other compose content changed.
 - `docs/implementation-reports/security-refresh/D3-evidence.md` — this report.
 
 Commits:
@@ -26,7 +28,7 @@ Commits:
 1. `3bbbf64` `test(build): require Node 24 and digest-pinned images`
 2. `3d99482` `build(frontend): move to Node 24`
 3. `f5f2a10` `build(backend): restore Node and template modules in API images`
-4. `58b2f45` `build(observability): update collector to 0.166.0`
+4. `58b2f45` `build(observability): update collector pin` (later refreshed to 0.167.0 in #176)
 5. `75a24eb` `ci: use Node 24 and verify the DOCX renderer`
 6. this report
 
@@ -37,9 +39,9 @@ Commits:
 | `python:3.12-slim` | 3.12-slim | `sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b` |
 | `node:24-bookworm-slim` | 24-bookworm-slim | `sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530` |
 | `node:24-alpine` | 24-alpine | `sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5` |
-| `otel/opentelemetry-collector-contrib` | 0.166.0 | `sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f` |
+| `otel/opentelemetry-collector-contrib` | 0.167.0 | `sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0` |
 
-The collector digest is the multi-arch index (`application/vnd.docker.distribution.manifest.list.v2+json`), verified with `skopeo inspect --raw docker://docker.io/otel/opentelemetry-collector-contrib:0.166.0 | sha256sum`. The index lists `linux/amd64` and `linux/arm64` (plus 386, arm, ppc64le, riscv64 and s390x).
+The collector digest is the multi-arch index (`application/vnd.docker.distribution.manifest.list.v2+json`), verified with `skopeo inspect --raw docker://docker.io/otel/opentelemetry-collector-contrib:0.167.0 | sha256sum`. The index lists `linux/amd64` and `linux/arm64` (plus 386, arm, ppc64le, riscv64 and s390x).
 
 ## RED first
 
@@ -95,13 +97,13 @@ Trivy 0.76.2, severity `CRITICAL,HIGH`:
 | Image | Result |
 |---|---|
 | `otel/opentelemetry-collector-contrib:0.153.0` | `Total: 40 (HIGH: 37, CRITICAL: 3)` |
-| `otel/opentelemetry-collector-contrib:0.166.0` | 0 vulnerabilities |
+| `otel/opentelemetry-collector-contrib:0.167.0` | 0 vulnerabilities |
 
 The existing collector config validates with the new image:
 
 ```text
 $ podman run --rm -v "$PWD/infrastructure/observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro,z" \
-    otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f validate --config=/etc/otelcol-contrib/config.yaml
+    otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0 validate --config=/etc/otelcol-contrib/config.yaml
 exit 0
 ```
 
