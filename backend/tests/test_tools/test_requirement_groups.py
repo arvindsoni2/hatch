@@ -128,6 +128,14 @@ def test_canonical_requirements_align_with_secure_transformers_5_runtime() -> No
     secure_transformers_floor = Version("5.26.0")
     vulnerable_transformers_version = Version("5.4.0")
     transformers_next_major = Version("6.0")
+    below_secure_floor_versions = (
+        Version("5.25.99"),
+        vulnerable_transformers_version,
+    )
+    pinned_transformers = _requirement(BACKEND_DIR / "constraints.txt", "transformers")
+    pinned_transformers_version = Version(
+        next(iter(pinned_transformers.specifier)).version
+    )
     compatible_tokenizer_versions = (Version("0.23.3"),)
     incompatible_tokenizer_versions = (
         Version("0.21.9"),
@@ -135,8 +143,16 @@ def test_canonical_requirements_align_with_secure_transformers_5_runtime() -> No
         Version("0.23.4"),
     )
 
+    assert pinned_transformers_version >= secure_transformers_floor
     assert all(
-        secure_transformers_floor in requirement.specifier
+        all(
+            version not in requirement.specifier
+            for version in below_secure_floor_versions
+        )
+        for requirement in transformers_requirements
+    )
+    assert all(
+        pinned_transformers_version in requirement.specifier
         for requirement in transformers_requirements
     )
     assert all(
