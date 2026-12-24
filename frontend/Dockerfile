@@ -2,7 +2,7 @@
 
 # ──────────────────────── Stage 1: Deps ────────────────────────
 # node:24-alpine
-FROM node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS deps
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS deps
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 
 # ──────────────────────── Stage 2: Builder ────────────────────────
 # node:24-alpine
-FROM node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS builder
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 
 WORKDIR /app
 
@@ -33,7 +33,7 @@ RUN npm run build
 
 # ──────────────────────── Stage 3: Runner ────────────────────────
 # node:24-alpine
-FROM node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS runner
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runner
 
 WORKDIR /app
 
