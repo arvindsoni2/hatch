@@ -20,8 +20,7 @@ rate_types:
 
 # ── Legal / compliance fields ─────────────────────────────────────────────────
 # These appear in the onboarding wizard and are stored in profile.yaml under
-# compensation.legal_preferences. The scorer_agent injects the selected values
-# into scoring_context for the location_match dimension.
+# compensation.legal_preferences.
 legal_fields:
   - id: "work_auth"
     label: "Work authorisation"
@@ -33,12 +32,6 @@ legal_fields:
       - value: "visa_required"
         label: "Requires visa sponsorship"
     default: "citizen"
-
-# ── Scoring context (injected into scorer_agent prompt) ───────────────────────
-# Use {key} placeholders for values from legal_preferences.
-scoring_context: >
-  Evaluate location_match based on job location versus candidate preference.
-  Work authorisation: {work_auth}.
 
 # ── Job boards ────────────────────────────────────────────────────────────────
 job_boards:

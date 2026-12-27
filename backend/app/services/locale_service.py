@@ -78,23 +78,6 @@ def list_locales() -> list[dict[str, Any]]:
     ]
 
 
-def get_scoring_context(locale_id: str, legal_preferences: dict[str, str]) -> str:
-    """Return the scoring_context string with legal_preferences values interpolated.
-
-    Used by scorer_agent to inject locale-aware context into the scoring prompt.
-    """
-    try:
-        pack = get_locale(locale_id)
-    except LocaleNotFoundError:
-        return ""
-    template: str = pack.get("scoring_context", "")
-    try:
-        return template.format_map(legal_preferences)
-    except KeyError as exc:
-        logger.debug("scoring_context template missing key %s for locale %s", exc, locale_id)
-        return template
-
-
 def get_job_boards(locale_id: str, *, enabled_only: bool = True) -> list[dict[str, Any]]:
     """Return job board configs for a locale, optionally filtering to enabled ones."""
     try:
