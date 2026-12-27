@@ -28,7 +28,7 @@ Commits:
 1. `3bbbf64` `test(build): require Node 24 and digest-pinned images`
 2. `3d99482` `build(frontend): move to Node 24`
 3. `f5f2a10` `build(backend): restore Node and template modules in API images`
-4. `58b2f45` `build(observability): update collector pin` (later refreshed to 0.167.0 in #176)
+4. `58b2f45` `build(observability): update collector to 0.166.0` (pin later refreshed to 0.167.0 in #176)
 5. `75a24eb` `ci: use Node 24 and verify the DOCX renderer`
 6. this report
 
