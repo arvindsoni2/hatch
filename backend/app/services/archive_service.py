@@ -9,7 +9,8 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import update
+from fastapi import HTTPException
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.job import JobPosting
@@ -48,8 +49,21 @@ async def archive_old_jobs(db: AsyncSession, archive_after_days: int) -> int:
 async def unarchive_job(db: AsyncSession, job_id: str) -> bool:
     """Manually restore an archived job (sets is_active=True).
 
+    Dismissed jobs are never restored: the request is refused with 409.
     Returns True if the job was found and updated.
     """
+    status_result = await db.execute(
+        select(JobPosting.sync_status).where(JobPosting.id == job_id)
+    )
+    status = status_result.scalar_one_or_none()
+    if status is None:
+        return False
+    if status == "dismissed":
+        raise HTTPException(
+            status_code=409,
+            detail="Dismissed jobs cannot be unarchived.",
+        )
+
     result = await db.execute(
         update(JobPosting)
         .where(JobPosting.id == job_id)
