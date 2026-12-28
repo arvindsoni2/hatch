@@ -42,13 +42,7 @@ legal_fields:
   - value: onsite
     label: On-site
   default: hybrid
-scoring_context: 'When scoring location_match, consider notice period compatibility.
-  Candidate notice period: {notice_period}. If the job requires an immediate joiner
-  and the candidate has a 90-day notice, penalise location_match. Work preference:
-  {work_preference} — if the job does not match the preferred arrangement, penalise
-  accordingly.
 
-  '
 job_boards:
 - id: naukri
   name: Naukri
