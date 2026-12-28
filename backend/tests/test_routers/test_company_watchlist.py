@@ -118,6 +118,58 @@ async def test_manual_scan_imports_deduped_roles_as_discovered_applications(
 
 
 @pytest.mark.asyncio
+async def test_watchlist_import_does_not_write_match_score(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.models.company_watchlist import CompanyWatchlistItem
+    from app.repositories.job_repository import JobRepository
+    from app.services.company_watchlist import scan_watchlist_item
+
+    item = CompanyWatchlistItem(
+        company_name="Synthetic Watch Co",
+        careers_url="https://example.invalid/careers",
+        source_type="generic_careers_page",
+        scan_frequency="manual",
+        status="active",
+        min_match_score=65,
+    )
+    db_session.add(item)
+    await db_session.commit()
+    item_id = item.id
+
+    async def fake_discover(*_: object, **__: object) -> list[DiscoveredWatchRole]:
+        return [
+            DiscoveredWatchRole(
+                title="Synthetic Watched Role",
+                company="Synthetic Watch Co",
+                location="Remote",
+                url="https://example.invalid/jobs/watchlist-import-score",
+                description="Synthetic watched-company import.",
+                external_job_id="watchlist-import-score",
+            )
+        ]
+
+    monkeypatch.setattr("app.services.company_watchlist.discover_roles_for_item", fake_discover)
+    run = await scan_watchlist_item(db_session, item_id)
+    assert run.status == "completed"
+    assert run.imported_count == 1
+
+    db_session.expire_all()
+    job = (
+        await db_session.execute(
+            select(JobPosting).where(
+                JobPosting.url == "https://example.invalid/jobs/watchlist-import-score"
+            )
+        )
+    ).scalar_one()
+    assert job.match_score is None
+
+    awaiting = await JobRepository(db_session).get_jobs_awaiting_scoring()
+    assert job.id in {candidate.id for candidate in awaiting}
+
+
+@pytest.mark.asyncio
 async def test_due_watchlist_items_include_daily_and_weekly_only_when_due(
     client: AsyncClient,
     db_session: AsyncSession,

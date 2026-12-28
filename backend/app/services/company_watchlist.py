@@ -265,7 +265,6 @@ async def scan_watchlist_item(db: AsyncSession, item_id: str) -> WatchlistScanRu
                         source="watched_company",
                         posted_at=role.posted_at,
                         scraped_at=_now(),
-                        match_score=item.min_match_score,
                     )
                     db.add(job)
                     await db.flush()
