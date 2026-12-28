@@ -4,7 +4,7 @@ document_type: architecture
 status: current
 implementation_status: not-applicable
 applies_to: main
-last_verified: 2026-11-26
+last_verified: 2026-12-28
 supersedes: []
 superseded_by: []
 ---
@@ -29,8 +29,8 @@ Local inference runs in two `llama.cpp` services. `backend/app/config/model_tier
 
 | Tier | Service and port | Model (main, November 2026) | Budget | Used for |
 |---|---|---|---|---|
-| T (triage) | `llm-triage`, `:8081` | MiniCPM5-2B Q4_K_M | 1,200 input / 512 output tokens, 30 s | job relevance triage (`scorer_agent`), job classification (`services/job_classifier.py`), Coach Phase 2 `debrief_extract` and `competency_extract` |
-| S (primary) | `llm-primary`, `:8080` | Qwen3.5-4B Q4_K_M | 4,096 input / 600 output tokens, 90 s | job fit sub-scores and reasoning, CV and cover-letter tailoring, JD analysis, ATS scoring, coach evaluation and evidence grounding, follow-up proposals, Coach Phase 2 `explain` and `brief_enhance` |
+| T (triage) | `llm-triage`, `:8081` | MiniCPM5-2B Q4_K_M | 1,200 input / 512 output tokens, 30 s | job relevance triage (`scorer_agent`), job classification (`services/job_classifier.py`; fills only labels below user/rule precedence and records `label_sources`), Coach Phase 2 `debrief_extract` and `competency_extract` |
+| S (primary) | `llm-primary`, `:8080` | Qwen3.5-4B Q4_K_M | 4,096 input / 600 output tokens, 90 s | job fit skill and experience sub-scores and reasoning (rate and location come from rules on every path, with legal fit capping location), CV and cover-letter tailoring, JD analysis, ATS scoring, coach evaluation and evidence grounding, follow-up proposals, Coach Phase 2 `explain` and `brief_enhance` |
 
 Both services run with reasoning off. Agents reach them through `backend/app/agents/tools/llm_factory.py` (`get_triage_model`, `get_primary_model`); `services/llm_client.py` always uses the primary model. Runtime-migrated slices (job score, CV tailor, cover letter) select models through the Intelligence Plane router in `backend/app/runtime/intelligence/router.py` (ARCH-03).
 
@@ -38,7 +38,7 @@ Promotion of a model into a tier is an owner decision backed by benchmark eviden
 
 ## Decisions Versus Generation
 
-Hatch currently asks the generative tiers to produce many numbers and labels (fit sub-scores, job labels, coach dimension levels, claim status). Benchmarks in November 2026 showed these outputs are uncalibrated and vary between runs. The agreed target splits AI work into three layers: rules for facts, a local decision model for every yes/no, fixed-choice or ordinal judgement, and the generative tiers for prose only. The full inventory of decision points and the approved design are in [Decision layer (approved, not yet implemented)](DECISION_LAYER.md). Until it is implemented, the tiers above remain the source of every AI decision.
+Hatch asks the generative tiers to produce numbers and labels (fit sub-scores, job labels, coach dimension levels, claim status). Benchmarks in November 2026 showed these outputs are uncalibrated and vary between runs. The agreed target splits AI work into three layers: rules for facts, a local decision model for every yes/no, fixed-choice or ordinal judgement, and the generative tiers for prose only. On every job-scoring path (local, semantic, LLM and judge), rate and location come from rules, with legal fit capping location (the lowest cap wins); the prompt-based locale `scoring_context` is gone and legal fit lives in rules (`agents/tools/local_scorer.py` `legal_fit`). Job labels record provenance in `label_sources`, the classifier selects on `classified_at`, and only the scorer writes `match_score`. The full inventory of decision points and the approved design are in [Decision layer](DECISION_LAYER.md). Until the decision model is implemented (L2 onward), the tiers above remain the source of the remaining AI decisions.
 
 ## Hardware Probe And Recommendations
 
@@ -74,7 +74,7 @@ Easy installs keep provider secrets in `${HATCH_HOME}/config/secrets.env`. That 
 
 ## Capability-Gated AI Features
 
-The backend profile controls optional browser automation, local embeddings, perception, and advanced coach capabilities independently from the chosen AI runtime. The approved decision service will be enabled the same way, as an opt-in profile (see [Decision layer](DECISION_LAYER.md)).
+The backend profile controls optional browser automation, local embeddings, perception, and advanced coach capabilities independently from the chosen AI runtime. The decision service will join the default `local-ai` profile from L2; it is not part of it in L1 (see [Decision layer](DECISION_LAYER.md)).
 
 ## External Data Disclosure
 
@@ -105,7 +105,7 @@ flowchart TD
 
 ## Related Guides
 
-- [Decision layer (approved, not yet implemented)](DECISION_LAYER.md)
+- [Decision layer](DECISION_LAYER.md)
 
 - [Local models](../operations/LOCAL_MODELS.md)
 - [Cloud providers](../operations/CLOUD_PROVIDERS.md)
