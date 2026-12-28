@@ -47,13 +47,7 @@ legal_fields:
   - value: top_secret
     label: Top Secret / SCI
   default: none
-scoring_context: 'When scoring location_match, consider work authorisation compatibility.
-  Candidate work authorisation: {work_auth}. If the job requires sponsorship-ineligible
-  candidates (e.g., "no sponsorship") and candidate requires sponsorship, score location_match
-  as 0. Security clearance: {clearance} — if the job requires a clearance the candidate
-  does not hold, penalise location_match significantly.
 
-  '
 job_boards:
 - id: linkedin
   name: LinkedIn
