@@ -540,32 +540,77 @@ async def test_shadow_success_with_different_content_is_never_same(cv_service):
 
 
 async def test_real_latency_renews_runtime_lease(cv_service, monkeypatch):
-    from datetime import timedelta
+    import asyncio
+    from datetime import datetime, timedelta
     from app.runtime.workflow import WorkflowKernel
     from app.runtime.workflow.models import ExecutionClaimRecord
     from app.runtime_bindings.migration.cv_tailor import DurableCVTailorRuntime
 
-    _, factory, state = cv_service
-    # Keep the model call longer than the initial lease while leaving enough
-    # scheduler headroom for coverage-instrumented full-suite runs.  The former
-    # 20 ms / 80 ms timing window could expire during ordinary SQLite or event
-    # loop contention, making this lifecycle assertion nondeterministic.
-    state.delay = 0.9
+    _, factory, _ = cv_service
+    lease = timedelta(seconds=5)
+    start = datetime(2030, 1, 1)
+    renew_at = start + timedelta(seconds=2)
+    after_initial_lease = start + lease + timedelta(seconds=1)
+
+    class ControllableClock:
+        current = start
+
+        def now(self):
+            return self.current
+
+    clock = ControllableClock()
+    renewed = asyncio.Event()
+    renewals = []
+    runtimes = []
+
+    class RecordingKernel(WorkflowKernel):
+        async def renew_claim(self, claim, now):
+            accepted = await super().renew_claim(claim, now)
+            if accepted:
+                renewals.append(now)
+                renewed.set()
+                if now == renew_at:
+                    # One renewal is enough; stop wall-time heartbeats so they
+                    # cannot fire after finalization releases the claim.
+                    runtimes[0].heartbeat_seconds = 3600
+            return accepted
+
     original = DurableCVTailorRuntime.__init__
 
     def configure(self, *args, **kwargs):
-        original(self, *args, **kwargs, heartbeat_seconds=0.1)
+        original(self, *args, **kwargs, heartbeat_seconds=0.05)
+        runtimes.append(self)
 
     monkeypatch.setattr(DurableCVTailorRuntime, "__init__", configure)
     monkeypatch.setattr(
         "app.services.tailor_service.WorkflowKernel",
-        lambda factory: WorkflowKernel(factory, lease_duration=timedelta(seconds=0.8)),
+        lambda factory: RecordingKernel(factory, lease_duration=lease, clock=clock),
     )
+
+    original_ainvoke = ModelTransport.ainvoke
+    first_call = True
+
+    async def long_model_call(self, messages):
+        nonlocal first_call
+        if first_call:
+            first_call = False
+            clock.current = renew_at
+            while renew_at not in renewals:
+                renewed.clear()
+                await asyncio.wait_for(renewed.wait(), timeout=10)
+            clock.current = after_initial_lease
+        return await original_ainvoke(self, messages)
+
+    monkeypatch.setattr(ModelTransport, "ainvoke", long_model_call)
     doc = await generate(cv_service)
     assert Path(doc.file_path).exists()
+    assert not first_call
+    assert clock.current > start + lease
+    assert renew_at in renewals
     async with factory.session_factory() as db:
         claim = await db.scalar(select(ExecutionClaimRecord))
-        assert (claim.lease_expires_at - claim.claimed_at).total_seconds() > 0.8
+        assert claim.claimed_at == start
+        assert claim.lease_expires_at > start + lease
 
 
 async def test_model_timeout_is_metadata_only_and_never_publishes(
