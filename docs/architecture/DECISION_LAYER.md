@@ -11,7 +11,7 @@ superseded_by: []
 
 # Decision Layer
 
-> **Status: approved by the owner on 2026-11-26 (ARCH-13).** This document is the agreed target design for how Hatch makes decisions. It records the analysis, the placement of a local decision model (Laya) across the whole system, the training loop and the rollout. L1 label hygiene and rule scoring are implemented (L1-A, L1-B and L1-E on `main`; L1-C on PR #186, not yet merged at the recorded head); the decision model (L2 onward) is not yet implemented. Runtime decision record: ARCH-13 in [Runtime architecture](Hatch_Runtime_Architecture_Pre_Coach_Phase2_v8_FINAL.md).
+> **Status: approved by the owner on 2026-11-26 (ARCH-13).** This document is the agreed target design for how Hatch makes decisions. It records the analysis, the placement of a local decision model (Laya) across the whole system, the training loop and the rollout. L1 is done on `main` (L1-A #172, L1-B #173, L1-C #186 at `0df07b0`, L1-E #174; L1-D docs updated); the decision model (L2 onward) is not yet implemented. Runtime decision record: ARCH-13 in [Runtime architecture](Hatch_Runtime_Architecture_Pre_Coach_Phase2_v8_FINAL.md).
 
 ## 1. Problem
 
@@ -117,8 +117,8 @@ Constraints the design accepts:
 2. **Personal refit.** A scheduled batch job (nightly or weekly) refits heads and calibration from the user's own decisions on this machine. It never runs in the request path.
 3. **Promotion gate.** A refit is served for a question only if it beats the current version on held-out rows (`fit` already reports, per question, whether its head beat the engine). Versions are kept so a regression can be rolled back.
 4. **Label hygiene first (done in L1).** Labels must be trustworthy before they train anything:
-   - **Done (L1-C, PR #186, not yet merged at the recorded head):** user dismissal is separate from auto-archive: auto-archive sets `is_active = False` and `sync_status = "archived"`; user delete sets `is_active = False` and `sync_status = "dismissed"`. `unarchive_job` refuses a dismissed job with 409 and restores an archived job to `sync_status = "pending"`.
-   - **Done (L1-C, PR #186, not yet merged at the recorded head):** `PATCH /api/emails/{id}` writes `follow_up_emails.user_edits` on an edit that changes a field, as JSON metadata only (`fields`, `body_change_ratio`, `edits`, `last_edited_at`); it leaves `user_edits` alone when nothing changes and stores no email text.
+   - **Done (L1-C, #186, merged at `0df07b0`):** user dismissal is separate from auto-archive: auto-archive sets `is_active = False` and `sync_status = "archived"`; user delete sets `is_active = False` and `sync_status = "dismissed"`. `unarchive_job` refuses a dismissed job with 409 and restores an archived job to `sync_status = "pending"`.
+   - **Done (L1-C, #186, merged at `0df07b0`):** `PATCH /api/emails/{id}` writes `follow_up_emails.user_edits` on an edit that changes a field, as JSON metadata only (`fields`, `body_change_ratio`, `edits`, `last_edited_at`); it leaves `user_edits` alone when nothing changes and stores no email text.
    - **Done (L1-A, #172):** `job_postings.match_score` has one owner: only the scorer writes it and the classifier never does. Label provenance is recorded in `label_sources` (`user` > `rules` > `classifier`), and the classifier selects on `classified_at IS NULL`.
 5. **Minimum data.** `fit` needs about five rows per option of the widest question plus a calibration hold-out (35 rows for a five-option question). Personal labels are few and skewed towards rejection, so synthetic and teacher labels carry the early stage.
 

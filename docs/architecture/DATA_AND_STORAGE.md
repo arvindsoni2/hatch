@@ -51,14 +51,14 @@ Back up these first:
 
 - `job_postings.label_sources` (JSON, nullable) maps `employment_type`, `ir35_status`, `working_pattern` and `seniority` to `rules`, `classifier` or `user`; an absent key or null column means the source is unknown. Precedence is `user` > `rules` (when the rule returned a value other than `unknown`) > `classifier`, and a writer replaces only lower-precedence values. Scrapers record `rules` for known labels at create; `PATCH /api/jobs/{id}` marks edited labels `user`; the classifier records `classifier` when it fills a lower-precedence or unknown label.
 - `job_postings.classified_at` (DateTime, nullable) is set when the classifier processes a job. The classifier selects jobs with `classified_at IS NULL`. A known label with no recorded source ranks as `rules`, so the classifier fills only unknown or empty labels on legacy rows.
-- `job_postings.sync_status` is `pending` by default and after an archived job is unarchived, and `archived` when auto-archive deactivates a job older than the configured cutoff (`is_active = False`). On the L1-C branch (PR #186, not yet merged at the recorded head), user delete sets `dismissed` (`is_active = False`) and a dismissed job cannot be unarchived: `unarchive_job` refuses with HTTP 409. On `main`, the built-in flows only set `pending` and `archived`.
+- `job_postings.sync_status` is `pending` by default and after an archived job is unarchived, and `archived` when auto-archive deactivates a job older than the configured cutoff (`is_active = False`). User delete sets `dismissed` (`is_active = False`), and a dismissed job cannot be unarchived: `unarchive_job` refuses with HTTP 409 (L1-C, merged in #186 at `0df07b0`).
 - `follow_up_emails.user_edits` (Text, nullable) stores JSON metadata only, with no email text:
 
   ```json
   {"fields": [...], "body_change_ratio": 0.0, "edits": 0, "last_edited_at": "<UTC ISO>"}
   ```
 
-  On the L1-C branch (PR #186, not yet merged at the recorded head), `PATCH /api/emails/{id}` writes it when a field changes: `fields` lists the changed fields (`subject`, `body`, `recipient_email`, `recipient_name`), `body_change_ratio` is the body diff ratio rounded to 4 decimals (0.0 when the body did not change), `edits` increments the previous count, and `last_edited_at` is a UTC ISO timestamp. A PATCH that changes no field leaves `user_edits` unchanged.
+  `PATCH /api/emails/{id}` writes it when a field changes (merged in #186 at `0df07b0`): `fields` lists the changed fields (`subject`, `body`, `recipient_email`, `recipient_name`), `body_change_ratio` is the body diff ratio rounded to 4 decimals (0.0 when the body did not change), `edits` increments the previous count, and `last_edited_at` is a UTC ISO timestamp. A PATCH that changes no field leaves `user_edits` unchanged.
 
 ## Derived Data
 

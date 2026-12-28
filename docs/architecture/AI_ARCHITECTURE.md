@@ -74,7 +74,7 @@ Easy installs keep provider secrets in `${HATCH_HOME}/config/secrets.env`. That 
 
 ## Capability-Gated AI Features
 
-The backend profile controls optional browser automation, local embeddings, perception, and advanced coach capabilities independently from the chosen AI runtime. The approved decision service is part of the default `local-ai` profile (see [Decision layer](DECISION_LAYER.md)).
+The backend profile controls optional browser automation, local embeddings, perception, and advanced coach capabilities independently from the chosen AI runtime. The decision service will join the default `local-ai` profile from L2; it is not part of it in L1 (see [Decision layer](DECISION_LAYER.md)).
 
 ## External Data Disclosure
 
