@@ -46,7 +46,7 @@ def test_observability_overlay_is_explicit_and_locally_scoped() -> None:
     assert backend["environment"]["HATCH_BACKEND_PROFILE"] == "observability"
     assert backend["environment"]["HATCH_OBSERVABILITY_ENABLED"] == "1"
     assert backend["environment"]["HATCH_OTLP_ENDPOINT"] == "http://otel-collector:4317"
-    assert collector["image"] == "otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f"
+    assert collector["image"] == "otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
     assert collector["profiles"] == ["observability"]
     assert collector["ports"] == ["127.0.0.1:8889:8889"]
     assert collector["networks"] == ["hatch"]

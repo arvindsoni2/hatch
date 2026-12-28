@@ -315,6 +315,218 @@ def location_match(jd_lower: str, profile: Any) -> float:
     return best if best > 0 else 0.3
 
 
+# ── Legal fit (L1-E) ─────────────────────────────────────────────────
+LEGAL_FIT_UK_IR35_CONFLICT = 0.5
+LEGAL_FIT_UK_SPONSORSHIP = 0.0
+LEGAL_FIT_US_SPONSORSHIP = 0.0
+LEGAL_FIT_US_CLEARANCE_GAP = 0.25
+LEGAL_FIT_DE_PERMIT = 0.0
+LEGAL_FIT_DE_LANGUAGE = 0.5
+LEGAL_FIT_IN_IMMEDIATE_JOINER = 0.5
+LEGAL_FIT_IN_WORK_PATTERN = 0.5
+
+_LEGAL_NEGATION_PHRASES = (
+    "not required",
+    "not necessary",
+    "not needed",
+    "no need",
+    "optional",
+    "a plus",
+    "an advantage",
+    "nice to have",
+    "desirable",
+)
+_LEGAL_SENTENCE_SPLIT = re.compile(r"[.!?\n]+")
+_LEGAL_LOCALES = frozenset({"uk", "us", "de", "in"})
+
+_SPONSORSHIP_UNAVAILABLE_PATTERNS = (
+    re.compile(r"\bno\s+(?:visa\s+)?sponsorship\b", re.IGNORECASE),
+    re.compile(
+        r"\bsponsorship\s+(?:is\s+)?not\s+(?:available|offered|provided)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:unable\s+to|cannot|can't|will\s+not|won't|do\s+not|don't)\s+sponsor\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\bno\s+visa\s+sponsorship\b", re.IGNORECASE),
+)
+_UK_SPONSORSHIP_PATTERNS = _SPONSORSHIP_UNAVAILABLE_PATTERNS + (
+    re.compile(
+        r"\bmust\s+(?:have|hold)\s+(?:the\s+)?right\s+to\s+work\s+in\s+the\s+uk\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\brequires?\s+(?:existing\s+)?(?:uk|british)\s+"
+        r"(?:right\s+to\s+work|work\s+authorisation)\b",
+        re.IGNORECASE,
+    ),
+)
+_US_SPONSORSHIP_PATTERNS = _SPONSORSHIP_UNAVAILABLE_PATTERNS + (
+    re.compile(r"\bmust\s+be\s+(?:a\s+)?us\s+citizen\b", re.IGNORECASE),
+    re.compile(
+        r"\bmust\s+be\s+(?:authorized|eligible)\s+to\s+work\s+in\s+the\s+us\s+"
+        r"without\s+sponsorship\b",
+        re.IGNORECASE,
+    ),
+)
+
+_CLEARANCE_RANKS = {
+    "none": 0,
+    "public_trust": 1,
+    "secret": 2,
+    "top_secret": 3,
+}
+_CLEARANCE_PATTERNS = (
+    ("public_trust", re.compile(r"\bpublic\s+trust\b", re.IGNORECASE)),
+    (
+        "secret",
+        re.compile(
+            r"\b(?:active\s+)?secret\s+(?:security\s+)?clearance\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "top_secret",
+        re.compile(r"\btop\s+secret\b|\bts\s*/\s*sci\b", re.IGNORECASE),
+    ),
+    (
+        "public_trust",
+        re.compile(
+            r"\bsecurity\s+clearance\s+(?:is\s+)?required\b", re.IGNORECASE
+        ),
+    ),
+)
+
+_DE_PERMIT_PATTERNS = (
+    re.compile(r"\b(?:eu|european\s+union)\s+citizenship\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:must|required\s+to)\s+(?:be\s+)?(?:an?\s+)?(?:eu|eea)\s+citizen\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\bgerman\s+(?:work\s+permit|residence\s+permit|work\s+authorisation)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:valid|existing)\s+(?:eu|german)\s+work\s+"
+        r"(?:permit|authorisation)\b",
+        re.IGNORECASE,
+    ),
+)
+_DE_LANGUAGE_PATTERNS = (
+    re.compile(r"\bgerman\s+(?:at\s+)?(?:b2|c1|c2)\b", re.IGNORECASE),
+    re.compile(r"\b(?:b2|c1|c2)\s+german\b", re.IGNORECASE),
+    re.compile(r"\bfluent\s+german\b", re.IGNORECASE),
+    re.compile(
+        r"\bgerman\s+(?:language\s+)?(?:required|mandatory)\b", re.IGNORECASE
+    ),
+    re.compile(r"\bdeutschkenntnisse\s+(?:b2|c1|c2)\b", re.IGNORECASE),
+)
+_IN_IMMEDIATE_PATTERNS = (
+    re.compile(
+        r"\bimmediate\s+(?:joiner|start|availability)\b", re.IGNORECASE
+    ),
+    re.compile(r"\bavailable\s+immediately\b", re.IGNORECASE),
+    re.compile(r"\bjoin\s+immediately\b", re.IGNORECASE),
+    re.compile(r"\bnotice\s+period\s*:?\s*immediate\b", re.IGNORECASE),
+    re.compile(r"\bimmediate\s+requirement\b", re.IGNORECASE),
+)
+
+
+def _legal_sentences(text: str) -> list[str]:
+    """Sentences with negated/optional clauses removed."""
+    sentences = []
+    for sentence in _LEGAL_SENTENCE_SPLIT.split(text):
+        lowered = sentence.lower()
+        if any(phrase in lowered for phrase in _LEGAL_NEGATION_PHRASES):
+            continue
+        sentences.append(sentence)
+    return sentences
+
+
+def _legal_text_matches(
+    sentences: list[str], patterns: tuple[re.Pattern[str], ...]
+) -> bool:
+    return any(pattern.search(sentence) for sentence in sentences for pattern in patterns)
+
+
+def _legal_pref(prefs: dict[str, str], key: str) -> str:
+    value = prefs.get(key)
+    return str(value).strip().lower() if value is not None else ""
+
+
+def legal_fit(job: Any, profile: Any) -> float | None:
+    """Return a cap for ``location_match`` from locale legal rules, or None."""
+    locale = str(getattr(profile, "locale", "") or "").strip().lower()
+    if locale not in _LEGAL_LOCALES:
+        return None
+    prefs = getattr(getattr(profile, "compensation", None), "legal_preferences", None)
+    if not isinstance(prefs, dict) or not prefs:
+        return None
+
+    text = (
+        f"{getattr(job, 'description', None) or ''}\n"
+        f"{getattr(job, 'location', None) or ''}"
+    )
+    sentences = _legal_sentences(text)
+    caps: list[float] = []
+
+    if locale == "uk":
+        ir35_pref = _legal_pref(prefs, "ir35_preference")
+        ir35_status = str(getattr(job, "ir35_status", "") or "").strip().lower()
+        if (
+            ir35_pref in ("inside", "outside")
+            and ir35_status in ("inside", "outside")
+            and ir35_status != ir35_pref
+        ):
+            caps.append(LEGAL_FIT_UK_IR35_CONFLICT)
+        if _legal_pref(prefs, "right_to_work") == "requires_sponsorship" and (
+            _legal_text_matches(sentences, _UK_SPONSORSHIP_PATTERNS)
+        ):
+            caps.append(LEGAL_FIT_UK_SPONSORSHIP)
+
+    elif locale == "us":
+        if _legal_pref(prefs, "work_auth") == "requires_sponsorship" and (
+            _legal_text_matches(sentences, _US_SPONSORSHIP_PATTERNS)
+        ):
+            caps.append(LEGAL_FIT_US_SPONSORSHIP)
+        clearance_pref = _legal_pref(prefs, "clearance")
+        if clearance_pref in _CLEARANCE_RANKS:
+            required_rank = 0
+            for rank_name, pattern in _CLEARANCE_PATTERNS:
+                if any(pattern.search(sentence) for sentence in sentences):
+                    required_rank = max(required_rank, _CLEARANCE_RANKS[rank_name])
+            if required_rank > _CLEARANCE_RANKS[clearance_pref]:
+                caps.append(LEGAL_FIT_US_CLEARANCE_GAP)
+
+    elif locale == "de":
+        if _legal_pref(prefs, "work_permit") == "requires_sponsorship" and (
+            _legal_text_matches(sentences, _DE_PERMIT_PATTERNS)
+        ):
+            caps.append(LEGAL_FIT_DE_PERMIT)
+        if _legal_pref(prefs, "language") in ("none", "basic") and (
+            _legal_text_matches(sentences, _DE_LANGUAGE_PATTERNS)
+        ):
+            caps.append(LEGAL_FIT_DE_LANGUAGE)
+
+    elif locale == "in":
+        if _legal_pref(prefs, "notice_period") in ("60_days", "90_days") and (
+            _legal_text_matches(sentences, _IN_IMMEDIATE_PATTERNS)
+        ):
+            caps.append(LEGAL_FIT_IN_IMMEDIATE_JOINER)
+        work_pref = _legal_pref(prefs, "work_preference")
+        pattern = str(getattr(job, "working_pattern", "") or "").strip().lower()
+        if (
+            work_pref in ("remote", "hybrid", "onsite")
+            and pattern in ("remote", "hybrid", "onsite")
+            and pattern != work_pref
+        ):
+            caps.append(LEGAL_FIT_IN_WORK_PATTERN)
+
+    return min(caps) if caps else None
+
+
 def rule_rate_location(job: Any, profile: Any) -> tuple[float, float]:
     """Rate and location from rules for every scoring path (DL4).
 
@@ -333,9 +545,13 @@ def rule_rate_location(job: Any, profile: Any) -> tuple[float, float]:
         and not isinstance(value, bool)
         and math.isfinite(value)
     ]
+    location = location_match(jd_lower, profile)
+    cap = legal_fit(job, profile)
+    if cap is not None:
+        location = min(location, cap)
     return (
         rate_match(jd_lower, profile, rates=stored or None),
-        location_match(jd_lower, profile),
+        location,
     )
 
 
