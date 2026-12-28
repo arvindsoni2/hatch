@@ -282,22 +282,22 @@ opentelemetry-api==1.46.2
     #   opentelemetry-instrumentation-logging
     #   opentelemetry-sdk
     #   opentelemetry-semantic-conventions
-opentelemetry-exporter-otlp-common==0.67b1
+opentelemetry-exporter-otlp-common==0.67b2
     # via opentelemetry-exporter-otlp-proto-grpc
 opentelemetry-exporter-otlp-proto-common==1.46.2
     # via opentelemetry-exporter-otlp-proto-grpc
 opentelemetry-exporter-otlp-proto-grpc==1.46.2
     # via -r requirements-observability.txt
-opentelemetry-instrumentation==0.67b1
+opentelemetry-instrumentation==0.67b2
     # via
     #   opentelemetry-instrumentation-asgi
     #   opentelemetry-instrumentation-fastapi
     #   opentelemetry-instrumentation-logging
-opentelemetry-instrumentation-asgi==0.67b1
+opentelemetry-instrumentation-asgi==0.67b2
     # via opentelemetry-instrumentation-fastapi
-opentelemetry-instrumentation-fastapi==0.67b1
+opentelemetry-instrumentation-fastapi==0.67b2
     # via -r requirements-observability.txt
-opentelemetry-instrumentation-logging==0.67b1
+opentelemetry-instrumentation-logging==0.67b2
     # via -r requirements-observability.txt
 opentelemetry-proto==1.46.2
     # via
@@ -308,14 +308,14 @@ opentelemetry-sdk==1.46.2
     #   -r requirements-observability.txt
     #   opentelemetry-exporter-otlp-common
     #   opentelemetry-exporter-otlp-proto-grpc
-opentelemetry-semantic-conventions==0.67b1
+opentelemetry-semantic-conventions==0.67b2
     # via
     #   opentelemetry-instrumentation
     #   opentelemetry-instrumentation-asgi
     #   opentelemetry-instrumentation-fastapi
     #   opentelemetry-instrumentation-logging
     #   opentelemetry-sdk
-opentelemetry-util-http==0.67b1
+opentelemetry-util-http==0.67b2
     # via
     #   opentelemetry-instrumentation-asgi
     #   opentelemetry-instrumentation-fastapi
@@ -486,7 +486,7 @@ tokenizers==0.23.3
     #   faster-whisper
     #   sentence-transformers
     #   transformers
-torch==2.16.0
+torch==2.16.0+cpu
     # via
     #   -r requirements-perception.txt
     #   sentence-transformers
