@@ -4,14 +4,14 @@ document_type: architecture
 status: active
 implementation_status: not-applicable
 applies_to: main
-last_verified: 2026-11-26
+last_verified: 2026-12-28
 supersedes: []
 superseded_by: []
 ---
 
 # Decision Layer
 
-> **Status: approved by the owner on 2026-11-26 (ARCH-13); not yet implemented.** This document is the agreed target design for how Hatch makes decisions. It records the analysis, the placement of a local decision model (Laya) across the whole system, the training loop and the rollout. Nothing here changes behaviour until a spec implements it behind a flag. Runtime decision record: ARCH-13 in [Runtime architecture](Hatch_Runtime_Architecture_Pre_Coach_Phase2_v8_FINAL.md).
+> **Status: approved by the owner on 2026-11-26 (ARCH-13).** This document is the agreed target design for how Hatch makes decisions. It records the analysis, the placement of a local decision model (Laya) across the whole system, the training loop and the rollout. L1 label hygiene and rule scoring are implemented (L1-A, L1-B and L1-E on `main`; L1-C on PR #186, not yet merged at the recorded head); the decision model (L2 onward) is not yet implemented. Runtime decision record: ARCH-13 in [Runtime architecture](Hatch_Runtime_Architecture_Pre_Coach_Phase2_v8_FINAL.md).
 
 ## 1. Problem
 
@@ -63,12 +63,12 @@ Every decision Hatch makes today, its current mechanism, and its target owner. P
 | Decision | Where today | Mechanism today | Output | Target owner | Labels available |
 |---|---|---|---|---|---|
 | Relevant to target roles | `agents/tools/scoring_contract.py` `_build_triage_prompt`, called from `agents/scorer_agent.py` and `runtime_bindings/migration/scoring.py` | T-tier LLM | binary | **Decision model** (yes/no) | `applications.approval_status`; job dismissal |
-| Skill, experience, rate, location match | `scoring_contract.py` `_build_llm_judge_prompt` / `_build_scoring_prompt` | S-tier LLM, about 2 minutes a job | four 0–1 numbers, recomputed as a weighted sum | **Decision model** for core skills met (yes/no), seniority (under / at / over), job family (choice), domain fit (yes/no). **Rules** for rate and location. | approve/reject, `applications.status`, `application_outcomes`, `application_score_snapshots` |
+| Skill, experience, rate, location match | `scoring_contract.py` `_build_llm_judge_prompt` / `_build_scoring_prompt`, `agents/tools/local_scorer.py` `rule_rate_location` | S-tier LLM for skill and experience on the LLM and judge paths (about 2 minutes a job); rate and location from rules on every scoring path, with legal fit capping location (lowest cap wins); the prompt-based locale `scoring_context` is removed | four 0–1 numbers, recomputed as a weighted sum | **Decision model** for core skills met (yes/no), seniority (under / at / over), job family (choice), domain fit (yes/no). **Rules** for rate, location and legal fit. | approve/reject, `applications.status`, `application_outcomes`, `application_score_snapshots` |
 | Send to LLM or not (hybrid band) | `scorer_agent.py` `_run_hybrid`, `scoring.py` `prepare_job_score_batch` | heuristic band around threshold | binary | Retired: the decision model is cheap enough to score every job | — |
-| Local keyword score | `agents/tools/local_scorer.py` | regex and keyword bands | numbers | **Rules**, kept as fallback and as decision-model input features | — |
-| Semantic fit | `agents/tools/semantic_scorer.py` | embedding cosine | number | Kept as an optional feature | — |
+| Local keyword score | `agents/tools/local_scorer.py` | regex and keyword bands; rate, location and legal-fit rules | numbers | **Rules**, kept as fallback and as decision-model input features | — |
+| Semantic fit | `agents/tools/semantic_scorer.py` | embedding cosine; rate, location and legal-fit rules | number | Kept as an optional feature | — |
 | Shortlist or park | `agents/supervisor.py` `_handle_job_scored` | fixed threshold | binary | **Decision model `route`** (auto shortlist / auto park / review) | approve/reject |
-| Employment type, IR35, working pattern, seniority, match score | `services/job_classifier.py` (T-tier), `scrapers/base.py` `detect_*` (keywords), `services/jd_analyser.py` (S-tier) | three sources | fixed choices | **Rules first** where the text is explicit; **decision model** (choice) when not; one stored value | `PATCH /jobs/{id}` IR35 edits; synthetic labels |
+| Employment type, IR35, working pattern, seniority | `services/job_classifier.py` (T-tier), `scrapers/base.py` `detect_*` (keywords) | scraper rules record `label_sources` as `rules`; the classifier selects rows with `classified_at IS NULL` and writes only lower-precedence labels, recording `classifier`; `PATCH` marks edited labels `user`; only the scorer writes `match_score` | fixed choices with `label_sources` and `classified_at` | **Rules first** where the text is explicit; **decision model** (choice) when not; one stored value per label | `PATCH /jobs/{id}` IR35 edits; synthetic labels |
 | Duplicate posting | `services/dedup.py` | rapidfuzz ratio | binary | **Rules** (unchanged); decision model only for the borderline fuzzy band, later | — |
 | Ghost or suspicious posting | `services/ghost_detector.py` | weighted rules | four verdicts | **Rules** (unchanged); decision-model probability may become one input later | `agency_reputation` from outcomes |
 | Untrusted advert text (injection or abuse) | none | none | binary | **Decision model** gate before any LLM reads scraped text | synthetic |
@@ -113,13 +113,13 @@ Constraints the design accepts:
 
 ## 5. Training and calibration loop
 
-1. **Shipped default.** Each question set ships with a calibration fitted on synthetic labelled data and on teacher labels. Teacher labels come from the generative model with reasoning on, run offline where its speed does not matter. New installs start from this default.
+1. **Shipped default.** Each question set ships with a calibration fitted on synthetic labelled data and on teacher labels. Teacher labels are synthetic only: teacher and judge come from open-weight OpenCode Go models of a different family than the student, with teacher prompts written from scratch and committed. Teacher prompts never include `profile.yaml`, a master CV, anything in `data/` or `${HATCH_HOME}`, or any real document. Labelling runs offline where its speed does not matter. New installs start from this default.
 2. **Personal refit.** A scheduled batch job (nightly or weekly) refits heads and calibration from the user's own decisions on this machine. It never runs in the request path.
 3. **Promotion gate.** A refit is served for a question only if it beats the current version on held-out rows (`fit` already reports, per question, whether its head beat the engine). Versions are kept so a regression can be rolled back.
-4. **Label hygiene first.** Labels must be trustworthy before they train anything:
-   - separate user dismissal from auto-archive on `job_postings.is_active` (archive sets `sync_status = "archived"`; user delete must be distinguishable);
-   - write `follow_up_emails.user_edits`, which is never written today;
-   - give `job_postings.match_score` one owner.
+4. **Label hygiene first (done in L1).** Labels must be trustworthy before they train anything:
+   - **Done (L1-C, PR #186, not yet merged at the recorded head):** user dismissal is separate from auto-archive: auto-archive sets `is_active = False` and `sync_status = "archived"`; user delete sets `is_active = False` and `sync_status = "dismissed"`. `unarchive_job` refuses a dismissed job with 409 and restores an archived job to `sync_status = "pending"`.
+   - **Done (L1-C, PR #186, not yet merged at the recorded head):** `PATCH /api/emails/{id}` writes `follow_up_emails.user_edits` on an edit that changes a field, as JSON metadata only (`fields`, `body_change_ratio`, `edits`, `last_edited_at`); it leaves `user_edits` alone when nothing changes and stores no email text.
+   - **Done (L1-A, #172):** `job_postings.match_score` has one owner: only the scorer writes it and the classifier never does. Label provenance is recorded in `label_sources` (`user` > `rules` > `classifier`), and the classifier selects on `classified_at IS NULL`.
 5. **Minimum data.** `fit` needs about five rows per option of the widest question plus a calibration hold-out (35 rows for a five-option question). Personal labels are few and skewed towards rejection, so synthetic and teacher labels carry the early stage.
 
 ## 6. Deployment
@@ -191,11 +191,11 @@ The classic encoders catch changed numbers, invented employers and invented cert
 - **Go** for the grounding check with a classic encoder, after a larger synthetic test set.
 - **Not yet measured:** the generative path on exactly the same 59 test adverts, long inputs beyond about 1,100 tokens, and coach decisions.
 
-## 10. Open decisions
+## 10. Decisions (DL1–DL3)
 
-- One engine or two: L0 favours the trainable 0.8B-reader engine for job fit and a classic encoder for grounding. Two engines cost about 8–9 GB together, against about 10 GB free on the reference laptop with the current stack.
-- Whether the review queue is a new Today section or a filter on the existing approvals list.
-- Whether the decision service is part of the default local-AI profile or opt-in only.
+- **DL1 (from L2):** Two engines: the 0.8B reader for job fit, a classic encoder for grounding.
+- **DL2 (from L3):** The review queue is a filter on the existing approvals list.
+- **DL3 (from L2):** The decision service is part of the default `local-ai` profile.
 
 ## Related documents
 
