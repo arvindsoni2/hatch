@@ -540,32 +540,71 @@ async def test_shadow_success_with_different_content_is_never_same(cv_service):
 
 
 async def test_real_latency_renews_runtime_lease(cv_service, monkeypatch):
-    from datetime import timedelta
+    import asyncio
+    from datetime import datetime, timedelta
     from app.runtime.workflow import WorkflowKernel
     from app.runtime.workflow.models import ExecutionClaimRecord
     from app.runtime_bindings.migration.cv_tailor import DurableCVTailorRuntime
 
-    _, factory, state = cv_service
-    # Keep the model call longer than the initial lease while leaving enough
-    # scheduler headroom for coverage-instrumented full-suite runs.  The former
-    # 20 ms / 80 ms timing window could expire during ordinary SQLite or event
-    # loop contention, making this lifecycle assertion nondeterministic.
-    state.delay = 0.9
+    _, factory, _ = cv_service
+    lease = timedelta(seconds=5)
+    start = datetime(2030, 1, 1)
+    renew_at = start + timedelta(seconds=2)
+    after_initial_lease = start + lease + timedelta(seconds=1)
+
+    class ControllableClock:
+        current = start
+
+        def now(self):
+            return self.current
+
+    clock = ControllableClock()
+    renewed = asyncio.Event()
+    renewals = []
+
+    class RecordingKernel(WorkflowKernel):
+        async def renew_claim(self, claim, now):
+            accepted = await super().renew_claim(claim, now)
+            if accepted:
+                renewals.append(now)
+                renewed.set()
+            return accepted
+
     original = DurableCVTailorRuntime.__init__
 
     def configure(self, *args, **kwargs):
-        original(self, *args, **kwargs, heartbeat_seconds=0.1)
+        original(self, *args, **kwargs, heartbeat_seconds=0.05)
 
     monkeypatch.setattr(DurableCVTailorRuntime, "__init__", configure)
     monkeypatch.setattr(
         "app.services.tailor_service.WorkflowKernel",
-        lambda factory: WorkflowKernel(factory, lease_duration=timedelta(seconds=0.8)),
+        lambda factory: RecordingKernel(factory, lease_duration=lease, clock=clock),
     )
+
+    original_ainvoke = ModelTransport.ainvoke
+    first_call = True
+
+    async def long_model_call(self, messages):
+        nonlocal first_call
+        if first_call:
+            first_call = False
+            clock.current = renew_at
+            while renew_at not in renewals:
+                renewed.clear()
+                await asyncio.wait_for(renewed.wait(), timeout=10)
+            clock.current = after_initial_lease
+        return await original_ainvoke(self, messages)
+
+    monkeypatch.setattr(ModelTransport, "ainvoke", long_model_call)
     doc = await generate(cv_service)
     assert Path(doc.file_path).exists()
+    assert not first_call
+    assert clock.current > start + lease
+    assert renew_at in renewals
     async with factory.session_factory() as db:
         claim = await db.scalar(select(ExecutionClaimRecord))
-        assert (claim.lease_expires_at - claim.claimed_at).total_seconds() > 0.8
+        assert claim.claimed_at == start
+        assert claim.lease_expires_at > start + lease
 
 
 async def test_model_timeout_is_metadata_only_and_never_publishes(
@@ -617,3 +656,91 @@ async def test_partial_renderer_failure_cleans_owned_stage_and_hides_history(
         assert not Path(row.staged_path).exists()
     assert CANARY not in str(error.value) + caplog.text
     assert not any("CV CONTENT:" in prompt for _, prompt in state.calls)
+
+
+async def test_heartbeat_renewal_after_finalize_does_not_cancel_published_cv(
+    cv_service, monkeypatch
+):
+    import asyncio
+    from datetime import datetime, timedelta
+
+    from app.runtime.workflow import WorkflowKernel
+    from app.runtime.workflow.models import TaskAttemptRecord, WorkflowRunRecord
+    from app.runtime_bindings.migration import cv_tailor as cv_tailor_module
+
+    _, factory, _ = cv_service
+    start = datetime(2030, 1, 1)
+
+    class ControllableClock:
+        current = start
+
+        def now(self):
+            return self.current
+
+    class ControlledAsyncio:
+        def __getattr__(self, name):
+            return getattr(asyncio, name)
+
+        async def sleep(self, _seconds):
+            heartbeat_waiting.set()
+            await heartbeat_gate.wait()
+
+    clock = ControllableClock()
+    heartbeat_gate = asyncio.Event()
+    heartbeat_waiting = asyncio.Event()
+    heartbeat_done = asyncio.Event()
+    renew_attempted = asyncio.Event()
+    renewals = []
+    heartbeat_tasks = []
+
+    class RecordingKernel(WorkflowKernel):
+        async def renew_claim(self, claim, now):
+            accepted = await super().renew_claim(claim, now)
+            renewals.append(accepted)
+            renew_attempted.set()
+            return accepted
+
+        async def finalize(self, claim, result, **kwargs):
+            accepted = await super().finalize(claim, result, **kwargs)
+            if accepted:
+                # Only let the heartbeat tick once finalization has released the claim.
+                heartbeat_gate.set()
+                waiters = {
+                    asyncio.create_task(renew_attempted.wait()),
+                    asyncio.create_task(heartbeat_done.wait()),
+                }
+                try:
+                    await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    for waiter in waiters:
+                        if not waiter.done():
+                            waiter.cancel()
+            return accepted
+
+    original_create_task = asyncio.create_task
+
+    def record_task(coro, *args, **kwargs):
+        task = original_create_task(coro, *args, **kwargs)
+        if getattr(getattr(coro, "cr_code", None), "co_name", None) == "_renew":
+            heartbeat_tasks.append(task)
+            task.add_done_callback(lambda _task: heartbeat_done.set())
+        return task
+
+    monkeypatch.setattr(cv_tailor_module, "asyncio", ControlledAsyncio())
+    monkeypatch.setattr(cv_tailor_module.asyncio, "create_task", record_task)
+    monkeypatch.setattr(
+        "app.services.tailor_service.WorkflowKernel",
+        lambda factory: RecordingKernel(
+            factory, lease_duration=timedelta(seconds=5), clock=clock
+        ),
+    )
+
+    doc = await generate(cv_service)
+    assert Path(doc.file_path).is_file()
+    assert heartbeat_tasks, "heartbeat task was not started"
+    async with factory.session_factory() as db:
+        attempt = await db.scalar(select(TaskAttemptRecord))
+        run = await db.scalar(select(WorkflowRunRecord))
+        assert attempt.status == "succeeded"
+        assert run.status == "completed"
+        assert run.failure_code is None

@@ -1,8 +1,10 @@
 """API endpoints for follow-up email drafting, review, and sending."""
 from __future__ import annotations
 
+import json
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from difflib import SequenceMatcher
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -240,24 +242,52 @@ async def update_email(
     if email.status not in ("draft", "approved"):
         raise HTTPException(status_code=400, detail=f"Cannot edit email in status '{email.status}'")
 
-    if body.subject is not None:
+    changed_fields: list[str] = []
+    body_change_ratio = 0.0
+
+    if body.subject is not None and body.subject != email.subject:
         email.subject = body.subject
-    if body.recipient_email is not None:
+        changed_fields.append("subject")
+    if body.recipient_email is not None and body.recipient_email != email.recipient_email:
         email.recipient_email = body.recipient_email
-    if body.recipient_name is not None:
+        changed_fields.append("recipient_email")
+    if body.recipient_name is not None and body.recipient_name != email.recipient_name:
         email.recipient_name = body.recipient_name
-    if body.body is not None:
+        changed_fields.append("recipient_name")
+    if body.body is not None and body.body != email.body_plain:
+        old_body = email.body_plain or ""
+        new_body = body.body
+        if old_body or new_body:
+            body_change_ratio = round(
+                1.0 - SequenceMatcher(None, old_body, new_body).ratio(), 4
+            )
         # Re-render HTML from updated plain text via a GeneratedEmail shell
         from ..schemas.email import GeneratedEmail  # noqa: PLC0415
         shell = GeneratedEmail(
             email_type=email.email_type,
             subject=email.subject,
             greeting="",
-            body=body.body,
+            body=new_body,
             sign_off="Kind regards,",
         )
-        email.body_plain = body.body
+        email.body_plain = new_body
         email.body_html = generator.render_html(shell)
+        changed_fields.append("body")
+
+    if changed_fields:
+        try:
+            previous = json.loads(email.user_edits) if email.user_edits else {}
+        except (TypeError, ValueError):
+            previous = {}
+        edits = int(previous.get("edits", 0)) if isinstance(previous, dict) else 0
+        email.user_edits = json.dumps(
+            {
+                "fields": changed_fields,
+                "body_change_ratio": float(body_change_ratio),
+                "edits": edits + 1,
+                "last_edited_at": datetime.now(timezone.utc).isoformat(),
+            }
+        )
 
     await db.commit()
     await db.refresh(email)

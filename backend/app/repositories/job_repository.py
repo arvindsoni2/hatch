@@ -424,18 +424,22 @@ class JobRepository:
         return await self.get_by_id(job_id)
 
     async def soft_delete(self, job_id: str) -> bool:
-        """Mark a job posting as inactive (soft delete).
+        """Dismiss a job posting (soft delete).
 
         Args:
-            job_id: UUID of the job to deactivate.
+            job_id: UUID of the job to dismiss.
 
         Returns:
-            True if the job was found and deactivated, False otherwise.
+            True if the job was found and dismissed, False otherwise.
         """
         result = await self._session.execute(
             update(JobPosting)
             .where(JobPosting.id == job_id)
-            .values(is_active=False, updated_at=datetime.utcnow())
+            .values(
+                is_active=False,
+                sync_status="dismissed",
+                updated_at=datetime.utcnow(),
+            )
         )
         return result.rowcount > 0
 
