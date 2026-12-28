@@ -38,12 +38,20 @@ updates:
   schedule:
     interval: weekly
   groups:
+    opentelemetry:
+      update-types:
+      - minor
+      - patch
+      patterns:
+      - 'opentelemetry-*'
     minor-and-patch:
       update-types:
       - minor
       - patch
       patterns:
       - '*'
+      exclude-patterns:
+      - 'opentelemetry-*'
   ignore:
   - dependency-name: '*'
     update-types:
