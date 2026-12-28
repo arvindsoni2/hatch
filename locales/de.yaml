@@ -47,13 +47,7 @@ legal_fields:
   - value: none
     label: None (English only)
   default: none
-scoring_context: 'When scoring location_match, consider work permit validity. Candidate
-  work permit: {work_permit}. If the job requires EU citizenship or a German permit
-  and the candidate does not have one, score location_match as 0. German language:
-  {language} — if the job requires German (B2+) and the candidate is "none" or "basic",
-  penalise location_match.
 
-  '
 job_boards:
 - id: linkedin
   name: LinkedIn

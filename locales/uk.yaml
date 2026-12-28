@@ -43,12 +43,6 @@ legal_fields:
         label: "Requires sponsorship"
     default: "citizen"
 
-scoring_context: >
-  When scoring location_match, consider IR35 status alignment.
-  Candidate IR35 preference: {ir35_preference}.
-  If the job specifies an IR35 status that conflicts with the preference, penalise location_match.
-  Right to work: {right_to_work} — if sponsorship is required and the job does not offer it, score location_match as 0.
-
 job_boards:
   - id: "reed"
     name: "Reed"

@@ -1,0 +1,492 @@
+[
+  {
+    "id": "uk-ir35-conflict-01",
+    "row": "uk ir35_preference vs ir35_status",
+    "expected_cap": 0.5,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "uk",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "London",
+            "country": "UK",
+            "remote_preference": "remote"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "GBP",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "ir35_preference": "outside"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Remote UK contract. AWS and Terraform required for this synthetic role.",
+      "location": "London remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0,
+      "ir35_status": "inside"
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  },
+  {
+    "id": "uk-sponsorship-unavailable-01",
+    "row": "uk right_to_work requires_sponsorship vs no sponsorship",
+    "expected_cap": 0.0,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "uk",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "London",
+            "country": "UK",
+            "remote_preference": "remote"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "GBP",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "right_to_work": "requires_sponsorship"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "No sponsorship available. Remote UK contract. AWS and Terraform required for this synthetic role.",
+      "location": "London remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  },
+  {
+    "id": "us-sponsorship-unavailable-01",
+    "row": "us work_auth requires_sponsorship vs no sponsorship",
+    "expected_cap": 0.0,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "us",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "New York",
+            "country": "US",
+            "remote_preference": "remote"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "USD",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "work_auth": "requires_sponsorship"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Must be authorized to work in the US without sponsorship. Remote US contract. AWS and Terraform required for this synthetic role.",
+      "location": "New York remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  },
+  {
+    "id": "us-clearance-secret-gap-01",
+    "row": "us clearance none vs Secret clearance required",
+    "expected_cap": 0.25,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "us",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "New York",
+            "country": "US",
+            "remote_preference": "remote"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "USD",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "clearance": "none"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Active Secret clearance required. Remote US contract. AWS and Terraform required for this synthetic role.",
+      "location": "New York remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  },
+  {
+    "id": "de-work-permit-required-01",
+    "row": "de work_permit requires_sponsorship vs EU/German permit required",
+    "expected_cap": 0.0,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "de",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "Berlin",
+            "country": "Germany",
+            "remote_preference": "remote"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "EUR",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "work_permit": "requires_sponsorship"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "EU citizenship or a German work permit required. Remote DE contract. AWS and Terraform required for this synthetic role.",
+      "location": "Berlin remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  },
+  {
+    "id": "de-language-b2-01",
+    "row": "de language basic vs German B2 required",
+    "expected_cap": 0.5,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "de",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "Berlin",
+            "country": "Germany",
+            "remote_preference": "remote"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "EUR",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "language": "basic"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "German B2 required. Remote DE contract. AWS and Terraform required for this synthetic role.",
+      "location": "Berlin remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  },
+  {
+    "id": "in-immediate-joiner-01",
+    "row": "in notice_period 90_days vs immediate joiner required",
+    "expected_cap": 0.5,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "in",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "Bengaluru",
+            "country": "India",
+            "remote_preference": "remote"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "INR",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "notice_period": "90_days"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Immediate joiner required. Remote IN contract. AWS and Terraform required for this synthetic role.",
+      "location": "Bengaluru remote",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  },
+  {
+    "id": "in-work-pattern-mismatch-01",
+    "row": "in work_preference remote vs stored working_pattern onsite",
+    "expected_cap": 0.5,
+    "expected_shortlist_before": true,
+    "expected_shortlist_after": false,
+    "profile": {
+      "locale": "in",
+      "candidate": {
+        "title": "Senior Cloud Architect",
+        "years_experience": 12
+      },
+      "skills": {
+        "primary": [
+          "AWS",
+          "Python"
+        ],
+        "secondary": [
+          "Terraform",
+          "Kubernetes"
+        ]
+      },
+      "search": {
+        "target_roles": [
+          "Cloud Architect"
+        ],
+        "locations": [
+          {
+            "city": "Bengaluru",
+            "country": "India",
+            "remote_preference": "any"
+          }
+        ]
+      },
+      "compensation": {
+        "min_rate": 500,
+        "max_rate": 750,
+        "currency": "INR",
+        "rate_type": "daily",
+        "legal_preferences": {
+          "work_preference": "remote"
+        }
+      },
+      "scoring": {
+        "method": "local",
+        "shortlist_threshold": 0.75
+      }
+    },
+    "job": {
+      "title": "Senior Cloud Architect",
+      "description": "Onsite contract in Bengaluru. AWS and Terraform required for this synthetic role.",
+      "location": "Bengaluru onsite",
+      "rate_text": "GBP 600/day",
+      "rate_min": 600.0,
+      "rate_max": 600.0,
+      "working_pattern": "onsite"
+    },
+    "model": {
+      "skill_match": 0.62,
+      "experience_match": 0.7
+    }
+  }
+]
