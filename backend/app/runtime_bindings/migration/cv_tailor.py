@@ -132,6 +132,7 @@ class DurableCVTailorRuntime:
         self.execution_id = None
         self.claim = self.request = self.package = self.run_record = None
         self.publication = None
+        self.heartbeat = None
 
     async def _claim(self):
         now = self.kernel.clock.now()
@@ -164,7 +165,7 @@ class DurableCVTailorRuntime:
         if published:
             return published
         self.claim = await self._claim()
-        heartbeat = asyncio.create_task(self._renew(asyncio.current_task()))
+        self.heartbeat = asyncio.create_task(self._renew(asyncio.current_task()))
         try:
             with metadata_capture():
                 async with self.factory.session_factory() as db:
@@ -191,6 +192,7 @@ class DurableCVTailorRuntime:
                 )
                 await self._record_evaluation(cv, ats)
                 if mode is RuntimeMode.SHADOW:
+                    await self._stop_heartbeat()
                     if not await self.kernel.finalize(self.claim, {"result_ref": "sha256:" + content_hash(cv)}, now=self.kernel.clock.now()):
                         raise CVRuntimeError("cv_tailor_claim_lost")
                     return CVTailorRuntimeResult(ExecutionResultCode.SUCCESS, "cv_tailor_valid", CVTailorOutput(tailored_cv=cv),
@@ -221,9 +223,15 @@ class DurableCVTailorRuntime:
             return CVTailorRuntimeResult(ExecutionResultCode.PERMANENT_FAILURE, reason,
                 execution_id=self.execution_id, run_id=self.run_record.id)
         finally:
-            heartbeat.cancel()
-            with suppress(asyncio.CancelledError):
-                await heartbeat
+            await self._stop_heartbeat()
+
+    async def _stop_heartbeat(self):
+        if self.heartbeat is None:
+            return
+        self.heartbeat.cancel()
+        with suppress(asyncio.CancelledError):
+            await self.heartbeat
+        self.heartbeat = None
 
     async def _renew(self, owner):
         while True:
@@ -479,6 +487,7 @@ class DurableCVTailorRuntime:
                     "variant": values["variant"], "content_hash": row.content_hash, "run_id": row.run_id,
                     "artifact_hash": row.artifact_hash, "byte_count": row.byte_count, "section_count": row.section_count}), status="generated")
             saved.document_id, saved.state = projected.id, "published"
+        await self._stop_heartbeat()
         accepted = await self.kernel.finalize(self.claim, {"result_ref": "artifact:" + row.id,
             "artifact_hash": row.artifact_hash, "artifact_bytes": row.byte_count, "section_count": row.section_count,
             "artifact_location_hash": hashlib.sha256(row.final_path.encode()).hexdigest()}, projection=project, now=self.kernel.clock.now())
