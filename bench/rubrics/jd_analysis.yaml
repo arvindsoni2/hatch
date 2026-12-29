@@ -1,0 +1,26 @@
+job: jd_analysis
+criteria:
+  - id: explicit_extraction
+    description: Extracts details stated in the synthetic advert without inventing values.
+    anchors:
+      "1": "Invents several details or contradicts the advert."
+      "3": "Mostly grounded with one or two unsupported inferences."
+      "5": "Every extracted value is explicit in the advert and copied faithfully."
+  - id: requirement_coverage
+    description: Captures the advert's must-have, nice-to-have and responsibility signals.
+    anchors:
+      "1": "Misses most core requirements or responsibilities."
+      "3": "Captures the main requirements but misses useful secondary detail."
+      "5": "Covers all material requirements, responsibilities and context."
+  - id: ats_keyword_quality
+    description: Groups relevant tools, methods, domain terms and certifications cleanly.
+    anchors:
+      "1": "Keywords are missing, duplicated or irrelevant."
+      "3": "Useful keywords are present but unevenly grouped or incomplete."
+      "5": "Keywords are accurate, specific, well grouped and free of noise."
+  - id: structured_clarity
+    description: Uses the expected structured fields coherently and concisely.
+    anchors:
+      "1": "Fields are empty, misplaced or confusing."
+      "3": "Structure is usable with some vague or redundant entries."
+      "5": "Structure is complete, clear and concise throughout."
