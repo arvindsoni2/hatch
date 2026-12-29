@@ -1,0 +1,2 @@
+# Bench-only dependencies beyond backend/requirements.txt.
+# None yet: bench uses httpx, pydantic and Jinja2 from backend/requirements.txt.

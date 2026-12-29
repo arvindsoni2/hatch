@@ -1,0 +1,114 @@
+{
+  "personal": {
+    "full_name": "Mei Chen",
+    "email": "mei.chen@example.test",
+    "phone": "+1 206 555 0106",
+    "location": "Seattle, USA",
+    "linkedin": "https://example.invalid/in/mei-chen",
+    "title": "Instructional Designer"
+  },
+  "summary_variants": {
+    "default": "Instructional designer with 7 years building accessible curriculum, assessment design and blended learning in learning management systems. Uses Storyline and WCAG standards.",
+    "leadership": "Learning designer who leads stakeholder review, content migration and adult learning programmes with measurable completion gains."
+  },
+  "experience": [
+    {
+      "role": "Instructional Designer",
+      "company": "Brightline Learning Studio",
+      "period": "2021-2026",
+      "location": "Seattle, USA",
+      "achievements": [
+        {
+          "text": "Rebuilt 18 courses for WCAG accessibility and reduced learner support tickets by 28%."
+        },
+        {
+          "text": "Designed assessment design rubrics with 40 faculty reviewers across 4 programmes."
+        },
+        {
+          "text": "Migrated 120 learning modules into a new learning management system with zero downtime."
+        }
+      ]
+    },
+    {
+      "role": "Curriculum Designer",
+      "company": "Maplewood Education Partners",
+      "period": "2019-2021",
+      "location": "Portland, USA",
+      "achievements": [
+        {
+          "text": "Developed 9 blended learning modules in Storyline and improved course completion by 22%."
+        },
+        {
+          "text": "Facilitated 15 adult learning workshops for 160 staff."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Design",
+      "items": [
+        "Curriculum Design",
+        "Assessment Design",
+        "Adult Learning",
+        "Accessibility"
+      ]
+    },
+    {
+      "category": "Tools",
+      "items": [
+        "Learning Management Systems",
+        "Storyline",
+        "Facilitation",
+        "WCAG"
+      ]
+    }
+  ],
+  "certifications": [
+    "ATD Instructional Design Certificate"
+  ],
+  "education": [
+    {
+      "qualification": "MA Learning Design",
+      "institution": "Cascadia University",
+      "year": "2019"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Instructional Designer",
+      "Curriculum Designer"
+    ],
+    "locations": [
+      {
+        "city": "Seattle",
+        "country": "USA",
+        "remote_preference": "remote"
+      }
+    ],
+    "compensation": {
+      "currency": "USD",
+      "min_rate": 95000,
+      "max_rate": 115000,
+      "rate_type": "annual",
+      "legal_preferences": {
+        "work_auth": "authorized"
+      }
+    },
+    "primary_skills": [
+      "Curriculum Design",
+      "Learning Management Systems",
+      "Accessibility"
+    ],
+    "secondary_skills": [
+      "Assessment Design",
+      "Storyline",
+      "WCAG"
+    ],
+    "preferred_domains": [
+      "education",
+      "learning"
+    ],
+    "years_experience": 7
+  }
+}

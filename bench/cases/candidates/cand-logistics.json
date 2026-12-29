@@ -1,0 +1,114 @@
+{
+  "personal": {
+    "full_name": "Lucas Ferreira",
+    "email": "lucas.ferreira@example.test",
+    "phone": "+1 214 555 0108",
+    "location": "Dallas, USA",
+    "linkedin": "https://example.invalid/in/lucas-ferreira",
+    "title": "Logistics Coordinator"
+  },
+  "summary_variants": {
+    "default": "Logistics coordinator with 5 years in route optimisation, fleet management and warehouse systems. Keeps freight moving through clear vendor negotiation and customs documentation.",
+    "leadership": "Supply chain planner who improves inventory control, Excel reporting and carrier performance across regional networks."
+  },
+  "experience": [
+    {
+      "role": "Logistics Coordinator",
+      "company": "Cascade Freight Lines",
+      "period": "2022-2026",
+      "location": "Dallas, USA",
+      "achievements": [
+        {
+          "text": "Optimised 45 delivery routes and reduced cost per mile by 14% across a regional fleet."
+        },
+        {
+          "text": "Maintained 99% customs documentation accuracy for 600 shipments and improved WMS data quality."
+        },
+        {
+          "text": "Negotiated vendor rates with 8 carriers and cut freight forwarding delays by 20%."
+        }
+      ]
+    },
+    {
+      "role": "Supply Chain Planner",
+      "company": "Blue Harbor Logistics",
+      "period": "2021-2022",
+      "location": "Houston, USA",
+      "achievements": [
+        {
+          "text": "Improved inventory control accuracy by 16% across 2 warehouses using Excel and WMS reports."
+        },
+        {
+          "text": "Tracked fleet management KPIs for 30 vehicles and reduced idle time by 9%."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Planning",
+      "items": [
+        "Route Optimisation",
+        "Fleet Management",
+        "Inventory Control",
+        "Vendor Negotiation"
+      ]
+    },
+    {
+      "category": "Operations",
+      "items": [
+        "WMS",
+        "Freight Forwarding",
+        "Customs Documentation",
+        "Excel"
+      ]
+    }
+  ],
+  "certifications": [
+    "APICS CSCP"
+  ],
+  "education": [
+    {
+      "qualification": "BBA Supply Chain Management",
+      "institution": "Lone Star University",
+      "year": "2021"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Logistics Coordinator",
+      "Supply Chain Planner"
+    ],
+    "locations": [
+      {
+        "city": "Dallas",
+        "country": "USA",
+        "remote_preference": "onsite"
+      }
+    ],
+    "compensation": {
+      "currency": "USD",
+      "min_rate": 65000,
+      "max_rate": 80000,
+      "rate_type": "annual",
+      "legal_preferences": {
+        "work_auth": "authorized"
+      }
+    },
+    "primary_skills": [
+      "Route Optimisation",
+      "Fleet Management",
+      "WMS"
+    ],
+    "secondary_skills": [
+      "Freight Forwarding",
+      "Customs Documentation",
+      "Excel"
+    ],
+    "preferred_domains": [
+      "logistics",
+      "supply chain"
+    ],
+    "years_experience": 5
+  }
+}

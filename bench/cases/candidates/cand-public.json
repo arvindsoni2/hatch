@@ -1,0 +1,114 @@
+{
+  "personal": {
+    "full_name": "Omar Haddad",
+    "email": "omar.haddad@example.test",
+    "phone": "+44 20 7946 0109",
+    "location": "London, UK",
+    "linkedin": "https://example.invalid/in/omar-haddad",
+    "title": "Policy Analyst"
+  },
+  "summary_variants": {
+    "default": "Policy analyst with 6 years in policy analysis, programme governance and stakeholder engagement. Produces clear report writing and impact assessment for public programmes.",
+    "leadership": "Programme officer who manages risk registers, FOI requests and public procurement evidence with transparent evaluation design."
+  },
+  "experience": [
+    {
+      "role": "Policy Analyst",
+      "company": "Civic Horizons Unit",
+      "period": "2022-2026",
+      "location": "London, UK",
+      "achievements": [
+        {
+          "text": "Produced 9 impact assessment reports and briefings for a £12 million public programme."
+        },
+        {
+          "text": "Coordinated 25 stakeholder engagement sessions and closed 40 FOI requests within statutory deadlines."
+        },
+        {
+          "text": "Maintained programme governance risk registers across 6 workstreams."
+        }
+      ]
+    },
+    {
+      "role": "Programme Officer",
+      "company": "Northbridge Public Commission",
+      "period": "2020-2022",
+      "location": "Leeds, UK",
+      "achievements": [
+        {
+          "text": "Supported public procurement rounds worth £4 million with compliant evaluation records."
+        },
+        {
+          "text": "Improved policy analysis reporting cycles and cut drafting time by 15%."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Policy",
+      "items": [
+        "Policy Analysis",
+        "Impact Assessment",
+        "Public Procurement",
+        "FOI Requests"
+      ]
+    },
+    {
+      "category": "Delivery",
+      "items": [
+        "Stakeholder Engagement",
+        "Report Writing",
+        "Programme Governance",
+        "Risk Registers"
+      ]
+    }
+  ],
+  "certifications": [
+    "PRINCE2 Foundation"
+  ],
+  "education": [
+    {
+      "qualification": "MSc Public Policy",
+      "institution": "Thames University",
+      "year": "2020"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Policy Analyst",
+      "Programme Officer"
+    ],
+    "locations": [
+      {
+        "city": "London",
+        "country": "UK",
+        "remote_preference": "hybrid"
+      }
+    ],
+    "compensation": {
+      "currency": "GBP",
+      "min_rate": 45000,
+      "max_rate": 58000,
+      "rate_type": "annual",
+      "legal_preferences": {
+        "right_to_work": "no_sponsorship_needed"
+      }
+    },
+    "primary_skills": [
+      "Policy Analysis",
+      "Stakeholder Engagement",
+      "Impact Assessment"
+    ],
+    "secondary_skills": [
+      "Report Writing",
+      "Programme Governance",
+      "Risk Registers"
+    ],
+    "preferred_domains": [
+      "public_sector",
+      "policy"
+    ],
+    "years_experience": 6
+  }
+}

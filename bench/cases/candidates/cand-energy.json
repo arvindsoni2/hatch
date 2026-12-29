@@ -1,0 +1,115 @@
+{
+  "personal": {
+    "full_name": "Samira Khan",
+    "email": "samira.khan@example.test",
+    "phone": "+44 131 555 0105",
+    "location": "Edinburgh, UK",
+    "linkedin": "https://example.invalid/in/samira-khan",
+    "title": "Renewable Energy Engineer"
+  },
+  "summary_variants": {
+    "default": "Renewable energy engineer with 6 years in grid connection, power systems and SCADA commissioning. Translates electrical design into reliable generation assets.",
+    "leadership": "Project engineer who coordinates grid compliance studies, HVDC packages and commissioning plans with suppliers and network operators."
+  },
+  "experience": [
+    {
+      "role": "Renewable Energy Engineer",
+      "company": "Redwood Grid Services",
+      "period": "2022-2026",
+      "location": "Edinburgh, UK",
+      "achievements": [
+        {
+          "text": "Secured grid connection approval for 5 wind sites totalling 320 MW through power systems studies."
+        },
+        {
+          "text": "Commissioned SCADA interfaces across 3 substations and reduced fault investigation time by 30%."
+        },
+        {
+          "text": "Produced electrical design packages and PVsyst yield models for 2 solar projects."
+        }
+      ]
+    },
+    {
+      "role": "Grid Connection Engineer",
+      "company": "Northwind Renewables",
+      "period": "2020-2022",
+      "location": "Glasgow, UK",
+      "achievements": [
+        {
+          "text": "Supported HVDC compliance testing for 1 offshore link and coordinated 12 technical reviews."
+        },
+        {
+          "text": "Improved asset reliability reporting across 8 generation sites."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Power",
+      "items": [
+        "Grid Connection",
+        "Power Systems",
+        "Electrical Design",
+        "HVDC"
+      ]
+    },
+    {
+      "category": "Delivery",
+      "items": [
+        "SCADA",
+        "Renewable Energy",
+        "PVsyst",
+        "Commissioning"
+      ]
+    }
+  ],
+  "certifications": [
+    "Chartered Engineer",
+    "IOSH Managing Safely"
+  ],
+  "education": [
+    {
+      "qualification": "MEng Electrical Engineering",
+      "institution": "Forth Valley University",
+      "year": "2020"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Renewable Energy Engineer",
+      "Grid Connection Engineer"
+    ],
+    "locations": [
+      {
+        "city": "Edinburgh",
+        "country": "UK",
+        "remote_preference": "hybrid"
+      }
+    ],
+    "compensation": {
+      "currency": "GBP",
+      "min_rate": 500,
+      "max_rate": 650,
+      "rate_type": "daily",
+      "legal_preferences": {
+        "ir35_preference": "outside"
+      }
+    },
+    "primary_skills": [
+      "Grid Connection",
+      "Power Systems",
+      "SCADA"
+    ],
+    "secondary_skills": [
+      "Electrical Design",
+      "PVsyst",
+      "Commissioning"
+    ],
+    "preferred_domains": [
+      "energy",
+      "renewables"
+    ],
+    "years_experience": 6
+  }
+}

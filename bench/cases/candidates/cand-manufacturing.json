@@ -1,0 +1,115 @@
+{
+  "personal": {
+    "full_name": "Grace Thompson",
+    "email": "grace.thompson@example.test",
+    "phone": "+1 313 555 0110",
+    "location": "Detroit, USA",
+    "linkedin": "https://example.invalid/in/grace-thompson",
+    "title": "Manufacturing Engineer"
+  },
+  "summary_variants": {
+    "default": "Manufacturing engineer with 9 years in Lean Manufacturing, Six Sigma and CNC Machining. Solves line downtime through root cause analysis and ISO 9001 controls.",
+    "leadership": "Process engineer who improves production planning, AutoCAD layouts and GD&T quality across assembly teams."
+  },
+  "experience": [
+    {
+      "role": "Manufacturing Engineer",
+      "company": "Harvest Iron Works",
+      "period": "2021-2026",
+      "location": "Detroit, USA",
+      "achievements": [
+        {
+          "text": "Ran Lean Manufacturing Kaizen events that reduced line downtime by 27% across 2 plants."
+        },
+        {
+          "text": "Led Six Sigma root cause analysis on 8 quality escapes and cut scrap cost by $180,000."
+        },
+        {
+          "text": "Improved CNC Machining cycle times by 12% and updated AutoCAD layouts for 5 cells."
+        }
+      ]
+    },
+    {
+      "role": "Process Engineer",
+      "company": "Cobalt Assembly Systems",
+      "period": "2017-2021",
+      "location": "Toledo, USA",
+      "achievements": [
+        {
+          "text": "Maintained ISO 9001 production planning records across 3 assembly lines."
+        },
+        {
+          "text": "Applied GD&T reviews to 40 drawings and reduced supplier quality returns by 19%."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Methods",
+      "items": [
+        "Lean Manufacturing",
+        "Six Sigma",
+        "Root Cause Analysis",
+        "ISO 9001"
+      ]
+    },
+    {
+      "category": "Production",
+      "items": [
+        "CNC Machining",
+        "AutoCAD",
+        "Production Planning",
+        "GD&T"
+      ]
+    }
+  ],
+  "certifications": [
+    "Six Sigma Green Belt",
+    "PMP"
+  ],
+  "education": [
+    {
+      "qualification": "BSE Mechanical Engineering",
+      "institution": "Great Lakes University",
+      "year": "2017"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Manufacturing Engineer",
+      "Process Engineer"
+    ],
+    "locations": [
+      {
+        "city": "Detroit",
+        "country": "USA",
+        "remote_preference": "onsite"
+      }
+    ],
+    "compensation": {
+      "currency": "USD",
+      "min_rate": 90000,
+      "max_rate": 110000,
+      "rate_type": "annual",
+      "legal_preferences": {
+        "work_auth": "authorized"
+      }
+    },
+    "primary_skills": [
+      "Lean Manufacturing",
+      "Six Sigma",
+      "CNC Machining"
+    ],
+    "secondary_skills": [
+      "Root Cause Analysis",
+      "AutoCAD",
+      "ISO 9001"
+    ],
+    "preferred_domains": [
+      "manufacturing",
+      "industrial"
+    ],
+    "years_experience": 9
+  }
+}
