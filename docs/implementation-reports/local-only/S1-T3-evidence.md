@@ -72,9 +72,32 @@ Not applicable; no schema or database change.
 
 ## Not run / known limits / deviations
 
-- `question_generation` has no top-level Pydantic result model: `prompt_catalog.py` names `QuestionPresentationList`, but that class does not exist in `backend/app`; the production service returns the `QuestionGenerationResult` dataclass wrapping `list[QuestionPresentation]` and validates raw items with custom logic. Per the task stop rule this is reported as a deviation. `schema_valid("question_generation", ...)` currently extracts the questions array and validates each raw item through the production `QuestionPresentation` model after supplying the service-assigned `id`, `num` and `total`. It does not reproduce the service's count, category, difficulty or requirement-id gates. Needs owner/reviewer decision on whether to keep this adapter or treat the job as unsupported for schema validity.
-- `ats_keywords` raw output is validated against the production `ATSScoreResult` model named by `prompt_catalog.py`; the production `ATSOptimiser` normally transforms raw fields before building that result, so validation checks the Pydantic shape, not the full ATS machine.
-- Judge model recording reads an optional keyword `judge_model` argument or a `.model` attribute on the injected completion callable; if neither is supplied the result records `judge_model="unknown"`. Qwen-family names are rejected with `ValueError`.
+- `question_generation` has no top-level Pydantic result model, so `schema_valid(job, output, case=None)` requires `case` (`case_required` if missing) and calls production `question_generator._validate_questions(raw, expected_count, requirement_ids)` with `case.inputs.question_count` and the requirement ids. It is valid only when `gate_codes` is empty and accepted count equals `expected_count`; gate codes are returned in `errors`. The previous `QuestionPresentation` adapter was removed.
+- `ats_keywords` accepts `overall_score` as an int or float from 0 to 100 (including fractional scores) and validates the list fields through `ATSScoreResult`.
+- Judge model recording requires a non-empty `judge_model=` keyword or `.model` attribute; otherwise `judge()` raises `ValueError` (no `"unknown"` fallback). Qwen-family names are rejected with `ValueError`.
 - Backend regression suite not run because no backend file changed.
 
-Ready for review: yes — new files only, tests/ruff/docs/diff checks green; question_generation schema mapping needs reviewer/owner decision noted above.
+Ready for review: yes — new files only, tests/ruff/docs/diff checks green; repair cycle 1 addressed the question_generation schema decision.
+
+## Repair cycle 1
+
+Reviewer decisions applied:
+
+- `question_generation`: removed the `QuestionPresentation` adapter; `schema_valid` requires `case`, calls `app.services.question_generator._validate_questions` with `case.inputs.question_count` and requirement ids, rejects non-empty gate codes, and reports the gate codes in `errors`. Tests cover valid output, missing case, wrong count, unknown requirement id and bad category.
+- `fabrication`: `FabricationCheckResult.fabricated` is `bool | None`; invalid CV or master CV inputs return `None` with `invalid_cv` / `invalid_master_cv` instead of `False`.
+- `judge`: `judge_model` is required from the keyword or `.model` attribute; missing/empty raises `ValueError`; the Qwen-family guard remains.
+- `ats_keywords`: accepts int/float `overall_score` from 0 to 100 (72.5 valid, 101 invalid) while keeping list-field validation.
+
+```text
+$ PATH=/home/asoni/.venvs/hatch-p312/bin:$PATH PYTHONPATH=backend python -m pytest -q --no-cov -p no:cacheprovider bench/tests
+29 passed in 1.20s
+
+$ PATH=/home/asoni/.venvs/hatch-p312/bin:$PATH ruff check --config backend/ruff.toml bench/
+All checks passed!
+
+$ PATH=/home/asoni/.venvs/hatch-p312/bin:$PATH python scripts/check_docs.py
+Documentation validation passed.
+
+$ git diff --check
+(no output, exit 0)
+```

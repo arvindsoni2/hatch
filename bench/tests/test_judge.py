@@ -114,6 +114,15 @@ async def test_judge_rejects_qwen_family_model() -> None:
 
 
 @pytest.mark.asyncio
+async def test_judge_requires_model_name() -> None:
+    async def no_model(system: str, user: str) -> str:
+        return '{"score": 4, "reason": "ok"}'
+
+    with pytest.raises(ValueError, match="judge model"):
+        await judge("cv_tailoring", CASE, OUTPUT, load_rubric("cv_tailoring"), no_model)
+
+
+@pytest.mark.asyncio
 async def test_judge_accepts_explicit_model_name() -> None:
     complete = FakeComplete(['{"score": 3, "reason": "Adequate."}'], model="unknown")
 

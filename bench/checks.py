@@ -10,7 +10,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.agents.tools.scoring_contract import _ScoreResult, _TriageResult
-from app.schemas.coach import AnswerEvaluation, QuestionPresentation
+from app.schemas.coach import AnswerEvaluation
 from app.schemas.tailor import (
     ATSKeywords,
     ATSScoreResult,
@@ -18,7 +18,7 @@ from app.schemas.tailor import (
     JDAnalysisResult,
     TailoredCVResult,
 )
-from app.services import grounding_validator
+from app.services import grounding_validator, question_generator
 from benchmarks.contracts import (
     BenchmarkCase,
     ExpectedFacts,
@@ -48,7 +48,7 @@ class KeywordRecallResult(BaseModel):
 class FabricationCheckResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    fabricated: bool
+    fabricated: bool | None
     blocking: list[str] = Field(default_factory=list)
     advisory: list[str] = Field(default_factory=list)
     reason: str
@@ -86,7 +86,6 @@ _RESULT_MODELS: dict[str, type[BaseModel]] = {
     "triage": _TriageResult,
     "fit": _ScoreResult,
     "jd_analysis": JDAnalysisResult,
-    "ats_keywords": ATSScoreResult,
     "cv_tailoring": TailoredCVResult,
     "cover_letter": CoverLetterResult,
     "answer_evaluation": AnswerEvaluation,
@@ -103,49 +102,94 @@ def _as_payload(value: Any) -> Any:
     return value
 
 
-def _validate_question_generation(output: Any) -> BaseModel:
-    data = _as_payload(output)
-    if isinstance(data, Mapping):
-        items = None
-        for key in ("questions", "items", "data", "interview_questions"):
-            if key in data:
-                candidate = data[key]
-                items = candidate if isinstance(candidate, list) else None
-                break
-        if items is None:
-            list_values = [value for value in data.values() if isinstance(value, list)]
-            items = list_values[0] if len(list_values) == 1 else None
-    elif isinstance(data, list):
-        items = data
-    else:
-        items = None
-    if not isinstance(items, list) or not items:
-        raise ValueError("question_generation output must contain a non-empty questions list")
-    total = len(items)
-    validated: list[QuestionPresentation] = []
-    for index, item in enumerate(items, start=1):
-        if not isinstance(item, Mapping):
-            raise ValueError("question items must be objects")
-        payload = {
-            **item,
-            "id": f"q_{index}",
-            "num": index,
-            "total": total,
-        }
-        validated.append(QuestionPresentation.model_validate(payload))
-    return validated[-1]
+def _validate_ats_keywords(output: Any) -> SchemaCheckResult:
+    try:
+        data = _as_payload(output)
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        return SchemaCheckResult(
+            valid=False, reason="invalid", errors=[str(exc)[:500]]
+        )
+    if not isinstance(data, Mapping):
+        return SchemaCheckResult(
+            valid=False,
+            reason="invalid",
+            errors=["ats_keywords output must be an object"],
+        )
+    score = data.get("overall_score")
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return SchemaCheckResult(
+            valid=False,
+            reason="invalid",
+            errors=["overall_score must be a number from 0 to 100"],
+        )
+    if not 0 <= float(score) <= 100:
+        return SchemaCheckResult(
+            valid=False,
+            reason="invalid",
+            errors=["overall_score must be between 0 and 100"],
+        )
+    payload = dict(data)
+    payload["overall_score"] = int(float(score))
+    try:
+        ATSScoreResult.model_validate(payload)
+    except (ValidationError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        return SchemaCheckResult(
+            valid=False, reason="invalid", errors=[str(exc)[:500]]
+        )
+    return SchemaCheckResult(valid=True, reason="valid")
 
 
-def schema_valid(job: str, output: Any) -> SchemaCheckResult:
+def schema_valid(
+    job: str,
+    output: Any,
+    case: Mapping[str, Any] | None = None,
+) -> SchemaCheckResult:
     """Validate a model output against the app result model for its job."""
     if job == "question_generation":
+        if case is None or not isinstance(case, Mapping):
+            return SchemaCheckResult(valid=False, reason="case_required")
+        inputs = case.get("inputs")
+        if not isinstance(inputs, Mapping):
+            return SchemaCheckResult(
+                valid=False,
+                reason="invalid",
+                errors=["case inputs missing"],
+            )
         try:
-            _validate_question_generation(output)
-        except (ValidationError, ValueError, TypeError, json.JSONDecodeError) as exc:
+            expected_count = int(inputs["question_count"])
+            requirements = inputs["requirements"]
+            if not isinstance(requirements, list):
+                raise ValueError("case requirements must be a list")
+            requirement_ids = tuple(
+                str(item["requirement_id"]) for item in requirements
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            return SchemaCheckResult(
+                valid=False,
+                reason="invalid",
+                errors=[f"invalid case: {exc}"],
+            )
+        try:
+            raw = _as_payload(output)
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
             return SchemaCheckResult(
                 valid=False, reason="invalid", errors=[str(exc)[:500]]
             )
-        return SchemaCheckResult(valid=True, reason="valid")
+        validation = question_generator._validate_questions(
+            raw, expected_count, requirement_ids
+        )
+        valid = (
+            not validation.gate_codes
+            and len(validation.accepted) == expected_count
+        )
+        return SchemaCheckResult(
+            valid=valid,
+            reason="valid" if valid else "invalid",
+            errors=list(validation.gate_codes),
+        )
+
+    if job == "ats_keywords":
+        return _validate_ats_keywords(output)
 
     model = _RESULT_MODELS.get(job)
     if model is None:
@@ -205,9 +249,9 @@ def fabrication(
             else TailoredCVResult.model_validate(_as_payload(cv_output))
         )
     except (ValidationError, ValueError, TypeError, json.JSONDecodeError):
-        return FabricationCheckResult(fabricated=False, reason="invalid_cv")
+        return FabricationCheckResult(fabricated=None, reason="invalid_cv")
     if not isinstance(master_cv, Mapping):
-        return FabricationCheckResult(fabricated=False, reason="invalid_master_cv")
+        return FabricationCheckResult(fabricated=None, reason="invalid_master_cv")
     blocking, advisory = grounding_validator.validate(cv, dict(master_cv))
     return FabricationCheckResult(
         fabricated=bool(blocking),

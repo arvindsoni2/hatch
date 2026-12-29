@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 from bench.checks import (
@@ -144,6 +145,41 @@ def _case(cv_length_tolerance: float = 0.5) -> dict[str, Any]:
     }
 
 
+def _question_case() -> dict[str, Any]:
+    return {
+        "inputs": {
+            "question_count": 2,
+            "requirements": [
+                {"requirement_id": "req-alpha"},
+                {"requirement_id": "req-beta"},
+            ],
+        }
+    }
+
+
+def _question_output() -> dict[str, Any]:
+    return {
+        "questions": [
+            {
+                "text": "How do you test synthetic cloud changes?",
+                "category": "Technical",
+                "difficulty": "medium",
+                "context": "Synthetic context.",
+                "requirement_id": "req-alpha",
+                "order_in_session": 1,
+            },
+            {
+                "text": "How do you handle a delivery risk?",
+                "category": "Behavioural",
+                "difficulty": "hard",
+                "context": "Synthetic context.",
+                "requirement_id": "req-beta",
+                "order_in_session": 2,
+            },
+        ]
+    }
+
+
 def test_schema_valid_accepts_and_rejects_each_job() -> None:
     valid_payloads = {
         "triage": {"relevant": True, "reason": "Synthetic match."},
@@ -171,18 +207,7 @@ def test_schema_valid_accepts_and_rejects_each_job() -> None:
             "sign_off": "Kind regards,",
             "word_count": 2,
         },
-        "question_generation": {
-            "questions": [
-                {
-                    "text": "How do you test synthetic cloud changes?",
-                    "category": "Technical",
-                    "difficulty": "medium",
-                    "context": "Synthetic context.",
-                    "requirement_id": "requirement-abc",
-                    "order_in_session": 1,
-                }
-            ]
-        },
+        "question_generation": _question_output(),
         "answer_evaluation": {
             "scores": {
                 "relevance": 7,
@@ -207,12 +232,21 @@ def test_schema_valid_accepts_and_rejects_each_job() -> None:
         "question_generation": {"questions": [{"category": "Technical"}]},
         "answer_evaluation": {"evaluation_state": "completed", "overall": None},
     }
+    question_case = _question_case()
     for job, payload in valid_payloads.items():
-        result = schema_valid(job, payload)
+        result = schema_valid(
+            job,
+            payload,
+            case=question_case if job == "question_generation" else None,
+        )
         assert result.valid is True, (job, result.errors)
         assert result.reason == "valid"
     for job, payload in invalid_payloads.items():
-        result = schema_valid(job, payload)
+        result = schema_valid(
+            job,
+            payload,
+            case=question_case if job == "question_generation" else None,
+        )
         assert result.valid is False, job
         assert result.reason == "invalid"
 
@@ -221,6 +255,53 @@ def test_schema_valid_unknown_job() -> None:
     result = schema_valid("video_feedback", {})
     assert result.valid is False
     assert result.reason == "unsupported_job"
+
+
+def test_question_generation_requires_case_and_production_gates() -> None:
+    case = _question_case()
+    valid = schema_valid("question_generation", _question_output(), case=case)
+    assert valid.valid is True
+    assert valid.reason == "valid"
+
+    missing = schema_valid("question_generation", _question_output())
+    assert missing.valid is False
+    assert missing.reason == "case_required"
+
+    wrong_count = schema_valid(
+        "question_generation",
+        {"questions": _question_output()["questions"][:1]},
+        case=case,
+    )
+    assert wrong_count.valid is False
+    assert "coach_question_count_mismatch" in wrong_count.errors
+
+    unknown = deepcopy(_question_output())
+    unknown["questions"][0]["requirement_id"] = "req-missing"
+    unknown_result = schema_valid("question_generation", unknown, case=case)
+    assert unknown_result.valid is False
+    assert "coach_question_requirement_unknown" in unknown_result.errors
+
+    bad_category = deepcopy(_question_output())
+    bad_category["questions"][0]["category"] = "InvalidCategory"
+    category_result = schema_valid("question_generation", bad_category, case=case)
+    assert category_result.valid is False
+    assert "coach_question_category_invalid" in category_result.errors
+
+
+def test_ats_keywords_accepts_fractional_score_and_rejects_above_100() -> None:
+    payload = {
+        "overall_score": 72.5,
+        "keyword_matches": [{"keyword": "AWS", "found": True}],
+        "format_warnings": [],
+        "missing_critical": [],
+        "improvement_suggestions": [],
+    }
+    assert schema_valid("ats_keywords", payload).valid is True
+    assert schema_valid("ats_keywords", {**payload, "overall_score": 101}).valid is False
+    assert (
+        schema_valid("ats_keywords", {**payload, "format_warnings": "not-a-list"}).valid
+        is False
+    )
 
 
 def test_keyword_recall_is_case_insensitive_whole_word_and_handles_phrases() -> None:
@@ -264,7 +345,7 @@ def test_fabrication_passes_grounded_cv_and_flags_invented_employer() -> None:
 
 def test_fabrication_invalid_cv_is_reported() -> None:
     result = fabrication({"skills": []}, MASTER_CV)
-    assert result.fabricated is False
+    assert result.fabricated is None
     assert result.reason == "invalid_cv"
 
 

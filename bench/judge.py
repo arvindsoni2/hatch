@@ -124,10 +124,17 @@ def _coerce_rubric(rubric: Rubric | Mapping[str, Any]) -> Rubric:
 
 
 def _resolve_judge_model(complete: Any, explicit: str | None) -> str:
-    model = explicit or getattr(complete, "model", None) or getattr(
-        complete, "judge_model", None
+    candidates = (explicit, getattr(complete, "model", None))
+    model_name = next(
+        (
+            candidate.strip()
+            for candidate in candidates
+            if isinstance(candidate, str) and candidate.strip()
+        ),
+        "",
     )
-    model_name = str(model) if model else "unknown"
+    if not model_name:
+        raise ValueError("judge model is required")
     if "qwen" in model_name.casefold():
         raise ValueError("Qwen-family judges are not allowed")
     return model_name
