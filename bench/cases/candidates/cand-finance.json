@@ -1,0 +1,113 @@
+{
+  "personal": {
+    "full_name": "Jordan Ellis",
+    "email": "jordan.ellis@example.test",
+    "phone": "+44 20 7946 0103",
+    "location": "London, UK",
+    "linkedin": "https://example.invalid/in/jordan-ellis",
+    "title": "Financial Controller"
+  },
+  "summary_variants": {
+    "default": "Financial controller with 9 years in IFRS reporting, budgeting and audit leadership. Runs month-end close and cash flow forecasting for multi-entity groups.",
+    "leadership": "Finance leader who improves financial reporting controls, Excel-based models and SAP processes while mentoring a five-person accounting team."
+  },
+  "experience": [
+    {
+      "role": "Financial Controller",
+      "company": "Bracken & Vale Advisory",
+      "period": "2021-2026",
+      "location": "London, UK",
+      "achievements": [
+        {
+          "text": "Delivered IFRS financial reporting for 6 group entities and shortened month-end close by 4 days."
+        },
+        {
+          "text": "Built budgeting and cash flow forecasting models in Excel and SAP covering £24 million annual spend."
+        },
+        {
+          "text": "Led external audit readiness across 12 controls, reducing audit findings by 50%."
+        }
+      ]
+    },
+    {
+      "role": "Finance Manager",
+      "company": "Meridian Ledger Group",
+      "period": "2017-2021",
+      "location": "Reading, UK",
+      "achievements": [
+        {
+          "text": "Improved financial reporting accuracy across 3 business units and reduced manual journals by 30%."
+        },
+        {
+          "text": "Partnered with department heads on budget variance analysis for 9 cost centres."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Finance",
+      "items": [
+        "IFRS",
+        "Financial Reporting",
+        "Budgeting",
+        "Forecasting"
+      ]
+    },
+    {
+      "category": "Controls",
+      "items": [
+        "Excel",
+        "SAP",
+        "Audit",
+        "Cash Flow"
+      ]
+    }
+  ],
+  "certifications": [
+    "ACCA",
+    "CIMA"
+  ],
+  "education": [
+    {
+      "qualification": "BA Accounting and Finance",
+      "institution": "Riverstone University",
+      "year": "2015"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Financial Controller",
+      "Finance Manager"
+    ],
+    "locations": [
+      {
+        "city": "London",
+        "country": "UK",
+        "remote_preference": "hybrid"
+      }
+    ],
+    "compensation": {
+      "currency": "GBP",
+      "min_rate": 65000,
+      "max_rate": 80000,
+      "rate_type": "annual",
+      "legal_preferences": {}
+    },
+    "primary_skills": [
+      "IFRS",
+      "Financial Reporting",
+      "Budgeting"
+    ],
+    "secondary_skills": [
+      "Excel",
+      "SAP",
+      "Audit"
+    ],
+    "preferred_domains": [
+      "finance",
+      "accounting"
+    ],
+    "years_experience": 9
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "personal": {
+    "full_name": "Hannah Weiss",
+    "email": "hannah.weiss@example.test",
+    "phone": "+44 117 555 0107",
+    "location": "Bristol, UK",
+    "linkedin": "https://example.invalid/in/hannah-weiss",
+    "title": "Retail Operations Manager"
+  },
+  "summary_variants": {
+    "default": "Retail operations manager with 8 years leading stock management, visual merchandising and KPI reporting across busy stores. Builds teams that hit service and shrink targets.",
+    "leadership": "Store leader focused on customer service recovery, inventory forecasting and supplier coordination during peak trading periods."
+  },
+  "experience": [
+    {
+      "role": "Retail Operations Manager",
+      "company": "Copperleaf Retail Co",
+      "period": "2021-2026",
+      "location": "Bristol, UK",
+      "achievements": [
+        {
+          "text": "Improved stock accuracy to 98% across 4 stores through inventory forecasting and cycle counts."
+        },
+        {
+          "text": "Cut shrink by 22% and lifted KPI reporting adoption across 35 team members."
+        },
+        {
+          "text": "Managed visual merchandising launches for 12 seasonal campaigns."
+        }
+      ]
+    },
+    {
+      "role": "Store Manager",
+      "company": "Harbour Lane Stores",
+      "period": "2018-2021",
+      "location": "Cardiff, UK",
+      "achievements": [
+        {
+          "text": "Led a 20-person team to 15% sales growth while maintaining customer service scores."
+        },
+        {
+          "text": "Rolled out POS Systems upgrades and coordinated Supply Chain deliveries across 2 sites."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Operations",
+      "items": [
+        "Stock Management",
+        "Visual Merchandising",
+        "Inventory Forecasting",
+        "Supply Chain"
+      ]
+    },
+    {
+      "category": "Leadership",
+      "items": [
+        "POS Systems",
+        "Team Leadership",
+        "KPI Reporting",
+        "Customer Service"
+      ]
+    }
+  ],
+  "certifications": [
+    "ILM Level 4 Leadership"
+  ],
+  "education": [
+    {
+      "qualification": "BA Business Management",
+      "institution": "Severn University",
+      "year": "2018"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Retail Operations Manager",
+      "Store Manager"
+    ],
+    "locations": [
+      {
+        "city": "Bristol",
+        "country": "UK",
+        "remote_preference": "onsite"
+      }
+    ],
+    "compensation": {
+      "currency": "GBP",
+      "min_rate": 42000,
+      "max_rate": 52000,
+      "rate_type": "annual",
+      "legal_preferences": {}
+    },
+    "primary_skills": [
+      "Stock Management",
+      "Visual Merchandising",
+      "Team Leadership"
+    ],
+    "secondary_skills": [
+      "POS Systems",
+      "KPI Reporting",
+      "Supply Chain"
+    ],
+    "preferred_domains": [
+      "retail",
+      "operations"
+    ],
+    "years_experience": 8
+  }
+}

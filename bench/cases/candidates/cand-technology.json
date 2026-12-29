@@ -1,0 +1,115 @@
+{
+  "personal": {
+    "full_name": "Alex Morgan",
+    "email": "alex.morgan@example.test",
+    "phone": "+44 20 7946 0101",
+    "location": "London, UK",
+    "linkedin": "https://example.invalid/in/alex-morgan",
+    "title": "Senior Platform Engineer"
+  },
+  "summary_variants": {
+    "default": "Senior platform engineer with 8 years building reliable cloud infrastructure using Kubernetes and Terraform. Leads incident response and CI/CD automation for high-traffic services.",
+    "leadership": "Platform technical lead who pairs Kubernetes reliability work with Terraform automation, observability and incident response coaching across engineering teams."
+  },
+  "experience": [
+    {
+      "role": "Senior Platform Engineer",
+      "company": "Orbital Loom Systems",
+      "period": "2021-2026",
+      "location": "London, UK",
+      "achievements": [
+        {
+          "text": "Migrated 14 production services to Kubernetes, cutting deployment lead time by 65%."
+        },
+        {
+          "text": "Automated AWS infrastructure with Terraform across 3 environments and reduced drift incidents by 40%."
+        },
+        {
+          "text": "Owned incident response rotations for a platform serving 2 million daily requests."
+        }
+      ]
+    },
+    {
+      "role": "DevOps Engineer",
+      "company": "Kestrel Cloud Works",
+      "period": "2018-2021",
+      "location": "Manchester, UK",
+      "achievements": [
+        {
+          "text": "Built CI/CD pipelines in Python for 22 microservices, reducing release failures by 30%."
+        },
+        {
+          "text": "Introduced observability dashboards and alerting for Linux fleets across 4 regions."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Platform",
+      "items": [
+        "Kubernetes",
+        "Terraform",
+        "Linux",
+        "AWS"
+      ]
+    },
+    {
+      "category": "Engineering",
+      "items": [
+        "Python",
+        "CI/CD",
+        "Observability",
+        "Incident Response"
+      ]
+    }
+  ],
+  "certifications": [
+    "Certified Kubernetes Administrator",
+    "AWS Certified Solutions Architect"
+  ],
+  "education": [
+    {
+      "qualification": "BSc Computer Science",
+      "institution": "Northbridge University",
+      "year": "2018"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Senior Platform Engineer",
+      "DevOps Engineer"
+    ],
+    "locations": [
+      {
+        "city": "London",
+        "country": "UK",
+        "remote_preference": "hybrid"
+      }
+    ],
+    "compensation": {
+      "currency": "GBP",
+      "min_rate": 550,
+      "max_rate": 700,
+      "rate_type": "daily",
+      "legal_preferences": {
+        "ir35_preference": "outside"
+      }
+    },
+    "primary_skills": [
+      "Kubernetes",
+      "Terraform",
+      "Python"
+    ],
+    "secondary_skills": [
+      "AWS",
+      "CI/CD",
+      "Observability"
+    ],
+    "preferred_domains": [
+      "technology",
+      "cloud infrastructure"
+    ],
+    "years_experience": 8
+  }
+}

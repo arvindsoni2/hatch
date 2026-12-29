@@ -1,0 +1,115 @@
+{
+  "personal": {
+    "full_name": "Daniel Okafor",
+    "email": "daniel.okafor@example.test",
+    "phone": "+1 512 555 0104",
+    "location": "Austin, USA",
+    "linkedin": "https://example.invalid/in/daniel-okafor",
+    "title": "Construction Project Manager"
+  },
+  "summary_variants": {
+    "default": "Construction project manager with 10 years delivering commercial builds through project scheduling, cost control and subcontractor management. Keeps sites safe and on programme.",
+    "leadership": "Site leader experienced in Procore reporting, RFI resolution and quality assurance across multi-trade construction teams."
+  },
+  "experience": [
+    {
+      "role": "Construction Project Manager",
+      "company": "Ironvale Build Group",
+      "period": "2020-2026",
+      "location": "Austin, USA",
+      "achievements": [
+        {
+          "text": "Delivered 3 commercial projects worth $18 million through project scheduling and cost control."
+        },
+        {
+          "text": "Managed 14 subcontractor packages with Procore, closing 95% of RFIs within 5 days."
+        },
+        {
+          "text": "Achieved zero lost-time incidents across 240,000 site hours under OSHA 30 procedures."
+        }
+      ]
+    },
+    {
+      "role": "Site Project Manager",
+      "company": "Summit Ridge Construction",
+      "period": "2016-2020",
+      "location": "Denver, USA",
+      "achievements": [
+        {
+          "text": "Coordinated 22 subcontractor teams and reduced rework by 18% through quality assurance checks."
+        },
+        {
+          "text": "Used Bluebeam for drawing reviews and kept 4 site packages on schedule."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Delivery",
+      "items": [
+        "Project Scheduling",
+        "Cost Control",
+        "Subcontractor Management",
+        "Quality Assurance"
+      ]
+    },
+    {
+      "category": "Site",
+      "items": [
+        "Procore",
+        "OSHA 30",
+        "Bluebeam",
+        "RFIs"
+      ]
+    }
+  ],
+  "certifications": [
+    "PMP",
+    "OSHA 30"
+  ],
+  "education": [
+    {
+      "qualification": "BSc Civil Engineering",
+      "institution": "Canyon State University",
+      "year": "2016"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Construction Project Manager",
+      "Site Project Manager"
+    ],
+    "locations": [
+      {
+        "city": "Austin",
+        "country": "USA",
+        "remote_preference": "onsite"
+      }
+    ],
+    "compensation": {
+      "currency": "USD",
+      "min_rate": 115000,
+      "max_rate": 140000,
+      "rate_type": "annual",
+      "legal_preferences": {
+        "work_auth": "authorized"
+      }
+    },
+    "primary_skills": [
+      "Project Scheduling",
+      "Subcontractor Management",
+      "Cost Control"
+    ],
+    "secondary_skills": [
+      "Procore",
+      "OSHA 30",
+      "Bluebeam"
+    ],
+    "preferred_domains": [
+      "construction",
+      "infrastructure"
+    ],
+    "years_experience": 10
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "personal": {
+    "full_name": "Priya Nair",
+    "email": "priya.nair@example.test",
+    "phone": "+1 312 555 0102",
+    "location": "Chicago, USA",
+    "linkedin": "https://example.invalid/in/priya-nair",
+    "title": "Registered Nurse, Critical Care"
+  },
+  "summary_variants": {
+    "default": "Critical care nurse with 7 years in intensive care, skilled in patient assessment, ventilator management and Epic EHR documentation. Leads calm escalation and care planning in high-acuity units.",
+    "leadership": "Charge nurse who coordinates critical care handovers, infection control audits and family communication while mentoring newer ICU nurses."
+  },
+  "experience": [
+    {
+      "role": "Registered Nurse, Critical Care",
+      "company": "Lumen Health Partners",
+      "period": "2022-2026",
+      "location": "Chicago, USA",
+      "achievements": [
+        {
+          "text": "Managed care for 16-bed ICU caseload with ventilator management and daily patient assessment."
+        },
+        {
+          "text": "Reduced central-line infection incidents by 35% through infection control audits and staff coaching."
+        },
+        {
+          "text": "Led structured patient handovers across 4 shifts each week, cutting missed care-plan items by 25%."
+        }
+      ]
+    },
+    {
+      "role": "ICU Nurse",
+      "company": "Cedar Grove Medical Center",
+      "period": "2019-2022",
+      "location": "Milwaukee, USA",
+      "achievements": [
+        {
+          "text": "Documented 2,000 patient encounters in Epic EHR with accurate medication and care planning records."
+        },
+        {
+          "text": "Completed ACLS and BLS training and supported rapid response calls across 2 hospital floors."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Clinical",
+      "items": [
+        "Critical Care",
+        "Patient Assessment",
+        "Ventilator Management",
+        "Care Planning"
+      ]
+    },
+    {
+      "category": "Systems",
+      "items": [
+        "Epic EHR",
+        "BLS",
+        "ACLS",
+        "Infection Control"
+      ]
+    }
+  ],
+  "certifications": [
+    "Registered Nurse License",
+    "ACLS",
+    "BLS"
+  ],
+  "education": [
+    {
+      "qualification": "Bachelor of Science in Nursing",
+      "institution": "Lakeshore University",
+      "year": "2019"
+    }
+  ],
+  "search_preferences": {
+    "target_roles": [
+      "Registered Nurse, Critical Care",
+      "ICU Nurse"
+    ],
+    "locations": [
+      {
+        "city": "Chicago",
+        "country": "USA",
+        "remote_preference": "onsite"
+      }
+    ],
+    "compensation": {
+      "currency": "USD",
+      "min_rate": 110000,
+      "max_rate": 130000,
+      "rate_type": "annual",
+      "legal_preferences": {
+        "work_auth": "authorized"
+      }
+    },
+    "primary_skills": [
+      "Critical Care",
+      "Patient Assessment",
+      "Epic EHR"
+    ],
+    "secondary_skills": [
+      "Ventilator Management",
+      "ACLS",
+      "Care Planning"
+    ],
+    "preferred_domains": [
+      "healthcare",
+      "critical care"
+    ],
+    "years_experience": 7
+  }
+}
