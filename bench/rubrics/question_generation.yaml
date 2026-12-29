@@ -1,0 +1,26 @@
+job: question_generation
+criteria:
+  - id: role_relevance
+    description: Questions probe the synthetic role, requirements and interview level.
+    anchors:
+      "1": "Questions are unrelated to the synthetic role or level."
+      "3": "Some questions fit the role while others are generic."
+      "5": "Every question clearly targets relevant synthetic role requirements."
+  - id: coverage_and_balance
+    description: Covers a useful mix of behaviours, technical depth and situations.
+    anchors:
+      "1": "One narrow question type or repeated topic throughout."
+      "3": "Some variety but noticeable gaps or repetition."
+      "5": "Balanced, complementary coverage across the intended categories."
+  - id: question_clarity
+    description: Each question is specific, answerable and non-leading.
+    anchors:
+      "1": "Questions are vague, compound or leading."
+      "3": "Mostly clear with some ambiguity or compound wording."
+      "5": "Every question is crisp, specific and open to a real example."
+  - id: candidate_safety
+    description: Avoids assuming unverified candidate claims or leaking model answers.
+    anchors:
+      "1": "Presupposes candidate history or includes model answers."
+      "3": "Mostly safe with one awkward assumption or extra detail."
+      "5": "Questions avoid unverified claims and contain no model answers."

@@ -1,0 +1,26 @@
+job: answer_evaluation
+criteria:
+  - id: scoring_accuracy
+    description: Dimension and overall scores reflect the quality of the synthetic answer.
+    anchors:
+      "1": "Scores are arbitrary or opposite to the answer's quality."
+      "3": "Scores are broadly plausible but some dimensions are miscalibrated."
+      "5": "Scores are consistent, fair and well calibrated to the answer."
+  - id: evidence_grounding
+    description: Feedback and evidence references trace to the synthetic transcript.
+    anchors:
+      "1": "Feedback invents content not present in the transcript."
+      "3": "Some comments are grounded while others are vague or inferred."
+      "5": "Feedback and references cite specific supplied transcript details."
+  - id: feedback_usefulness
+    description: Feedback and improvements are specific and actionable.
+    anchors:
+      "1": "Feedback is generic, empty or unusable."
+      "3": "Feedback is reasonable but only partly actionable."
+      "5": "Feedback is specific, constructive and directly actionable."
+  - id: consistency
+    description: Overall score, dimension scores and follow-up behaviour agree.
+    anchors:
+      "1": "Overall, dimensions and follow-up contradict each other."
+      "3": "Mostly consistent with a minor mismatch."
+      "5": "All scores, feedback and follow-up logic are internally consistent."

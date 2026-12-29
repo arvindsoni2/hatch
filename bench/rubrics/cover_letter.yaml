@@ -1,0 +1,26 @@
+job: cover_letter
+criteria:
+  - id: role_alignment
+    description: Connects the candidate's synthetic evidence to the target role and employer.
+    anchors:
+      "1": "Reads as a generic letter unrelated to the synthetic role."
+      "3": "Mentions the role but only partly connects evidence to it."
+      "5": "Makes a focused, specific case for fit with the target role."
+  - id: factual_grounding
+    description: Uses only facts and numbers supported by the synthetic case.
+    anchors:
+      "1": "Invents employers, achievements, metrics or certifications."
+      "3": "Mostly grounded with a minor unsupported claim or vague assertion."
+      "5": "Every claim is supported by the supplied synthetic material."
+  - id: structure_conciseness
+    description: Follows the requested letter structure within the word limits.
+    anchors:
+      "1": "Disorganised, far outside the expected length or missing paragraphs."
+      "3": "Recognisable structure with uneven paragraphs or avoidable filler."
+      "5": "Well-structured paragraphs within the target length and no filler."
+  - id: professional_voice
+    description: Writes in an active, confident and natural professional tone.
+    anchors:
+      "1": "Tone is awkward, clichéd or overly passive."
+      "3": "Tone is professional but somewhat flat or repetitive."
+      "5": "Tone is confident, active and natural throughout."

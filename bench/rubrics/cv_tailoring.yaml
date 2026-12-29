@@ -1,0 +1,26 @@
+job: cv_tailoring
+criteria:
+  - id: role_relevance
+    description: Priorities and wording target the synthetic job description.
+    anchors:
+      "1": "Generic CV with little connection to the synthetic role."
+      "3": "Partly aligned but several relevant strengths are underplayed."
+      "5": "Clearly targeted, surfacing the strongest evidence for the role."
+  - id: factuality
+    description: Rephrases supplied synthetic master-CV facts without inventing new ones.
+    anchors:
+      "1": "Adds invented employers, metrics, certifications or claims."
+      "3": "Mostly faithful with minor ambiguity or unsupported emphasis."
+      "5": "All content stays within the supplied synthetic evidence."
+  - id: keyword_integration
+    description: Embeds relevant supported keywords naturally.
+    anchors:
+      "1": "Keywords are missing or stuffed unnaturally."
+      "3": "Some relevant keywords appear, but coverage or flow is uneven."
+      "5": "Relevant supported keywords read naturally in the right sections."
+  - id: structure_readability
+    description: Preserves CV structure and keeps bullets concise and readable.
+    anchors:
+      "1": "Structure is broken or bullets are hard to understand."
+      "3": "Structure is intact but some bullets are wordy or repetitive."
+      "5": "Structure is clean and every bullet is concise and clear."
