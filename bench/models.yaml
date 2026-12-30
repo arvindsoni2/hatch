@@ -1,0 +1,161 @@
+# GGUF model catalogue for the S1 bench (spec §9 and backend/app/config/model_catalog.json).
+# Files are downloaded outside the repository (default ~/hatch-review/models) and
+# verified against sha256 before every run. Non-GGUF runtimes (Laya, embeddings,
+# faster-whisper, Piper, OCR) are outside this llama-server runner.
+models:
+  qwen3.5-0.8b-q8-triage:
+    repo: "bartowski/Qwen_Qwen3.5-0.8B-GGUF"
+    revision: "f36b1ea49a332ede8fe5f389bbf5b3575ef71f48"
+    filename: "Qwen_Qwen3.5-0.8B-Q8_0.gguf"
+    sha256: "7182e2362766bb9569209bbc24cf1a4cdfbb8ab161babdb2080c84fa62c08c2f"
+    license: "apache-2.0"
+  qwen3.5-4b-q4km-primary:
+    repo: "bartowski/Qwen_Qwen3.5-4B-GGUF"
+    revision: "4168f45a16a1290d65a4ec0fa312ae917a4c15d6"
+    filename: "Qwen_Qwen3.5-4B-Q4_K_M.gguf"
+    sha256: "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983"
+    license: "apache-2.0"
+  minicpm-v-4.7-1b-q8-triage:
+    repo: "openbmb/MiniCPM-V-4.7-1B-gguf"
+    revision: "345adbfa02c4a4671e61b7c75502dc9bf24fa93d"
+    filename: "MiniCPM-V-4_7-1B-Q8_0.gguf"
+    sha256: "32322779352e9c6e7b9748ecbf62c9b8a6570bb8630fa4dddb9d0394528ea7fa"
+    license: "apache-2.0"
+  minicpm5-2b-q4km-triage:
+    repo: "openbmb/MiniCPM5-2B-GGUF"
+    revision: "2079a22f3beaa4e306449978533478fe0522f4b3"
+    filename: "MiniCPM5-2B-Q4_K_M.gguf"
+    sha256: "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd"
+    license: "apache-2.0"
+  spark-x2.6-4b-q4km-primary:
+    repo: "XHToken/Spark-X2.6-4B-GGUF"
+    revision: "3c33ab38746828196b9b5979c739ee2d0bef894d"
+    filename: "Spark-X2.6-4B-Q4_K_M.gguf"
+    sha256: "91cb2811aebb47ac916aa619d27d4cdd7f4143106b7917accb8ead4cd7f5cbd9"
+    license: "apache-2.0"
+  phi-4-mini-instruct-q4km-primary:
+    repo: "unsloth/Phi-4-mini-instruct-GGUF"
+    revision: "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80"
+    filename: "Phi-4-mini-instruct-Q4_K_M.gguf"
+    sha256: "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a"
+    license: "mit"
+  minicpm-v-4.7-35b-a3b-q4km-deep:
+    repo: "openbmb/MiniCPM-V-4.7-35B-A3B-gguf"
+    revision: "cf943fbe32f840b20ca05ccc146e7dc72baf9a9b"
+    filename: "MiniCPM-V-4_7-35B-A3B-Q4_K_M.gguf"
+    sha256: "9ecf91e814d7e9adc64325b1b65f8628a9b1bb8da4f61a92869ca7489bfd888e"
+    license: "apache-2.0"
+  gemma-4-e2b-q4km-triage:
+    repo: "unsloth/gemma-4-E2B-it-GGUF"
+    revision: "0314792d7f1f7e229411f620751375812bb9faf2"
+    filename: "gemma-4-E2B-it-Q4_K_M.gguf"
+    sha256: "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"
+    license: "apache-2.0"
+  bonsai-1.7b-q1-triage:
+    repo: "prism-ml/Bonsai-1.7B-gguf"
+    revision: "210a9e99f79cb184909d49595906526eb2b3dd9a"
+    filename: "Bonsai-1.7B-Q1_0.gguf"
+    sha256: "3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3"
+    license: "apache-2.0"
+  lfm2.5-1.2b-instruct-q4km-triage:
+    repo: "LiquidAI/LFM2.5-1.2B-Instruct-GGUF"
+    revision: "8ed288026e23958ad9dfa92d53ed773a8eee7125"
+    filename: "LFM2.5-1.2B-Instruct-Q4_K_M.gguf"
+    sha256: "b1b3de114215d9507409a662a501a631095a479a419584e8a2ded6304b19b4f5"
+    license: "lfm1.0"
+  gemma-4-e4b-q4km-primary:
+    repo: "unsloth/gemma-4-E4B-it-GGUF"
+    revision: "bfc15c382204943c3a8fff0c750b94ae2364d7a3"
+    filename: "gemma-4-E4B-it-Q4_K_M.gguf"
+    sha256: "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"
+    license: "apache-2.0"
+  bonsai-4b-q1-primary:
+    repo: "prism-ml/Bonsai-4B-gguf"
+    revision: "78f2c2bacd0904ffaba24b4873ed975e5818354a"
+    filename: "Bonsai-4B-Q1_0.gguf"
+    sha256: "4524b3f997f0f06444e568d1f26e2efd69effa3218c7ad3047432fb171e42168"
+    license: "apache-2.0"
+  bonsai-8b-q1-primary:
+    repo: "prism-ml/Bonsai-8B-gguf"
+    revision: "48516770dd04643643e9f9019a2a349cf26c5dbd"
+    filename: "Bonsai-8B-Q1_0.gguf"
+    sha256: "284a335aa3fb2ced3b1b01fcb40b08aa783e3b70832767f0dd2e3fdfa134bd54"
+    license: "apache-2.0"
+  lfm2.5-8b-a1b-q4km-primary:
+    repo: "LiquidAI/LFM2.5-8B-A1B-GGUF"
+    revision: "49c14831707011e64d70b2ebd8462ba08d608434"
+    filename: "LFM2.5-8B-A1B-Q4_K_M.gguf"
+    sha256: "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0"
+    license: "lfm1.0"
+  gemma-4-26b-a4b-ud-q4km-deep:
+    repo: "unsloth/gemma-4-26B-A4B-it-GGUF"
+    revision: "c099eb48e663fd284577b04978a94ffccb261841"
+    filename: "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"
+    sha256: "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"
+    license: "apache-2.0"
+  gemma-4-12b-q4km-deep:
+    repo: "unsloth/gemma-4-12b-it-GGUF"
+    revision: "fc034cfff751157913579611efad8462ac1be606"
+    filename: "gemma-4-12b-it-Q4_K_M.gguf"
+    sha256: "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42"
+    license: "apache-2.0"
+  ternary-bonsai-2-27b-q2-deep:
+    repo: "prism-ml/Ternary-Bonsai-2-27B-gguf"
+    revision: "839bd57023c1558945afea70a74fa83c054f35f9"
+    filename: "Ternary-Bonsai-2-27B-Q2_0.gguf"
+    sha256: "4f99aed01b8a877e153f9aa6569a4440fe17c59701cc0953e36d7f460549e70e"
+    license: "apache-2.0"
+  lfm2-24b-a2b-q4km-deep:
+    repo: "LiquidAI/LFM2-24B-A2B-GGUF"
+    revision: "6247d03b87c27c05a258feb5acdfb4d5efbf0bd8"
+    filename: "LFM2-24B-A2B-Q4_K_M.gguf"
+    sha256: "eb4d2d4d4e61b795726c2f526c4434ca6bc725ad7a783691b58681f025cf58f2"
+    license: "lfm1.0"
+  qwen3.8-27b-ud-q4km-deep:
+    repo: "unsloth/Qwen3.8-27B-GGUF"
+    revision: "4ca720788d1e01f1bff70c033e0d0028fd02e502"
+    filename: "Qwen3.8-27B-UD-Q4_K_M.gguf"
+    sha256: "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482"
+    license: "apache-2.0"
+  spark-x2.6-1.7b-q4km:
+    repo: "XHToken/Spark-X2.6-1.7B-GGUF"
+    revision: "547ea7e236a6021ff027eab8e393f1bc38b6de81"
+    filename: "Spark-X2.6-1.7B-Q4_K_M.gguf"
+    sha256: "7abd9859c10924be3c583945456fa9b25d0569484876105a7b7376f7938fffb7"
+    license: "apache-2.0"
+  lfm3-1.7b-q4km:
+    repo: "LiquidAI/LFM3-1.7B-GGUF"
+    revision: "cd0c74c575b5c416f3011b5b4c298077f26ca8c2"
+    filename: "LFM3-1.7B-Q4_K_M.gguf"
+    sha256: "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4"
+    license: "lfm1.0"
+  lfm3-omni-2b-q4km:
+    repo: "LiquidAI/LFM3-Omni-2B-GGUF"
+    revision: "d508b88f08a5b4286f2d2805a6a8d69a0ff44c72"
+    filename: "LFM3-Omni-2B-Q4_K_M.gguf"
+    sha256: "9f8d30e9d4fd7a9349d586e077988229b3ca0a0e4ad730897563d1eccc9893e2"
+    license: "lfm1.0"
+  lfm2.5-embedding-350m-q4km:
+    repo: "LiquidAI/LFM2.5-Embedding-350M-GGUF"
+    revision: "a80de9c5b941d429104f0038292a0ef5a860e486"
+    filename: "LFM2.5-Embedding-350M-Q4_K_M.gguf"
+    sha256: "4d7aa9dc6406a10fc3dec2c11f8f06781af063bf49211b8e4132e9b876d3f32a"
+    license: "lfm1.0"
+  lfm2.5-colbert-350m-q4km:
+    repo: "LiquidAI/LFM2.5-ColBERT-350M-GGUF"
+    revision: "bc240003aba07253e261a8aaf0d2c9683318a967"
+    filename: "LFM2.5-ColBERT-350M-Q4_K_M.gguf"
+    sha256: "1f783c71a42dd367cf296496c23e0f53c6a2685f2d5bd10e062878346844b5b7"
+    license: "lfm1.0"
+  ornith-1.5-9b-q4km:
+    repo: "ornith-ai/Ornith-1.5-9B-GGUF"
+    revision: "abdd624b12ebf020b767fff532ff44fe552b28c3"
+    filename: "Ornith-1.5-9B-Q4_K_M.gguf"
+    sha256: "70c112196e0b7023803c9762752e46d29e612a92c83f995bc3ba1ceb07e8fab6"
+    license: "mit"
+  clef-flash-q4km:
+    repo: "bartowski/Cloudflare_clef-flash-GGUF"
+    revision: "5fcdd9ba6d3d5b962ad149e31457de5783e49de5"
+    filename: "Cloudflare_clef-flash-Q4_K_M.gguf"
+    sha256: "cf747351878a0e569fd9d6681395bd723e111f63a4f6fe6e26e7563dfdfa9b0a"
+    license: "apache-2.0"

@@ -149,6 +149,8 @@ def _question_case() -> dict[str, Any]:
     return {
         "inputs": {
             "question_count": 2,
+            "company_name": "Synthetic Cloud Ltd",
+            "candidate_summary": "Alex Example\n\nSummary: Synthetic cloud engineer.",
             "requirements": [
                 {"requirement_id": "req-alpha"},
                 {"requirement_id": "req-beta"},
@@ -286,6 +288,24 @@ def test_question_generation_requires_case_and_production_gates() -> None:
     category_result = schema_valid("question_generation", bad_category, case=case)
     assert category_result.valid is False
     assert "coach_question_category_invalid" in category_result.errors
+
+
+def test_question_generation_uses_company_and_candidate_names() -> None:
+    case = _question_case()
+    allowed_company = deepcopy(_question_output())
+    allowed_company["questions"][0]["text"] = (
+        "What did Synthetic Cloud Ltd build for its customers?"
+    )
+    company_result = schema_valid("question_generation", allowed_company, case=case)
+    assert company_result.valid is True, company_result.errors
+
+    candidate_claim = deepcopy(_question_output())
+    candidate_claim["questions"][0]["text"] = (
+        "What has Alex Example built for the synthetic cloud platform?"
+    )
+    claim_result = schema_valid("question_generation", candidate_claim, case=case)
+    assert claim_result.valid is False
+    assert "coach_question_candidate_claim" in claim_result.errors
 
 
 def test_ats_keywords_accepts_fractional_score_and_rejects_above_100() -> None:

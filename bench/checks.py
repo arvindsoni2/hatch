@@ -155,6 +155,24 @@ def schema_valid(
                 reason="invalid",
                 errors=["case inputs missing"],
             )
+        company_name = inputs.get("company_name")
+        candidate_summary = inputs.get("candidate_summary")
+        if not isinstance(company_name, str) or not company_name.strip():
+            return SchemaCheckResult(
+                valid=False,
+                reason="invalid",
+                errors=["case company_name missing"],
+            )
+        if not isinstance(candidate_summary, str):
+            return SchemaCheckResult(
+                valid=False,
+                reason="invalid",
+                errors=["case candidate_summary missing"],
+            )
+        candidate_lines = candidate_summary.splitlines()
+        candidate_names = question_generator.candidate_name_aliases(
+            candidate_lines[0] if candidate_lines else ""
+        )
         try:
             expected_count = int(inputs["question_count"])
             requirements = inputs["requirements"]
@@ -176,7 +194,11 @@ def schema_valid(
                 valid=False, reason="invalid", errors=[str(exc)[:500]]
             )
         validation = question_generator._validate_questions(
-            raw, expected_count, requirement_ids
+            raw,
+            expected_count,
+            requirement_ids,
+            allowed_entity_names=(company_name,),
+            candidate_names=candidate_names,
         )
         valid = (
             not validation.gate_codes
