@@ -1,0 +1,5 @@
+# Laya decision-model benchmark dependencies (bench-only; never installed in backend/).
+# Pinned to the 0.5.x line used in L0 (DECISION_LAYER.md §4 and §9).
+# Laya fit/calibrate and the shipped checkpoints are Apache-2.0.
+# vegaml-learn is noncommercial and is never installed or imported.
+laya==0.5.5
